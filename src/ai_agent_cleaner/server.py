@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data=json.loads(self.rfile.read(int(self.headers.get("Content-Length","0")))); ids=data["ids"]
             with LOCK:
-                if not ids or any(i not in FINDINGS for i in ids): raise ValueError("Устаревший выбор — запустите сканирование снова")
+                if not ids or any(i not in FINDINGS for i in ids): raise ValueError("Your selection is stale — run the scan again")
                 selected=[FINDINGS[i] for i in ids]
             trash,moved=move_to_trash(selected,Path.home())
             with LOCK:
