@@ -2,6 +2,8 @@
 
 Safe, local cleanup for data left behind by AI coding tools on macOS.
 
+**Website:** [korolevevgo-hub.github.io/ai-agent-cleaner](https://korolevevgo-hub.github.io/ai-agent-cleaner/)
+
 Claude Code, Codex, Cursor, and other coding agents leave behind settings, caches,
 logs, executables, and project instructions. AI Agent Cleaner brings known locations
 together in one interface, shows how much space they use, and lets you choose exactly
