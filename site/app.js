@@ -1,8 +1,4 @@
-const repository = "korolevevgo-hub/ai-agent-cleaner";
-const releasesUrl = `https://github.com/${repository}/releases`;
-const status = document.querySelector("#release-status");
 const hint = document.querySelector("#platform-hint");
-const buttons = [...document.querySelectorAll("[data-asset]")];
 
 async function recommendArchitecture() {
   const platform = navigator.userAgentData?.platform || navigator.platform || "";
@@ -27,26 +23,4 @@ async function recommendArchitecture() {
     : "Apple Silicon is recommended for this Mac.";
 }
 
-async function loadLatestRelease() {
-  try {
-    const response = await fetch(`https://api.github.com/repos/${repository}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" }
-    });
-    if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
-
-    const release = await response.json();
-    for (const button of buttons) {
-      const architecture = button.dataset.asset;
-      const expectedName = `ai-agent-cleaner-macos-${architecture}.tar.gz`;
-      const asset = release.assets.find(item => item.name === expectedName);
-      button.href = asset?.browser_download_url || releasesUrl;
-    }
-    status.textContent = `Latest release: ${release.tag_name}`;
-  } catch (error) {
-    status.textContent = "The first binary release is being prepared. View Releases for availability.";
-    buttons.forEach(button => { button.href = releasesUrl; });
-  }
-}
-
 recommendArchitecture().catch(() => {});
-loadLatestRelease();
