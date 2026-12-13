@@ -1,0 +1,99 @@
+{
+  "agents": [
+    {
+      "id": "claude",
+      "name": "Claude Desktop / Claude Code",
+      "paths": [
+        "/Applications/Claude.app",
+        "~/Applications/Claude.app",
+        "~/Library/Application Support/Claude",
+        "~/Library/Caches/com.anthropic.claudefordesktop",
+        "~/Library/Caches/com.anthropic.claudefordesktop.ShipIt",
+        "~/Library/Caches/claude-cli-nodejs",
+        "~/Library/Preferences/com.anthropic.claudefordesktop.plist",
+        "~/Library/HTTPStorages/com.anthropic.claudefordesktop",
+        "~/Library/Logs/Claude",
+        "~/.claude",
+        "~/.claude.json",
+        "~/.claude.json.backup",
+        "~/.local/bin/claude"
+      ],
+      "globs": ["~/Library/Preferences/ByHost/com.anthropic.claudefordesktop.ShipIt.*.plist"],
+      "commands": ["claude"],
+      "project_markers": [".claude", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json"]
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex",
+      "paths": ["~/.codex", "~/Library/Application Support/Codex", "~/Library/Caches/Codex"],
+      "globs": ["~/.vscode/extensions/openai.chatgpt-*", "~/.cursor/extensions/openai.chatgpt-*"],
+      "commands": ["codex"],
+      "project_markers": [".codex", "AGENTS.md"]
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "paths": ["/Applications/Cursor.app", "~/Applications/Cursor.app", "~/.cursor", "~/Library/Application Support/Cursor", "~/Library/Caches/com.todesktop.230313mzl4w4u92"],
+      "globs": [],
+      "commands": ["cursor"],
+      "project_markers": [".cursor", ".cursorrules"]
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot",
+      "paths": ["~/.copilot", "~/.config/github-copilot"],
+      "globs": ["~/.vscode/extensions/github.copilot-*", "~/.cursor/extensions/github.copilot-*"],
+      "commands": ["copilot"],
+      "project_markers": [".github/copilot-instructions.md", ".github/instructions"]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "paths": ["~/.gemini", "~/.config/gemini"],
+      "globs": [],
+      "commands": ["gemini"],
+      "project_markers": [".gemini", "GEMINI.md"]
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen Code",
+      "paths": ["~/.qwen", "~/.config/qwen", "~/.local/share/qwen-code", "~/.local/lib/qwen-code"],
+      "globs": [],
+      "commands": ["qwen", "qwen-code"],
+      "project_markers": [".qwen", "QWEN.md"]
+    },
+    {
+      "id": "gigacode",
+      "name": "GigaCode",
+      "paths": ["/Applications/GigaCode.app", "~/Applications/GigaCode.app", "~/Library/Application Support/gigacode", "~/Library/Preferences/gigacode.plist", "~/.config/gigacode", "~/.local/share/gigacode"],
+      "globs": ["~/Library/Preferences/ByHost/*gigacode*"],
+      "commands": ["gigacode"],
+      "project_markers": [".gigacode", "gigacode.md", "GIGACODE.md", "gigacode-prompts"]
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi CLI",
+      "paths": ["/Applications/Kimi.app", "~/Applications/Kimi.app", "~/.kimi", "~/.config/kimi", "~/Library/Application Support/Kimi"],
+      "globs": [],
+      "commands": ["kimi"],
+      "project_markers": [".kimi", "KIMI.md"]
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "paths": ["~/.aider", "~/.config/aider"],
+      "globs": [],
+      "commands": ["aider"],
+      "project_markers": [".aider.conf.yml", ".aider.chat.history.md", ".aider.input.history"]
+    },
+    {
+      "id": "continue",
+      "name": "Continue",
+      "paths": ["~/.continue"],
+      "globs": ["~/.vscode/extensions/continue.continue-*", "~/.cursor/extensions/continue.continue-*"],
+      "commands": ["cn"],
+      "project_markers": [".continue"]
+    }
+  ]
+}
+

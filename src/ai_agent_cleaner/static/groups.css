@@ -1,0 +1,12 @@
+.group-select {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+}
+
+.group-select input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+}
