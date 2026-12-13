@@ -1,4 +1,4 @@
-import json, os, secrets, threading, webbrowser
+import errno, json, os, secrets, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -48,8 +48,15 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"moved":len(moved),"trash":str(trash)})
         except Exception as exc: self.reply({"error":str(exc)},400)
 def main():
-    port=int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
-    server=ThreadingHTTPServer(("127.0.0.1",port),Handler); url=f"http://127.0.0.1:{port}"; print(url)
+    requested_port=int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
+    try:
+        server=ThreadingHTTPServer(("127.0.0.1",requested_port),Handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE or "AI_AGENT_CLEANER_PORT" in os.environ:
+            raise
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        print(f"Port {requested_port} is busy; using a free port instead.")
+    port=server.server_address[1]; url=f"http://127.0.0.1:{port}"; print(url)
     if os.environ.get("AI_AGENT_CLEANER_NO_BROWSER") != "1":
         threading.Timer(.5,lambda:webbrowser.open(url)).start()
     try: server.serve_forever()
