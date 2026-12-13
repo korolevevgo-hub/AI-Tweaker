@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Download AI Agent Cleaner for macOS and safely review files left by AI coding tools.">
+    <title>AI Agent Cleaner — Download for macOS</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="nav shell">
+      <a class="brand" href="./" aria-label="AI Agent Cleaner home">
+        <span class="brand-mark" aria-hidden="true">AC</span>
+        <span>AI Agent Cleaner</span>
+      </a>
+      <a class="source-link" href="https://github.com/korolevevgo-hub/ai-agent-cleaner">View source</a>
+    </header>
+
+    <main>
+      <section class="hero shell">
+        <div class="hero-copy">
+          <p class="eyebrow">Local. Reviewable. Reversible.</p>
+          <h1>See what AI coding agents left on your Mac.</h1>
+          <p class="lede">Scan known Claude, Codex, Cursor, Copilot, Gemini and other agent locations. Review every result, then move only the files you select to the Trash.</p>
+
+          <div class="downloads" aria-labelledby="download-title">
+            <h2 id="download-title">Download for macOS</h2>
+            <p id="release-status" class="release-status" aria-live="polite">Checking the latest release…</p>
+            <div class="download-grid">
+              <a class="download-button primary" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">
+                <span>Apple Silicon</span>
+                <small>M1, M2, M3, M4 and newer</small>
+              </a>
+              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">
+                <span>Intel Mac</span>
+                <small>Intel processors</small>
+              </a>
+            </div>
+            <p class="platform-hint" id="platform-hint"></p>
+          </div>
+        </div>
+
+        <div class="product-card" aria-label="Example scan results">
+          <div class="window-bar"><i></i><i></i><i></i><span>Scan results</span></div>
+          <div class="result-summary">
+            <span>Known locations</span>
+            <strong>Review before cleaning</strong>
+          </div>
+          <div class="agent-row"><span class="agent-icon claude">C</span><div><strong>Claude</strong><small>Settings, logs and cache</small></div><b>12 items</b></div>
+          <div class="agent-row"><span class="agent-icon codex">O</span><div><strong>Codex</strong><small>User data and project files</small></div><b>7 items</b></div>
+          <div class="agent-row"><span class="agent-icon cursor">Cu</span><div><strong>Cursor</strong><small>App data and extensions</small></div><b>5 items</b></div>
+          <div class="safe-note"><span>✓</span> Nothing is permanently deleted</div>
+        </div>
+      </section>
+
+      <section class="facts shell" aria-label="Product characteristics">
+        <article><span>01</span><h2>Runs on your Mac</h2><p>The interface and scanner stay local. Your file list is not uploaded to a service.</p></article>
+        <article><span>02</span><h2>You choose every item</h2><p>Select one path, a complete agent group, or all reviewed results.</p></article>
+        <article><span>03</span><h2>Cleanup stays reversible</h2><p>Selected data is moved into a dedicated folder in the macOS Trash.</p></article>
+      </section>
+
+      <section class="steps shell">
+        <div><p class="eyebrow">How it works</p><h2>Download, scan, decide.</h2></div>
+        <ol>
+          <li><strong>Start the binary</strong><span>It opens a private local address in your browser.</span></li>
+          <li><strong>Run a scan</strong><span>Choose which coding agents and project folders to inspect.</span></li>
+          <li><strong>Review and clean</strong><span>Move selected results to the Trash only after confirmation.</span></li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <span>Open source under the MIT License.</span>
+      <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">All releases</a>
+      <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/issues">Report an issue</a>
+    </footer>
+  </body>
+</html>
