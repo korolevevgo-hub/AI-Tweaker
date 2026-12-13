@@ -1,49 +1,48 @@
 # AI Agent Cleaner
 
-Безопасный локальный очиститель следов AI-инструментов для разработки на macOS.
+Safe, local cleanup for data left behind by AI coding tools on macOS.
 
-Claude Code, Codex, Cursor и другие coding agents оставляют после себя настройки,
-кэши, журналы, исполняемые файлы и проектные инструкции. AI Agent Cleaner собирает
-известные расположения в одном интерфейсе, показывает занимаемый объём и позволяет
-выбрать, что именно переместить в Корзину.
+Claude Code, Codex, Cursor, and other coding agents leave behind settings, caches,
+logs, executables, and project instructions. AI Agent Cleaner brings known locations
+together in one interface, shows how much space they use, and lets you choose exactly
+what to move to the Trash.
 
-Приложение работает локально, не отправляет список файлов на внешние серверы и не
-удаляет данные безвозвратно.
+The app runs locally, never sends your file list to external servers, and does not
+permanently delete data.
 
-## Возможности
+## Features
 
-- поиск установок, пользовательских данных, кэшей и CLI-файлов AI-агентов;
-- фильтрация сканирования по конкретным продуктам;
-- отдельный opt-in для проектных `.claude`, `.gigacode`, `AGENTS.md` и подобных файлов;
-- группировка результатов по агентам;
-- выбор одного объекта, целой группы или всех результатов;
-- отображение размера каждого объекта и общего освобождаемого пространства;
-- перенос выбранных данных в отдельную папку Корзины;
-- журнал выполненных операций;
-- декларативный каталог агентов, который легко расширять.
+- Detects installations, user data, caches, and CLI files created by AI agents.
+- Filters scans by specific products.
+- Provides a separate opt-in for project-level `.claude`, `.gigacode`, `AGENTS.md`, and similar files.
+- Groups results by agent.
+- Selects individual items, entire agent groups, or all results.
+- Shows the size of every item and the total recoverable space.
+- Moves selected data into a dedicated folder in the Trash.
+- Keeps an operation log.
+- Uses a declarative agent catalog that is easy to extend.
 
-## Поддерживаемые агенты
+## Supported agents
 
-| Агент | Что обнаруживается |
+| Agent | Detected data |
 |---|---|
-| Claude Desktop / Claude Code | приложение, `Application Support`, кэши, логи, CLI, `~/.claude`, проектные инструкции |
-| OpenAI Codex | пользовательские данные, расширения и проектные `.codex`/`AGENTS.md` |
-| Cursor | приложение, данные профиля, кэши и `.cursor` |
-| GitHub Copilot | конфигурация, расширения VS Code/Cursor и инструкции репозиториев |
-| Gemini CLI | глобальная конфигурация и проектные `.gemini`/`GEMINI.md` |
-| Qwen Code | конфигурация, локальные пакеты и проектные `.qwen` |
-| GigaCode | данные приложения, настройки и проектные `.gigacode` |
-| Kimi | приложение, конфигурация и проектные инструкции |
-| Aider | настройки и локальная история проектов |
-| Continue | глобальная конфигурация и расширения редакторов |
+| Claude Desktop / Claude Code | app, `Application Support`, caches, logs, CLI, `~/.claude`, and project instructions |
+| OpenAI Codex | user data, extensions, and project-level `.codex`/`AGENTS.md` files |
+| Cursor | app, profile data, caches, and `.cursor` files |
+| GitHub Copilot | configuration, VS Code/Cursor extensions, and repository instructions |
+| Gemini CLI | global configuration and project-level `.gemini`/`GEMINI.md` files |
+| Qwen Code | configuration, local packages, and project-level `.qwen` files |
+| GigaCode | application data, settings, and project-level `.gigacode` files |
+| Kimi | app, configuration, and project instructions |
+| Aider | settings and local project history |
+| Continue | global configuration and editor extensions |
 
-Правила находятся в
-[`src/ai_agent_cleaner/agents.json`](src/ai_agent_cleaner/agents.json). Новый агент
-можно добавить без изменения кода сканера.
+Detection rules live in [`src/ai_agent_cleaner/agents.json`](src/ai_agent_cleaner/agents.json).
+You can add a new agent without changing the scanner code.
 
-## Быстрый старт
+## Quick start
 
-Требования: macOS и Python 3.9 или новее. Внешние Python-зависимости не нужны.
+Requirements: macOS and Python 3.9 or later. No third-party Python dependencies are required.
 
 ```bash
 git clone https://github.com/korolevevgo-hub/ai-agent-cleaner.git
@@ -51,25 +50,17 @@ cd ai-agent-cleaner
 python3 app.py
 ```
 
-Приложение откроет браузер по адресу:
+The app opens your browser at `http://127.0.0.1:8765`.
 
-```text
-http://127.0.0.1:8765
-```
+1. Select specific agents if needed.
+2. Enable project scanning only if you want to inspect instructions inside repositories.
+3. Click **Scan**.
+4. Review the detected paths and select individual items or groups.
+5. Click **Move to Trash** and confirm the operation.
 
-Дальше:
+Press `Ctrl+C` in the terminal to stop the server.
 
-1. При необходимости выберите конкретных агентов.
-2. Включите сканирование проектов, только если хотите проверить инструкции внутри репозиториев.
-3. Нажмите **Сканировать**.
-4. Проверьте найденные пути и выберите нужные объекты или группы.
-5. Нажмите **Переместить в Корзину** и подтвердите действие.
-
-Остановить сервер можно сочетанием `Ctrl+C` в Terminal.
-
-## Установка команды
-
-Проект можно установить в виртуальное окружение:
+## Command-line installation
 
 ```bash
 python3 -m venv .venv
@@ -78,73 +69,72 @@ pip install -e .
 ai-agent-cleaner
 ```
 
-## Безопасность
+## Safety
 
-AI Agent Cleaner спроектирован так, чтобы очистка оставалась контролируемой и
-обратимой:
+AI Agent Cleaner is designed to keep cleanup controlled and reversible:
 
-- сервер слушает только `127.0.0.1`;
-- изменяющие HTTP-запросы защищены случайным CSRF-токеном;
-- сканирование ничего не изменяет на диске;
-- проектные файлы исключены по умолчанию;
-- перед очисткой требуется подтверждение;
-- `/`, домашний каталог, `~/Library` и `/Applications` запрещены как цели целиком;
-- файлы перемещаются в Корзину с сохранением исходной структуры путей.
+- The server listens on `127.0.0.1` only.
+- State-changing HTTP requests are protected by a random CSRF token.
+- Scanning never changes anything on disk.
+- Project files are excluded by default.
+- Cleanup requires confirmation.
+- `/`, the home directory, `~/Library`, and `/Applications` cannot be selected as whole targets.
+- Files are moved to the Trash while preserving their original path structure.
 
-Путь к восстановимым данным:
+Recoverable data is stored at:
 
 ```text
 ~/.Trash/AI-Agent-Cleaner/<YYYYMMDD-HHMMSS>/
 ```
 
-## Что приложение не удаляет
+## What the app does not remove
 
-Текущая версия не изменяет:
+The current version does not modify:
 
-- записи Keychain;
-- разрешения macOS TCC в разделе «Конфиденциальность и безопасность»;
-- Time Machine и локальные APFS snapshots;
-- системный unified log и индекс Spotlight;
-- историю браузеров и shell history;
-- облачные аккаунты, чаты и данные на стороне провайдеров.
+- Keychain entries.
+- macOS TCC permissions under Privacy & Security.
+- Time Machine or local APFS snapshots.
+- The system unified log or Spotlight index.
+- Browser or shell history.
+- Cloud accounts, chats, or provider-side data.
 
-Эти источники имеют отдельные механизмы хранения и требуют самостоятельной проверки.
+These sources use separate storage mechanisms and must be reviewed independently.
 
-## Структура проекта
+## Project structure
 
 ```text
 ai-agent-cleaner/
-├── app.py                         # точка запуска
+├── app.py                         # entry point
 ├── src/ai_agent_cleaner/
-│   ├── agents.json                # каталог известных агентов
-│   ├── scanner.py                 # поиск и оценка размера
-│   ├── cleaner.py                 # безопасный перенос в Корзину
-│   ├── server.py                  # локальный HTTP API
-│   └── static/                    # index.html, JavaScript и CSS
-└── tests/                         # тесты сканера и очистки
+│   ├── agents.json                # known agent catalog
+│   ├── scanner.py                 # discovery and size calculation
+│   ├── cleaner.py                 # safe move to Trash
+│   ├── server.py                  # local HTTP API
+│   └── static/                    # index.html, JavaScript, and CSS
+└── tests/                         # scanner and cleaner tests
 ```
 
-## Разработка и тесты
+## Development and tests
 
 ```bash
 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 ```
 
-## Ограничения
+## Limitations
 
-Каталог путей формируется вручную и может отставать от новых версий агентов. Перед
-очисткой всегда проверяйте найденные пути. Совпадение имени файла с маркером агента
-не гарантирует, что файл больше не нужен проекту.
+The path catalog is maintained manually and may lag behind new agent releases. Always
+review detected paths before cleanup. A file name matching an agent marker does not
+guarantee that the project no longer needs it.
 
 ## Roadmap
 
-- редактор каталога агентов через интерфейс;
-- экспорт отчёта сканирования в JSON;
-- оценка последней активности каждого агента;
-- отдельный аудит Keychain и разрешений macOS без автоматического изменения;
-- подпись и упаковка в автономное `.app`.
+- Agent catalog editor in the web interface.
+- JSON scan report export.
+- Last-activity estimates for every agent.
+- Separate Keychain and macOS permission audits without automatic changes.
+- Signing and packaging as a standalone `.app`.
 
-## Лицензия
+## License
 
 [MIT](LICENSE).
