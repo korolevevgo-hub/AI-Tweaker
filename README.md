@@ -1,4 +1,8 @@
-# AI Agent Cleaner
+<p align="center">
+  <img src="assets/ai-agent-cleaner-icon.png" width="144" alt="AI Agent Cleaner icon">
+</p>
+
+<h1 align="center">AI Agent Cleaner</h1>
 
 Safe, local cleanup for data left behind by AI coding tools on macOS.
 
