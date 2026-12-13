@@ -42,6 +42,31 @@ You can add a new agent without changing the scanner code.
 
 ## Quick start
 
+### Standalone executable
+
+No Python installation is required:
+
+1. Open the repository's [Releases](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases) page.
+2. Download `ai-agent-cleaner-macos-arm64.tar.gz` for an Apple Silicon Mac, or
+   `ai-agent-cleaner-macos-x86_64.tar.gz` for an Intel Mac.
+3. Extract the archive and run the executable from Terminal:
+
+```bash
+cd ~/Downloads
+tar -xzf ai-agent-cleaner-macos-arm64.tar.gz
+./ai-agent-cleaner
+```
+
+The executable starts the local server and opens the interface in your browser. Press
+`Ctrl+C` in Terminal to stop it.
+
+Release binaries are not yet signed or notarized with an Apple Developer certificate.
+If macOS blocks the first launch, right-click the executable in Finder, choose **Open**,
+and confirm that you want to open it. Never bypass the warning for a file downloaded
+from an untrusted source.
+
+### Run from source
+
 Requirements: macOS and Python 3.9 or later. No third-party Python dependencies are required.
 
 ```bash
@@ -121,6 +146,23 @@ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 ```
 
+### Build a standalone executable
+
+PyInstaller is required only for development builds:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install . pyinstaller
+./scripts/build-binary.sh
+./dist/ai-agent-cleaner
+```
+
+Pushing a tag such as `v0.1.0` runs the release workflow, builds native Apple Silicon
+and Intel executables, smoke-tests them, and attaches both archives and SHA-256 files
+to a GitHub Release. Running the workflow manually builds downloadable Actions artifacts
+without publishing a release.
+
 ## Limitations
 
 The path catalog is maintained manually and may lag behind new agent releases. Always
@@ -133,7 +175,7 @@ guarantee that the project no longer needs it.
 - JSON scan report export.
 - Last-activity estimates for every agent.
 - Separate Keychain and macOS permission audits without automatic changes.
-- Signing and packaging as a standalone `.app`.
+- Apple Developer signing, notarization, and packaging as a standalone `.app`.
 
 ## License
 

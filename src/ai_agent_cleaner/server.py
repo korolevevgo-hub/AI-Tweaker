@@ -1,6 +1,5 @@
 import json, os, secrets, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from .catalog import load_catalog
@@ -14,7 +13,7 @@ class Handler(BaseHTTPRequestHandler):
         body=json.dumps(data,ensure_ascii=False).encode(); self.send_response(status)
         self.send_header("Content-Type","application/json; charset=utf-8"); self.send_header("Content-Length",str(len(body))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(body)
     def static(self,name,kind):
-        data=resources.read_binary("ai_agent_cleaner.static",name)
+        data=(Path(__file__).with_name("static")/name).read_bytes()
         if name=="index.html": data=data.replace(b"__TOKEN__",TOKEN.encode())
         self.send_response(200); self.send_header("Content-Type",kind); self.send_header("Content-Length",str(len(data))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
@@ -49,7 +48,10 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"moved":len(moved),"trash":str(trash)})
         except Exception as exc: self.reply({"error":str(exc)},400)
 def main():
-    server=ThreadingHTTPServer(("127.0.0.1",8765),Handler); url="http://127.0.0.1:8765"; print(url); threading.Timer(.5,lambda:webbrowser.open(url)).start()
+    port=int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
+    server=ThreadingHTTPServer(("127.0.0.1",port),Handler); url=f"http://127.0.0.1:{port}"; print(url)
+    if os.environ.get("AI_AGENT_CLEANER_NO_BROWSER") != "1":
+        threading.Timer(.5,lambda:webbrowser.open(url)).start()
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()
