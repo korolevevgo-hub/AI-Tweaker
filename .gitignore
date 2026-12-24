@@ -1,12 +1,94 @@
+# AI Tweaker logs, consent database and temporary configuration copies
+.Tweaker/
+.ai-tweaker/
+.ai-tweaker-*
+metrics.sqlite3
+metrics.sqlite3-*
+*.log
+*.log.[0-9]*
+# Keep renamed project rules (*.ai-tweaker-off) visible for review.
+
+# Local agent overrides and credentials
+**/.claude/settings.local.json
+**/.claude/.credentials.json
+CLAUDE.local.md
+CLAUDE.local.md.ai-tweaker-off
+**/.codex/auth.json
+.mcp.local.json
+
+# Local environment and Cloudflare Worker secrets
+.env*
+*.env
+.dev.vars*
+!.env.example
+!.env.sample
+!.env.template
+!.dev.vars.example
+!.dev.vars.sample
+!.dev.vars.template
+.pypirc
+.sentryclirc
+
+# Desktop signing keys and provisioning profiles
+*.key
+*.p8
+*.p12
+*.pfx
+*.pem
+*.mobileprovision
+*.provisionprofile
+
+# Python environments, bytecode and packaging
+.venv/
+.venv-*/
+venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.venv/
-dist/
-build/
 *.egg-info/
-*.spec
+*.egg
+*.whl
 
-/.idea/
+# Test, coverage and lint output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+
+# Node.js and Wrangler local state
+node_modules/
+.wrangler/
+
+# PyInstaller, desktop releases and GitHub Actions downloads
+build/
+dist/
+/release/
+/artifacts/
+*.spec
+/*.app/
+/ai-tweaker-*.dmg
+/ai-tweaker-*.exe
+/ai-tweaker-*.tar.gz
+/ai-agent-cleaner-*.tar.gz
+/ai-tweaker-*.sha256
+/ai-agent-cleaner-*.sha256
+/desktop-*.zip
+/site-preview*.zip
+
+# Editor and OS metadata
+.idea/
+*.iml
+*.swp
+*.swo
+*~
 .DS_Store
-.Tweaker/
+._*
+Thumbs.db
+Desktop.ini
