@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="760" viewBox="0 0 900 760" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#b3d9ff"/><stop offset=".52" stop-color="#9d9cfb"/><stop offset="1" stop-color="#d5cdff"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" x2="1" y1="0" y2=".6">
+      <stop stop-color="#c1b6ff"/><stop offset=".6" stop-color="#8174ec"/><stop offset="1" stop-color="#645bce"/>
+    </linearGradient>
+    <linearGradient id="deep" x1="0" x2="1" y1="0" y2=".25">
+      <stop stop-color="#365eec"/><stop offset=".7" stop-color="#6379fc"/><stop offset="1" stop-color="#94b7ff"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" x2="1" y1="0" y2=".8">
+      <stop stop-color="#92e5ff"/><stop offset=".6" stop-color="#a8bdfb"/><stop offset="1" stop-color="#c4b8ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h900v760H0z"/>
+  <path fill="url(#violet)" d="M245 0c151 16 283 177 406 172C761 168 841 69 900 55v705H0V275C56 218 138 64 245 0Z"/>
+  <path fill="url(#deep)" d="M0 480C83 555 244 567 395 472S772 95 900 170v590H0Z"/>
+  <path fill="url(#light)" d="M271 760c95-83 306-61 409-106 127-56 151-171 220-195v301Z"/>
+  <path fill="url(#violet)" d="M0 614c131 39 252 195 480 78s314-122 420-120v188H0Z"/>
+  <path fill="url(#light)" d="M0 316C142 484 141 620 45 760H0Z"/>
+</svg>

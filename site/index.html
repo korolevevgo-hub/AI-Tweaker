@@ -1,89 +1,149 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Manage MCP servers, plugins and project rules for AI coding agents on macOS, Windows and Linux. Review local settings and clean up caches with AI Tweaker.">
-    <title>AI Tweaker — Settings for AI coding agents</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
-    <script defer src="app.js"></script>
-  </head>
-  <body>
-    <header class="nav shell">
-      <a class="brand" href="./" aria-label="AI Tweaker home">
-        <img class="brand-mark" src="favicon.svg" alt="">
-        <span>AI Tweaker</span>
-      </a>
-      <a class="source-link" href="https://github.com/korolevevgo-hub/ai-agent-cleaner">View source</a>
-    </header>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Control MCP servers, plugins and project rules for AI coding agents. Explore AI Tweaker for macOS, Windows and Linux with a local, interactive demo.">
+  <meta name="theme-color" content="#f9faff">
+  <title>AI Tweaker — Local settings for AI coding agents</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12Z" fill="currentColor"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.3 7"/></symbol>
+    <symbol id="mcp" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 8v8m12-8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3"/></symbol>
+    <symbol id="plugin" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></symbol>
+    <symbol id="rule" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.8 1.4c.1 1.2-.5 2.7-1.3 3.6-.9 1-2.2 1.7-3.5 1.6-.1-1.3.5-2.7 1.3-3.6.9-.9 2.4-1.6 3.5-1.6Zm3.9 15.1c-.3 1-1 2.5-1.9 3.8-.9 1.2-1.8 2.4-3.3 2.4-1.4 0-1.8-.9-3.6-.9s-2.3.9-3.6.9c-1.4 0-2.5-1.4-3.3-2.6-2.8-4.1-3.4-9.2-.6-11.9 1.1-1 2.5-1.6 3.8-1.6 1.4 0 2.7.9 3.7.9.9 0 2.6-1.1 4.3-1 1.4.1 3 .6 4 2.1-3.6 2.2-3.2 6.4.5 7.9Z"/></symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+    <symbol id="linux" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+  </svg>
 
-    <main>
-      <section class="hero shell">
-        <div class="hero-copy">
-          <p class="eyebrow">AI Tweaker · Desktop app</p>
-          <h1>Choose what your AI agents load.</h1>
-          <p class="lede">Manage MCP servers, plugins and rules for one project or review your personal settings. See which file will change before you confirm.</p>
+  <header class="shell nav">
+    <a class="brand" href="#top"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
+    <nav aria-label="Main">
+      <a href="#demo">Demo</a>
+      <a href="#support">Supported tools</a>
+      <a href="#platforms">Platforms</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
+  </header>
 
-          <div class="downloads" aria-labelledby="download-title">
-            <h2 id="download-title">Desktop builds for AI Tweaker 0.3.0</h2>
-            <p class="release-status">Direct downloads become available when 0.3.0 is published. Check <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">all releases</a> for available versions.</p>
-            <div class="download-grid">
-              <a class="download-button" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-macos-arm64.dmg">
-                <span>Mac · Apple Silicon</span>
-                <small>DMG · M-series chips</small>
-              </a>
-              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-macos-x86_64.dmg">
-                <span>Mac · Intel</span>
-                <small>DMG · x86-64</small>
-              </a>
-              <a class="download-button" data-asset="windows" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-windows-x86_64.exe">
-                <span>Windows</span>
-                <small>EXE · x86-64</small>
-              </a>
-              <a class="download-button" data-asset="linux" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-linux-x86_64.tar.gz">
-                <span>Linux</span>
-                <small>TAR.GZ · x86-64</small>
-              </a>
-            </div>
-            <p class="release-status">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
-            <p class="platform-hint" id="platform-hint"></p>
-          </div>
+  <main>
+    <section class="hero shell">
+      <div class="intro">
+        <p class="badge" id="version">Desktop preview <span>v0.3.0</span></p>
+        <h1>Fine-tune your<br><em>AI agents.</em></h1>
+        <p class="lead">Manage MCP servers, plugins and project rules in one place. See which file will change and undo your last edit.</p>
+        <div class="actions">
+          <a class="button primary" href="#demo"><svg><use href="#play"/></svg>Try the demo</a>
+          <a class="button secondary" href="#platforms" id="platform-link">View platforms<svg><use href="#arrow"/></svg></a>
         </div>
+        <p class="systems">
+          <span><svg><use href="#apple"/></svg>macOS</span>
+          <span><svg><use href="#windows"/></svg>Windows</span>
+          <span><svg><use href="#linux"/></svg>Linux</span>
+        </p>
+      </div>
+      <div class="art">
+        <a id="open-shot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
+          <span class="bar" aria-hidden="true"><i></i><i></i><i></i><b>AI Tweaker</b><svg><use href="#expand"/></svg></span>
+          <img width="2080" height="1544" src="overview.png" alt="AI Tweaker showing the project folder picker, MCP servers, extensions and project rules.">
+        </a>
+      </div>
+    </section>
 
-        <div class="product-card" aria-label="Example project settings">
-          <div class="window-bar"><i></i><i></i><i></i><span>Project · example-app</span></div>
-          <div class="result-summary">
-            <span>Agent settings</span>
-            <strong>3 entries</strong>
-          </div>
-          <div class="agent-row"><span class="agent-icon codex">O</span><div><strong>Playwright</strong><small>Codex · MCP server</small></div><b>On</b></div>
-          <div class="agent-row"><span class="agent-icon claude">C</span><div><strong>Code review</strong><small>Claude Code · Plugin</small></div><b>Off</b></div>
-          <div class="agent-row"><span class="agent-icon cursor">Cu</span><div><strong>style.mdc</strong><small>Cursor · Project rule</small></div><b>On</b></div>
-          <div class="safe-note"><span>✓</span> AI Tweaker edits local files.</div>
+    <section class="demo band" id="demo">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow">Interactive demo</p>
+          <h2>Try a switch.<br>See what changes.</h2>
+          <p>Pause a server, turn on a plugin or put a project rule on hold. Each switch shows the change AI Tweaker would make.</p>
+          <p class="privacy"><svg><use href="#shield"/></svg>This demo uses sample data. It never reads or writes your files.</p>
         </div>
-      </section>
+        <div class="sample">
+          <div class="sample-head">
+            <strong>Sample project</strong>
+            <button type="button" class="reset" id="undo-demo" disabled><svg><use href="#reset"/></svg>Undo</button>
+          </div>
+          <div class="sample-body">
+            <label>
+              <span class="mark blue"><svg><use href="#mcp"/></svg></span>
+              <span><b>Documentation</b><small>Codex · MCP server</small></span>
+              <input type="checkbox" role="switch" id="server" checked>
+            </label>
+            <label>
+              <span class="mark violet"><svg><use href="#plugin"/></svg></span>
+              <span><b>Code review</b><small>Claude Code · Plugin</small></span>
+              <input type="checkbox" role="switch" id="extension">
+            </label>
+            <label>
+              <span class="mark mint"><svg><use href="#rule"/></svg></span>
+              <span><b>AGENTS.md</b><small>Shared · Project rule</small></span>
+              <input type="checkbox" role="switch" id="instruction" checked>
+            </label>
+          </div>
+          <div class="diff" aria-live="polite" aria-atomic="true">
+            <span id="file">.codex/config.toml</span>
+            <code id="change">[mcp_servers.docs]&#10;enabled = true</code>
+          </div>
+          <noscript>Enable JavaScript to try the sample switches.</noscript>
+        </div>
+      </div>
+    </section>
 
-      <section class="facts shell" aria-label="Product characteristics">
-        <article><span>01</span><h2>Manage integrations</h2><p>Toggle existing Codex servers and plugins, Claude Code plugins and Gemini CLI server exclusions. Inspect Cursor and VS Code MCP entries.</p></article>
-        <article><span>02</span><h2>Pause a rule</h2><p>Switch off an instruction file like AGENTS.md by renaming it in place. Turn it back on to restore its name. Check Git before committing.</p></article>
-        <article><span>03</span><h2>Clean up caches</h2><p>Review disk usage and move selected caches and logs to the Trash. Cleanup protects profiles, sessions and project files.</p></article>
-      </section>
+    <section class="shell section" id="support">
+      <p class="eyebrow">Supported tools</p>
+      <h2>What you can manage</h2>
+      <div class="tools">
+        <div><h3>Codex</h3><p>Switch individual MCP servers and configured plugins on or off. Pause shared AGENTS.md rules or Codex overrides.</p></div>
+        <div><h3>Claude Code</h3><p>Toggle configured plugins, pause CLAUDE.md or individual rules, and inspect shared MCP server names.</p></div>
+        <div><h3>Gemini CLI</h3><p>Add or remove MCP server exclusions and pause GEMINI.md. Other allowlists and policies still apply.</p></div>
+        <div><h3>Cursor</h3><p>Pause individual .mdc rule files and review the names of configured MCP servers. Manage connections in Cursor.</p></div>
+        <div><h3>VS Code &amp; Copilot</h3><p>Inspect MCP entries in the project and pause Copilot instruction files. Manage servers in the editor.</p></div>
+        <div><h3>Local cleanup</h3><p>Review disk usage across ten agent groups. Move selected caches and logs to the system Trash. Profiles and project files stay protected.</p></div>
+      </div>
+    </section>
 
-      <section class="steps shell">
-        <div><p class="eyebrow">How it works</p><h2>Try one change at a time.</h2></div>
-        <ol>
-          <li><strong>Choose a scope</strong><span>Use Project for one folder or Personal for settings in your home directory.</span></li>
-          <li><strong>Review and confirm</strong><span>Check the file and proposed change. Enable only servers and plugins you trust.</span></li>
-          <li><strong>Restart the agent</strong><span>Test the result while AI Tweaker is open. Undo last change can restore the most recent setting or rule during this session.</span></li>
-        </ol>
-      </section>
-    </main>
+    <section class="band" id="platforms">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow">Desktop app</p>
+          <h2>Choose your platform</h2>
+          <p id="release-status" role="status">Version 0.3.0 is in preview. Public downloads are not available yet.</p>
+          <p class="fine">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
+        </div>
+        <div class="platform-list">
+          <div data-asset="ai-tweaker-macos-arm64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Apple Silicon · M-series</small></span><strong>DMG</strong></div>
+          <div data-asset="ai-tweaker-macos-x86_64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Intel · x86-64</small></span><strong>DMG</strong></div>
+          <div data-asset="ai-tweaker-windows-x86_64.exe"><svg><use href="#windows"/></svg><span><b>Windows</b><small>x86-64 · Requires WebView2</small></span><strong>EXE</strong></div>
+          <div data-asset="ai-tweaker-linux-x86_64.tar.gz"><svg><use href="#linux"/></svg><span><b>Linux</b><small>Ubuntu 24.04 · x86-64</small></span><strong>TAR.GZ</strong></div>
+        </div>
+      </div>
+    </section>
 
-    <footer class="shell">
-      <span>Licensed under the MIT License.</span>
-      <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">All releases</a>
-      <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/issues">Report an issue</a>
-    </footer>
-  </body>
+    <section class="shell pair section" id="faq">
+      <div><p class="eyebrow">FAQ</p><h2>Before you start</h2></div>
+      <div class="questions">
+        <details><summary>What’s the difference between Project and Personal?</summary><p>Project reads one folder you choose. Personal reads supported settings in your home directory and can affect multiple projects. AI Tweaker only lists existing entries.</p></details>
+        <details><summary>Can I undo a change?</summary><p>Use Undo last change before your next edit or before closing the app. AI Tweaker checks for newer edits before restoring a file. Restore cleaned items separately from your Trash or Recycle Bin.</p></details>
+        <details><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
+        <details><summary>Does AI Tweaker start servers or run plugins?</summary><p>No. It reads local settings and asks you to confirm each edit. Your agent may execute code when it restarts, so only enable sources you trust.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell"><a class="brand" href="#top"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a><span>MIT License</span><a href="#top">Back to top ↑</a></footer>
+  <dialog id="screenshot" aria-label="AI Tweaker desktop preview">
+    <form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
+    <img alt="AI Tweaker desktop overview with the Project tab selected" src="overview.png" width="2080" height="1544">
+  </dialog>
+</body>
 </html>

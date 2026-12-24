@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "packaging/**"
       - "scripts/**"
+      - "!scripts/check-site.py"
       - "pyproject.toml"
       - ".github/workflows/release.yml"
 
