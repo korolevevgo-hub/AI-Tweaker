@@ -94,10 +94,10 @@
   // Never send arbitrary DOM text, attributes, URLs or cursor positions.
   const targets = new Map([
     ['header', ['brand', 'demo', 'support', 'platforms', 'faq']],
-    ['hero', ['try_demo', 'view_platforms', 'open_screenshot', 'macos', 'windows', 'linux']],
+    ['hero', ['try_demo', 'open_screenshot']],
     ['demo', ['mcp', 'extension', 'rule', 'undo', 'preview']],
     ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup']],
-    ['platforms', []],
+    ['platforms', ['release_notes']],
     ['faq', ['project_personal', 'undo_change', 'paused_rule', 'server_execution']],
     ['footer', ['brand', 'back_to_top']],
     ['screenshot', ['close_button', 'image']]
@@ -143,14 +143,11 @@
       properties.click_state = control.closest('details')?.open ? 'close' : 'open';
     }
     if (node.id === 'screenshot') properties.click_target = 'backdrop';
-    if (section === 'platforms') {
-      // Links appear asynchronously after GitHub confirms the release.
-      const platform = platforms.get(node.closest('[data-asset]')?.dataset.asset);
+    if ((section === 'hero' || section === 'platforms') && properties.click_kind === 'link') {
+      const platform = platforms.get(control.dataset?.asset);
       if (platform) {
-        properties.click_target = properties.click_kind === 'link' ? 'download' : 'platform_info';
+        properties.click_target = 'download';
         properties.download_platform = platform;
-      } else if (node.closest('#release-status a')) {
-        properties.click_target = 'release_notes';
       }
     }
     gtag('event', 'site_click', properties);

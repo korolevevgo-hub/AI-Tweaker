@@ -152,7 +152,13 @@ for (const [markup, tag] of html.matchAll(/<(\w+)[^>]*>/g)) {
     assert.ok(key, 'Missing click target on ' + markup);
   }
   if (!key) continue;
-  if (tag === 'label') {
+  if (key === 'download') {
+    const asset = markup.match(/data-asset="([^"]+)"/)[1];
+    const link = { localName: 'a', dataset: { asset } };
+    const download_platform = asset.slice('ai-tweaker-'.length).split('.')[0];
+    const icon = hit(section, key, null, { 'a, button, input, summary': link });
+    expectClick(icon, section, 'download', 'link', { download_platform });
+  } else if (tag === 'label') {
     const label = {};
     const input = hit(section, key, null, { label });
     input.localName = 'input';
@@ -181,15 +187,9 @@ for (const button of [1, 2, 3]) expectClick(heroLink, 'hero', 'try_demo', 'link'
 expectClick({ ...hit('screenshot'), id: 'screenshot' }, 'screenshot', 'backdrop', 'content');
 expectClick(hit('private', 'private'), 'page', 'content', 'content');
 expectClick(hit('hero', 'private'), 'hero', 'content', 'content');
-expectClick(hit('platforms', null, 'a', { '#release-status a': {} }), 'platforms', 'release_notes', 'link');
-const assets = [...html.matchAll(/data-asset="([^"]+)"/g)].map(([, name]) => name);
-assert.equal(assets.length, 4);
-for (const asset of assets) {
-  const row = { '[data-asset]': { dataset: { asset } } };
-  const download_platform = asset.slice('ai-tweaker-'.length).split('.')[0];
-  expectClick(hit('platforms', null, null, row), 'platforms', 'platform_info', 'content', { download_platform });
-  expectClick(hit('platforms', null, 'a', row), 'platforms', 'download', 'link', { download_platform });
-}
+const spoofedLink = { localName: 'a', dataset: { asset: 'private-file.exe' } };
+const unknown = hit('hero', 'download', null, { 'a, button, input, summary': spoofedLink });
+expectClick(unknown, 'hero', 'content', 'link');
 assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id/);
 
 const other = visit({ store, path: '/AI-Tweaker/index.html' });

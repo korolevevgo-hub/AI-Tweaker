@@ -49,39 +49,12 @@ byId('undo-demo').addEventListener('click', () => {
   byId('undo-demo').disabled = true;
 });
 
-// Local previews work offline. On Pages, only link to an anonymously accessible,
-// stable release of the displayed version with all four verified asset names.
-async function enableDownloads() {
-  if (location.hostname !== 'korolevevgo-hub.github.io') return;
-  const repo = 'korolevevgo-hub/AI-Tweaker';
-  const tag = byId('version').querySelector('span').textContent;
-  const response = await fetch('https://api.github.com/repos/' + repo + '/releases/tags/' + tag, {
-    credentials: 'omit', referrerPolicy: 'no-referrer'
-  });
-  if (!response.ok) return;
-  const release = await response.json();
-  if (release.draft || release.prerelease || release.tag_name !== tag || !release.published_at) return;
-  const rows = [...document.querySelectorAll('[data-asset]')];
-  const base = 'https://github.com/' + repo + '/releases/download/' + tag + '/';
-  const available = name => release.assets.some(asset =>
-    asset.name === name && asset.state === 'uploaded' && asset.size > 0 && asset.browser_download_url === base + name
-  );
-  if (!rows.every(row => available(row.dataset.asset) && available(row.dataset.asset + '.sha256'))) return;
-  for (const row of rows) {
-    const format = row.querySelector('strong');
-    const link = document.createElement('a');
-    link.href = base + row.dataset.asset;
-    link.textContent = 'Download ' + format.textContent;
-    link.setAttribute('aria-label', 'Download ' + row.dataset.asset);
-    format.replaceWith(link);
-  }
-  byId('version').firstChild.textContent = 'Desktop app ';
-  byId('platform-link').firstChild.textContent = 'Downloads';
-  const details = document.createElement('a');
-  details.href = 'https://github.com/' + repo + '/releases/tag/' + tag;
-  details.textContent = 'Release notes and SHA-256 checksums';
-  byId('release-status').replaceChildren('AI Tweaker ' + tag + ' is available. ', details);
+// Static links work without JavaScript or a release API request.
+// Emphasize the OS locally. A Mac browser may hide the actual processor.
+const system = navigator.userAgentData?.platform || navigator.platform || '';
+if (!navigator.userAgentData?.mobile && !/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  const grid = document.querySelector('.download-grid');
+  if (/^Win/.test(system)) grid.dataset.os = 'windows';
+  if (/^Linux/.test(system) && !/arm|aarch/i.test(system)) grid.dataset.os = 'linux';
+  if (/^Mac/.test(system) && navigator.maxTouchPoints < 2) grid.dataset.os = 'macos';
 }
-enableDownloads().catch(() => {
-  // A network error or rate limit must never create speculative download links.
-});

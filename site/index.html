@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Control MCP servers, plugins and project rules for AI coding agents. Explore AI Tweaker for macOS, Windows and Linux with a local, interactive demo.">
+  <meta name="description" content="Control MCP servers, plugins and project rules for AI coding agents. Download AI Tweaker for macOS, Windows and Linux or try the interactive demo.">
   <meta name="theme-color" content="#f9faff">
   <title>AI Tweaker — Local settings for AI coding agents</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <body id="top">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12Z" fill="currentColor"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
     <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.3 7"/></symbol>
@@ -31,7 +31,7 @@
     <nav aria-label="Main">
       <a href="#demo" data-click="demo">Demo</a>
       <a href="#support" data-click="support">Supported tools</a>
-      <a href="#platforms" data-click="platforms">Platforms</a>
+      <a href="#platforms" data-click="platforms">Downloads</a>
       <a href="#faq" data-click="faq">FAQ</a>
     </nav>
     <span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
@@ -40,18 +40,45 @@
   <main>
     <section class="hero shell" data-click-section="hero">
       <div class="intro">
-        <p class="badge" id="version">Desktop preview <span>v0.3.0</span></p>
+        <p class="badge" id="version">Desktop app <span id="release-version">v0.3.0</span></p>
         <h1>Fine-tune your<br><em>AI agents.</em></h1>
         <p class="lead">Manage MCP servers, plugins and project rules in one place. See which file will change and undo your last edit.</p>
-        <div class="actions">
-          <a class="button primary" href="#demo" data-click="try_demo"><svg><use href="#play"/></svg>Try the demo</a>
-          <a class="button secondary" href="#platforms" id="platform-link" data-click="view_platforms">View platforms<svg><use href="#arrow"/></svg></a>
+        <div class="downloads">
+          <div class="download-heading">
+            <h2 id="download-title">Download AI Tweaker</h2>
+            <a href="#demo" data-click="try_demo"><svg aria-hidden="true"><use href="#play"/></svg>Try the demo</a>
+          </div>
+          <div class="download-grid" role="group" aria-labelledby="download-title">
+            <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-arm64.dmg"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Apple silicon (DMG)">
+              <svg aria-hidden="true"><use href="#apple"/></svg>
+              <span><b>macOS</b><small>Apple silicon · DMG</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-x86_64.dmg"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Intel (DMG)">
+              <svg aria-hidden="true"><use href="#apple"/></svg>
+              <span><b>macOS</b><small>Intel · DMG</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-windows-x86_64.exe"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Windows, x64 (EXE)">
+              <svg aria-hidden="true"><use href="#windows"/></svg>
+              <span><b>Windows</b><small>x64 · EXE</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-linux-x86_64.tar.gz"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Linux, x64 (TAR.GZ)">
+              <svg aria-hidden="true"><use href="#linux"/></svg>
+              <span><b>Linux</b><small>x64 · TAR.GZ</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+          </div>
         </div>
-        <p class="systems">
-          <span data-click="macos"><svg><use href="#apple"/></svg>macOS</span>
-          <span data-click="windows"><svg><use href="#windows"/></svg>Windows</span>
-          <span data-click="linux"><svg><use href="#linux"/></svg>Linux</span>
-        </p>
       </div>
       <div class="art">
         <a id="open-shot" data-click="open_screenshot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
@@ -129,16 +156,41 @@
     <section class="band" id="platforms" data-click-section="platforms">
       <div class="shell pair">
         <div>
-          <p class="eyebrow">Desktop app</p>
-          <h2>Choose your platform</h2>
-          <p id="release-status" role="status">Version 0.3.0 is in preview. Public downloads are not available yet.</p>
+          <p class="eyebrow">Downloads</p>
+          <h2>Install AI Tweaker</h2>
+          <p>Choose your build to download the app. On a Mac, check Apple menu → About This Mac for an Apple chip or an Intel processor.</p>
           <p class="fine">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
+          <p class="fine" id="release-status"><a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v0.3.0" referrerpolicy="no-referrer">Release notes and SHA-256 checksums</a></p>
         </div>
         <div class="platform-list">
-          <div data-asset="ai-tweaker-macos-arm64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Apple Silicon · M-series</small></span><strong>DMG</strong></div>
-          <div data-asset="ai-tweaker-macos-x86_64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Intel · x86-64</small></span><strong>DMG</strong></div>
-          <div data-asset="ai-tweaker-windows-x86_64.exe"><svg><use href="#windows"/></svg><span><b>Windows</b><small>x86-64 · Requires WebView2</small></span><strong>EXE</strong></div>
-          <div data-asset="ai-tweaker-linux-x86_64.tar.gz"><svg><use href="#linux"/></svg><span><b>Linux</b><small>Ubuntu 24.04 · x86-64</small></span><strong>TAR.GZ</strong></div>
+          <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-arm64.dmg"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Apple silicon (DMG)">
+            <svg aria-hidden="true"><use href="#apple"/></svg>
+            <span><b>Mac · Apple silicon</b><small>Open the DMG and drag AI Tweaker to Applications.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>DMG</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-x86_64.dmg"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Intel (DMG)">
+            <svg aria-hidden="true"><use href="#apple"/></svg>
+            <span><b>Mac · Intel</b><small>Open the DMG and drag AI Tweaker to Applications.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>DMG</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-windows-x86_64.exe"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Windows, x64 (EXE)">
+            <svg aria-hidden="true"><use href="#windows"/></svg>
+            <span><b>Windows · x64</b><small>Run the EXE. Microsoft Edge WebView2 is required.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>EXE</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-linux-x86_64.tar.gz"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Linux, x64 (TAR.GZ)">
+            <svg aria-hidden="true"><use href="#linux"/></svg>
+            <span><b>Linux · x64</b><small>Extract the archive and run ai-tweaker on Ubuntu 24.04.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>TAR.GZ</strong>
+          </a>
         </div>
       </div>
     </section>

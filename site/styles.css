@@ -19,8 +19,8 @@ button, input { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #7189ff; outline-offset: 5px; }
 .shell { width: min(1240px, 89%); margin-inline: auto; }
-.nav, .brand, nav, .local, .badge, .actions, .button, .systems, .systems span, .bar,
-.privacy, .sample-head, .reset, .sample label, .platform-list > div, footer, dialog form {
+.nav, .brand, nav, .local, .badge, .button, .download-heading, .download-heading a, .download-grid a, .bar,
+.privacy, .sample-head, .reset, .sample label, .platform-list > a, footer, dialog form {
   display: flex;
   align-items: center;
 }
@@ -43,16 +43,32 @@ h1 { font-size: clamp(3.2rem, 5.32vw, 4.8rem); line-height: 1.02; letter-spacing
 h1 em { font-style: normal; color: var(--accent); }
 p { color: var(--subtle); line-height: 1.65; }
 .lead { margin: 24px 0 32px; font-size: clamp(1.05rem, 1.43vw, 1.24rem); max-width: 445px; line-height: 1.57; letter-spacing: -.015em; }
-.actions { flex-wrap: wrap; gap: 12px; }
 .button { justify-content: center; gap: 9px; border-radius: 11px; height: 52px; padding: 0 21px; font-weight: 620; font-size: .98rem; letter-spacing: -.016em; transition: background-color .18s ease, box-shadow .18s ease; }
-.primary { color: white; background: var(--accent); box-shadow: 0 3px 6px #4651d029; }
-.primary:hover { background: #3444b9; box-shadow: 0 5px 12px #3343c337; }
 .secondary { border: 1px solid #d5daea; }
 .secondary:hover { background: var(--band); }
-.button svg { width: 18px; height: 18px; stroke-width: 2; }
-.systems { gap: 21px; flex-wrap: wrap; margin-top: 24px; color: #626e85; font-size: .87rem; font-weight: 510; }
-.systems span { gap: 7px; }
-.systems svg { width: 16px; height: 16px; }
+.downloads { max-width: 460px; text-align: left; }
+.download-heading { justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.download-heading h2 { font-size: 1.06rem; letter-spacing: -.025em; font-weight: 650; }
+.download-heading a { color: var(--accent); font-weight: 580; font-size: .9rem; gap: 4px; padding-block: 6px; }
+.download-heading a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.download-heading svg { width: 15px; height: 15px; }
+.download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.download-grid a {
+  border-radius: 12px; padding: 14px; gap: 11px; border: 1px solid #d5daea;
+  background: white; transition: background-color .18s ease, border-color .18s ease;
+}
+.download-grid b { font-size: 1rem; letter-spacing: -.018em; font-weight: 640; }
+.download-grid small { color: var(--download-detail, var(--subtle)); margin-top: 3px; font-size: .8rem; }
+.download-grid a > svg:first-child { width: 23px; height: 23px; }
+.download-grid a > svg:last-child { width: 17px; height: 17px; margin-left: auto; color: var(--download-detail, var(--accent)); }
+.download-grid a:hover { background: var(--band); border-color: var(--accent); }
+.download-grid[data-os="macos"] a[data-asset*="-macos-"],
+.download-grid[data-os="windows"] a[data-asset*="-windows-"],
+.download-grid[data-os="linux"] a[data-asset*="-linux-"] {
+  --download-detail: #eef0ff; color: white; background: var(--accent); border-color: var(--accent);
+  box-shadow: 0 3px 6px #4651d029;
+}
+.download-grid[data-os] a:hover { --download-detail: white; color: white; background: #3444b9; border-color: #3444b9; }
 .art { padding: 9% 6%; border-radius: 30px; background: #b7caff url("waves.svg") center/cover; overflow: hidden; }
 .window { display: block; overflow: hidden; background: #fff; cursor: zoom-in; border-radius: 12px; box-shadow: 0 23px 42px -9px #202d8055, 0 3px 6px #1c245522; }
 .window img { width: 100%; height: auto; display: block; }
@@ -78,10 +94,10 @@ h2 { font-size: clamp(2.12rem, 3.55vw, 3.25rem); letter-spacing: -.04em; line-he
 .reset { font-size: .87rem; gap: 6px; background: none; border: 0; color: var(--accent); padding: 4px 0 4px 10px; font-weight: 550; }
 .reset:disabled { cursor: default; color: #818a9c; }
 .reset svg { width: 16px; height: 16px; }
-.sample-body, .platform-list { padding: 0 26px; }
-.sample label, .platform-list > div { gap: 15px; padding: 17px 0; }
+.sample-body { padding: 0 26px; }
+.sample label, .platform-list > a { gap: 15px; padding: 17px 0; }
 .sample label { cursor: pointer; }
-.sample label + label, .platform-list > div + div { border-top: 1px solid #e9ebf4; }
+.sample label + label, .platform-list > a + a { border-top: 1px solid #e9ebf4; }
 .sample b, .platform-list b { display: block; font-size: 1rem; letter-spacing: -.015em; font-weight: 610; }
 small { display: block; color: var(--subtle); font-size: .86rem; margin-top: 4px; line-height: 1.35; }
 .mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
@@ -99,10 +115,15 @@ input[role=switch]:checked::before { transform: translateX(18px); }
 .tools > div { padding-top: 23px; border-top: 1px solid var(--line); }
 h3 { font-weight: 640; font-size: 1.35rem; letter-spacing: -.03em; margin-bottom: 10px; }
 .tools p { font-size: 1rem; }
-.platform-list > div { padding: 22px 0; }
-.platform-list svg { width: 25px; height: 25px; }
-.platform-list strong, .platform-list a { margin-left: auto; color: var(--subtle); font-size: .82rem; letter-spacing: .025em; }
-.platform-list a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.platform-list > a { padding: 20px 24px; }
+.platform-list > a:hover { background: #f9faff; }
+.platform-list > a:focus-visible { outline-offset: -4px; }
+.platform-list > a > svg { width: 25px; height: 25px; }
+.platform-list strong {
+  margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--accent);
+  font-size: .82rem; letter-spacing: .025em; font-weight: 620;
+}
+.platform-list strong svg { width: 17px; height: 17px; }
 .questions { min-width: 0; }
 details { border-bottom: 1px solid var(--line); padding-block: 21px; }
 details:first-child { border-top: 1px solid var(--line); }
@@ -143,7 +164,7 @@ dialog button:focus-visible { outline-offset: -4px; }
   .hero, .pair { grid-template-columns: 1fr; gap: 40px; }
   .hero { text-align: center; padding-top: 48px; }
   .intro, .badge, .lead { margin-inline: auto; }
-  .systems, .actions { justify-content: center; }
+  .downloads { margin-inline: auto; }
   .lead { max-width: 490px; font-size: 1.1rem; }
   h1 { font-size: clamp(3.25rem, 9.3vw, 4.35rem); }
   .tools { grid-template-columns: 1fr 1fr; }
@@ -161,13 +182,13 @@ dialog button:focus-visible { outline-offset: -4px; }
   h1 { font-size: clamp(2.75rem, 11.6vw, 4rem); }
   .lead { font-size: 1rem; margin-block: 20px 24px; }
   .badge { margin-bottom: 17px; }
-  .actions { gap: 9px; }
+  .download-heading h2 { font-size: 1rem; }
+  .download-heading a { font-size: .85rem; }
   .button { padding-inline: 13px; font-size: .87rem; gap: 5px; }
-  .systems { font-size: .8rem; gap: 15px; margin-top: 20px; }
   .window { border-radius: 7px; }
   .bar svg { width: 12px; height: 12px; }
   .tools { grid-template-columns: 1fr; gap: 24px; margin-top: 30px; }
-  .sample-head, .sample-body, .diff, .platform-list { padding-inline: 16px; }
+  .sample-head, .sample-body, .diff, .platform-list > a { padding-inline: 16px; }
   .sample label { gap: 11px; }
   .mark { width: 34px; height: 34px; }
   .sample b { font-size: .94rem; }
@@ -175,11 +196,19 @@ dialog button:focus-visible { outline-offset: -4px; }
   footer { flex-wrap: wrap; gap: 10px; font-size: .8rem; }
   footer span { display: none; }
 }
+@media (min-width: 881px) and (max-width: 1180px), (max-width: 490px) {
+  .download-grid { gap: 8px; }
+  .download-grid a { position: relative; gap: 7px; padding: 12px 9px; }
+  .download-grid a > svg:first-child { width: 19px; height: 19px; }
+  .download-grid b { font-size: .94rem; }
+  .download-grid small { font-size: .74rem; }
+  .download-grid a > svg:last-child { position: absolute; top: 13px; right: 10px; width: 14px; height: 14px; }
+}
 @media (max-width: 360px) {
-  .actions { flex-direction: column; }
-  .actions a { width: 100%; }
   nav { gap: 12px; font-size: .8rem; }
-  .systems { gap: 10px; }
+  .download-heading h2 { font-size: .9rem; }
+  .download-grid a > svg:first-child { display: none; }
+  .platform-list > a { gap: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

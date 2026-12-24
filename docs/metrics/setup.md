@@ -29,11 +29,11 @@ The Google tag sends one initial `page_view`. The website sends one `site_click`
 | `click_kind` | `link`, `button`, `switch`, `disclosure` for FAQ questions, or `content` for text, images and other areas |
 | `click_button` | `primary` includes taps and keyboard activations. Auxiliary buttons are `middle`, `secondary` or `other`. |
 | `click_state` | Primary demo activation sets `on` or `off`. FAQ questions report the requested action, `open` or `close`. |
-| `download_platform` | `macos-arm64`, `macos-x86_64`, `windows-x86_64` or `linux-x86_64` on a download link or its surrounding row |
+| `download_platform` | `macos-arm64`, `macos-x86_64`, `windows-x86_64` or `linux-x86_64` for a package link on the first screen or in the installation section |
 
 #### Questions to explore
 
-- **Download interest** — Filter `click_target=download` and group by `download_platform`. Compare with `platform_info` to see how often people click the row outside the link. A click does not confirm a completed download or installation.
+- **Download interest** — Filter `click_target=download` and group by `download_platform`. Compare `click_section=hero` with `click_section=platforms` to see whether visitors use the quick downloads or the installation instructions. Each whole row is a single download link. A click does not confirm a completed download or installation.
 - **Demo use** — Filter `click_kind=switch` and group by `click_target` and `click_state`. The three switches are `mcp`, `extension` and `rule`. Clicking a label and its forwarded switch activation count once.
 - **FAQ interest** — Filter `click_kind=disclosure` and `click_state=open`. A click inside the answer uses the same topic with `click_kind=content`.
 - **Potential usability issues** — Filter `click_kind=content` to find frequent clicks on cards, text and images. A click alone cannot tell you what the visitor intended.

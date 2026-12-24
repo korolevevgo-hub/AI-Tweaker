@@ -183,6 +183,7 @@ node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/workspace.js
 node --check src/ai_agent_cleaner/static/metrics.js
 node --check site/app.js
+python scripts/check-site.py
 node scripts/test-site-metrics.cjs
 node --test relay/worker.test.mjs
 python scripts/build-desktop.py
@@ -197,6 +198,13 @@ The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86
 and Linux x86-64. Pull requests touching the app and manual runs produce test
 artifacts. Pushing a version tag such as `v0.3.0` publishes a GitHub Release after
 every target passes and the checksums are verified.
+
+The website links directly to the four published packages. When updating the
+website for a release, change the version badge, the download URLs in both
+sections and the release notes URL in [the page](site/index.html). Run
+`python scripts/check-site.py --check-release` with an authenticated GitHub
+CLI to verify the tag, assets and checksum files before publishing. The default
+check runs offline. Visitors can download packages without analytics or JavaScript.
 
 ## Limitations
 
