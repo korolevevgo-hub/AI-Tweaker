@@ -45,12 +45,14 @@ def test_create_missing_sections_or_fill_empty_list(data):
     assert json.loads(restrict(first, "edit")) == {"permissions": {"deny": ["mcp__*", "Edit"]}}
 
 
-def test_broad_and_narrow_rules():
-    data = b'{"permissions":{"deny":["Bash(*)","WebFetch(domain:private)","mcp__private__*"]}}'
-    assert [c["id"] for c in controls(data) if c["blocked"]] == ["bash"]
+@pytest.mark.parametrize(("key", "tool"), [("bash", "Bash"), ("powershell", "PowerShell")])
+def test_broad_and_narrow_rules(key, tool):
+    rules = [f"{tool}(*)", "WebFetch(domain:private)", "mcp__private__*"]
+    data = json.dumps({"permissions": {"deny": rules}}).encode()
+    assert [c["id"] for c in controls(data) if c["blocked"]] == [key]
     assert all(c["blocked"] for c in controls(b'{"permissions":{"deny":["*"]}}'))
     with pytest.raises(ValueError):
-        restrict(data, "bash")
+        restrict(data, key)
 
 
 @pytest.mark.parametrize("data", [

@@ -35,7 +35,7 @@ def _read(data):
 
 
 def _blocked(rule, denied):
-    return rule in denied or "*" in denied or (rule == "Bash" and "Bash(*)" in denied)
+    return rule in denied or "*" in denied or (rule in ("Bash", "PowerShell") and f"{rule}(*)" in denied)
 
 
 def controls(data: bytes) -> list[dict]:
