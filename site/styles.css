@@ -113,6 +113,14 @@ details[open] summary::after { content: "−"; }
 .pair details p:not(.eyebrow) { margin-top: 12px; font-size: 1rem; max-width: 100%; overflow-wrap: anywhere; }
 footer { border-top: 1px solid var(--line); gap: 22px; min-height: 90px; font-size: .9rem; color: var(--subtle); }
 footer .brand { margin-right: auto; font-size: 1.1rem; color: var(--ink); }
+#site-preferences { padding: 8px 0; background: none; border: 0; }
+#site-preferences:hover { color: var(--accent); }
+#site-consent { border-top: 1px solid var(--line); font-size: .9rem; }
+#site-consent .shell { display: flex; align-items: center; gap: 16px 40px; padding-block: 20px; }
+#site-consent p { max-width: 80ch; margin-top: 5px; line-height: 1.5; }
+.consent-actions { margin-left: auto; display: flex; gap: 10px; }
+.consent-actions button { background: white; font-size: .9rem; height: 42px; white-space: nowrap; }
+.consent-actions button:hover { color: var(--accent); background: var(--band); }
 dialog { background: white; padding: 0; border: 0; border-radius: 14px; width: min(96vw, 1120px, 116vh); max-width: 96vw; max-height: 96vh; }
 dialog::backdrop { background: #0d142bd9; }
 dialog img { display: block; width: 100%; height: auto; }
@@ -130,6 +138,8 @@ dialog button:focus-visible { outline-offset: -4px; }
 }
 @media (max-width: 880px) {
   .shell { width: min(90%, 690px); }
+  #site-consent .shell { display: block; }
+  .consent-actions { margin-top: 12px; }
   .hero, .pair { grid-template-columns: 1fr; gap: 40px; }
   .hero { text-align: center; padding-top: 48px; }
   .intro, .badge, .lead { margin-inline: auto; }

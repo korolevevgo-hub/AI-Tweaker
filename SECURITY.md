@@ -44,6 +44,12 @@ We welcome reports of issues such as the following.
 - Bypassing confirmation or CSRF protection
 - Exposing credentials, configuration contents or private paths to unauthorized clients
 - Running commands from an inspected configuration
+- Sending usage statistics without explicit consent or including unapproved fields
+- Exposing the relay's Measurement Protocol secret in logs, builds or responses
 
 The application binds to `127.0.0.1`. Treat the local interface as sensitive and
 stop the server when you finish using it.
+
+The desktop app has no Google scripts or Analytics secret. An optional HTTPS
+relay accepts a fixed set of [usage counters](docs/metrics/setup.md). Treat
+reports as untrusted input. Never enable raw request logs on the relay.

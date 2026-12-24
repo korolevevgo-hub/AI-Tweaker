@@ -8,8 +8,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from . import __version__
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
+from .metrics import Metrics
 from .scanner import has_link, scan
 from .workspace import Conflict, Workspace
 
@@ -19,6 +21,8 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/workspace.js": ("workspace.js", "text/javascript"),
+    "/metrics.js": ("metrics.js", "text/javascript"),
+    "/metrics.css": ("metrics.css", "text/css"),
     "/workspace.css": ("workspace.css", "text/css"),
     "/styles.css": ("styles.css", "text/css"),
     "/groups.css": ("groups.css", "text/css"),
@@ -28,12 +32,13 @@ ASSETS = {
 
 
 class CleanerServer(ThreadingHTTPServer):
-    def __init__(self, port, home):
+    def __init__(self, port, home, *, disable_metrics=False):
         self.home = home
         self.catalog = load_catalog()
         self.token = secrets.token_urlsafe(32)
         self.findings = {}
         self.workspace = Workspace(home)
+        self.metrics = Metrics(home, disabled=disable_metrics)
         self.choose_folder = None
         self.operation = threading.Lock()
         super().__init__(("127.0.0.1", port), Handler)
@@ -41,12 +46,13 @@ class CleanerServer(ThreadingHTTPServer):
     def server_close(self):
         super().server_close()
         with self.operation:
+            self.metrics.close()
             self.findings.clear()
             self.workspace = None
 
 
-def create_server(port=0, home=None):
-    return CleanerServer(port, home or Path.home())
+def create_server(port=0, home=None, *, disable_metrics=False):
+    return CleanerServer(port, home or Path.home(), disable_metrics=disable_metrics)
 
 
 def project_roots(home, query):
@@ -105,6 +111,7 @@ class Handler(BaseHTTPRequestHandler):
             data = (STATIC / name).read_bytes()
             if name == "index.html":
                 data = data.replace(b"__TOKEN__", self.server.token.encode())
+                data = data.replace(b"__VERSION__", __version__.encode())
             return self.send_body(data, content_type)
         if url.path == "/api/agents":
             agents = self.server.catalog.values()
@@ -134,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         return {"findings": findings, "bytes": sum(row.size for row in rows)}
 
     def do_POST(self):
-        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse"):
+        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse", "/api/metrics"):
             return self.send_error(404)
         if not self.authorized(token_required=True):
             return
@@ -164,12 +171,39 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(result)
 
     def dispatch(self, payload):
+        metrics = self.server.metrics
+        if self.path == "/api/metrics":
+            if not payload:
+                return metrics.settings()
+            if payload.keys() == {"enabled"} and type(payload["enabled"]) is bool:
+                return metrics.settings(payload["enabled"])
+            raise ValueError("Expected a sharing preference.")
         if self.path == "/api/clean":
-            return self.clean_files(payload)
+            try:
+                return self.clean_files(payload)
+            except CleanupError:
+                metrics.failed("cleanup")
+                raise
         if self.path == "/api/workspace" and payload.keys() <= {"scope", "root"}:
-            return self.server.workspace.inspect(payload.get("scope"), payload.get("root"))
+            metrics.preview = None
+            try:
+                result = self.server.workspace.inspect(payload.get("scope"), payload.get("root"))
+            except (OSError, ValueError):
+                metrics.failed("inspection")
+                raise
+            metrics.inspected(result)
+            return result
         if self.path in ("/api/toggle", "/api/undo") and payload.keys() == {"id"}:
-            return self.server.workspace.apply(payload["id"], undo=self.path == "/api/undo")
+            workspace = self.server.workspace
+            undo = self.path == "/api/undo"
+            try:
+                result = workspace.apply(payload["id"], undo=undo)
+            except Conflict:
+                metrics.failed("conflict")
+                raise
+            metrics.preview = None
+            metrics.changed(workspace.current[0], workspace.last_change_kind, undo)
+            return result
         raise ValueError("Unsupported operation.")
 
     def clean_files(self, payload):
@@ -184,6 +218,7 @@ class Handler(BaseHTTPRequestHandler):
         # may already differ from what the user saw when they confirmed.
         available.clear()
         trash, moved = move_to_trash(selected, self.server.home)
+        self.server.metrics.cleaned(len(moved), sum(item.size for item in selected))
         return {"moved": len(moved), "trash": str(trash) if trash else None}
 
 

@@ -42,7 +42,7 @@ longer-term recovery.
 
 ## Desktop downloads
 
-These are the build targets for **AI Tweaker 0.3.0**. Check
+The current development version is **0.4.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -59,6 +59,19 @@ signature and has not been notarized by Apple. Gatekeeper may prompt on first
 launch. See [Apple's instructions](https://support.apple.com/en-us/102445).
 The Windows build is unsigned. The Linux build targets Ubuntu 24.04 x86-64
 with Qt's system display libraries. Other distributions may need additional libraries.
+
+## Optional usage statistics
+
+Sharing is off by default. In **Privacy**, preview counts for the last complete
+Personal or Project inspection. You can use every feature without sharing.
+Builds with a configured relay offer an opt-in to help measure MCP configuration
+counts, feature use and cleanup. The relay forwards fixed events to Google
+Analytics 4. The app keeps names, paths, commands, credentials and file contents
+on your computer. Turning sharing off deletes the installation ID locally.
+
+Website analytics have a separate opt-in. The local app never loads Google Tag
+Manager. See the [event list and setup guide](docs/metrics/setup.md) and
+[MCP reporting guide](docs/metrics/README.md) for scope and sampling details.
 
 ## Cleanup
 
@@ -166,7 +179,10 @@ python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/workspace.js
+node --check src/ai_agent_cleaner/static/metrics.js
 node --check site/app.js
+node scripts/test-site-metrics.cjs
+node --test relay/worker.test.mjs
 python scripts/build-desktop.py
 ```
 

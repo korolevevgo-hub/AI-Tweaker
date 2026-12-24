@@ -4,11 +4,13 @@ from importlib import import_module
 import json
 import os
 from pathlib import Path
+import ssl
 import sys
 import tempfile
 import threading
 import time
 
+import certifi
 import webview
 
 from ai_agent_cleaner.server import create_server
@@ -28,6 +30,7 @@ def check_window(window, ready):
         window.run_js(f"document.querySelector({json.dumps(selector)}).click()")
 
     try:
+        ssl.create_default_context(cafile=certifi.where())
         # Trash backends are otherwise loaded only after user confirmation.
         if sys.platform == "win32":
             import_module("send2trash.win.IFileOperationProgressSink")
@@ -48,6 +51,10 @@ def check_window(window, ready):
             window.run_js(f"document.getElementById('projectPath').value={json.dumps(str(project))}")
             click("#inspect")
             wait("document.querySelector('#overview .mcp .number').textContent === '1'")
+            click('nav [data-view="privacy"]')
+            wait("document.querySelector('#sharingState').textContent === 'Off' && "
+                 "document.querySelector('#changeSharing').disabled && "
+                 "JSON.parse(document.querySelector('#previewFields').textContent || '{}').mcp_total === 1")
             for kind in ("mcp", "extensions", "rules"):
                 click(f'nav [data-view="{kind}"]')
                 wait("document.querySelector('#entries .switch')")
@@ -77,7 +84,7 @@ def main():
     smoke_test = "--smoke-test" in sys.argv
     ready = threading.Event()
     webview.settings["ALLOW_FILE_URLS"] = False
-    with create_server(port=0) as server:
+    with create_server(port=0, disable_metrics=smoke_test) as server:
         host, port = server.server_address
         window = webview.create_window(
             "AI Tweaker",

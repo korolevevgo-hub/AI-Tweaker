@@ -10,6 +10,7 @@ on:
       - "assets/ai-tweaker-icon.png"
       - "tests/**"
       - "packaging/**"
+      - "relay/**"
       - "scripts/**"
       - "!scripts/check-site.py"
       - "pyproject.toml"
@@ -22,6 +23,8 @@ jobs:
   build:
     name: Build ${{ matrix.target }}
     timeout-minutes: 30
+    env:
+      AI_TWEAKER_METRICS_HOST: ${{ github.event_name != 'pull_request' && vars.AI_TWEAKER_METRICS_HOST || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,12 +63,17 @@ jobs:
       - name: Install application and build tools
         run: python -m pip install ".[desktop]" pytest
 
+      - name: Verify the GA4 relay offline
+        if: runner.os == 'Linux'
+        run: node --test relay/worker.test.mjs
+
       - name: Check client and run tests
         env:
           CLEANER_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           node --check src/ai_agent_cleaner/static/app.js
           node --check src/ai_agent_cleaner/static/workspace.js
+          node --check src/ai_agent_cleaner/static/metrics.js
           node --check site/app.js
           python -m pytest -q -p no:cacheprovider
 

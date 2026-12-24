@@ -7,11 +7,13 @@ on:
     paths:
       - "site/**"
       - "scripts/check-site.py"
+      - "scripts/test-site-metrics.cjs"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
       - "scripts/check-site.py"
+      - "scripts/test-site-metrics.cjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -37,6 +39,7 @@ jobs:
       - name: Check JavaScript and site content
         run: |
           node --check site/app.js
+          node scripts/test-site-metrics.cjs
           python3 scripts/check-site.py
 
       - name: Save offline preview

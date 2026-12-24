@@ -13,6 +13,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
 fi
 
 mkdir -p build
+python3 scripts/configure-metrics.py
 
 python3 -m PyInstaller \
     --clean \
@@ -23,6 +24,7 @@ python3 -m PyInstaller \
     --paths "$REPO_ROOT/src" \
     --add-data "$REPO_ROOT/src/ai_agent_cleaner/agents.json:ai_agent_cleaner" \
     --add-data "$REPO_ROOT/src/ai_agent_cleaner/static:ai_agent_cleaner/static" \
+    --add-data "$REPO_ROOT/build/public-metrics.json:ai_agent_cleaner" \
     packaging/launcher.py
 
 echo "Built: $REPO_ROOT/dist/ai-agent-cleaner"

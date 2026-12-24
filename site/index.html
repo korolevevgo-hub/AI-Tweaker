@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
+  <script defer src="metrics.js"></script>
 </head>
 <body id="top">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -59,6 +60,19 @@
         </a>
       </div>
     </section>
+
+    <aside id="site-consent" aria-labelledby="site-consent-title" tabindex="-1" hidden>
+      <div class="shell">
+        <div>
+          <strong id="site-consent-title">Optional website analytics</strong>
+          <p>Allow Google Tag Manager to load analytics for page views, demo switches and download clicks? This connects your browser to Google and may set analytics cookies. Your choice applies only to this site. You can change it in the footer.</p>
+        </div>
+        <div class="consent-actions">
+          <button type="button" class="button secondary" id="site-decline">Keep off</button>
+          <button type="button" class="button secondary" id="site-allow">Allow</button>
+        </div>
+      </div>
+    </aside>
 
     <section class="demo band" id="demo">
       <div class="shell pair">
@@ -140,7 +154,12 @@
     </section>
   </main>
 
-  <footer class="shell"><a class="brand" href="#top"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a><span>MIT License</span><a href="#top">Back to top ↑</a></footer>
+  <footer class="shell">
+    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a>
+    <span>MIT License</span>
+    <button type="button" id="site-preferences" aria-controls="site-consent" hidden>Site analytics</button>
+    <a href="#top">Back to top ↑</a>
+  </footer>
   <dialog id="screenshot" aria-label="AI Tweaker desktop preview">
     <form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
     <img alt="AI Tweaker desktop overview with the Project tab selected" src="overview.png" width="2080" height="1544">

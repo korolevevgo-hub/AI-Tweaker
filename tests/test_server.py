@@ -11,7 +11,7 @@ from ai_agent_cleaner.cleaner import CleanupError, move_to_trash
 
 
 @pytest.fixture
-def api(tmp_path, monkeypatch):
+def api(tmp_path, monkeypatch, request):
     home = tmp_path / "home"
     profile = home / ".codex"
     for folder in ("cache", "log", "worktrees"):
@@ -19,12 +19,16 @@ def api(tmp_path, monkeypatch):
         (profile / folder / "file").write_text("data")
     monkeypatch.setattr("ai_agent_cleaner.scanner.shutil.which", lambda _: None)
     monkeypatch.setattr(server, "move_to_trash", lambda items, root: move_to_trash(items, root, tmp_path / "bin"))
+    if getattr(request, "param", False):
+        monkeypatch.setenv("AI_TWEAKER_METRICS_HOST", "test.example.org")
+    else:
+        monkeypatch.delenv("AI_TWEAKER_METRICS_HOST", raising=False)
     with server.create_server(home=home) as httpd:
         httpd.catalog = load_catalog(platform="linux")
         worker = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02})
         worker.start()
 
-        def request(path, payload=None, token=True):
+        def call(path, payload=None, token=True):
             headers = {"Content-Type": "application/json"}
             if token:
                 headers["X-CSRF-Token"] = httpd.token
@@ -39,8 +43,9 @@ def api(tmp_path, monkeypatch):
             finally:
                 conn.close()
 
+        call.metrics = httpd.metrics
         try:
-            yield request
+            yield call
         finally:
             httpd.shutdown()
             worker.join()
@@ -241,3 +246,51 @@ def test_read_only_file_and_cleanup_tokens_are_protected(api, tmp_path):
         assert config.read_bytes() == original and (config.parent / "cache/file").is_file()
     finally:
         config.chmod(0o600)
+
+
+def test_unconfigured_metrics_never_allow_enabling(api):
+    assert api("/api/metrics", {})[1]["available"] is False
+    assert api("/api/metrics", {"enabled": True})[0] == 400
+    assert api("/api/workspace", {"scope": "personal"})[0] == 200
+    assert api("/api/metrics", {})[1]["preview"]["mcp_total"] == 0
+
+
+@pytest.mark.parametrize("api", [True], indirect=True)
+def test_metrics_api_requires_consent_and_does_not_accept_tracking_data(api, tmp_path, monkeypatch):
+    delivered = []
+    monkeypatch.setattr("ai_agent_cleaner.metrics._deliver", lambda host, event: delivered.append(event) or True)
+    assert api("/api/metrics", {}, token=False)[0] == 403
+    assert api("/api/metrics", {"enabled": True}, token=False)[0] == 403
+    for invalid in [{"enabled": 1}, {"enabled": "true"}, {"enabled": None}, {"event": "arbitrary"},
+                    {"enabled": True, "host": "other.example.org"}]:
+        assert api("/api/metrics", invalid)[0] == 400
+    config = tmp_path / "home/.codex/config.toml"
+    config.write_text('[mcp_servers.private]\ncommand="secret"\nenabled=true\n')
+    personal = {"scope": "personal"}
+    view = api("/api/workspace", personal)[1]
+    preview = api("/api/metrics", {})[1]
+    assert preview["preview"]["mcp_total"] == 1
+    assert "private" not in json.dumps(preview) and not delivered
+    assert api("/api/metrics", {"enabled": True})[1]["enabled"]
+    api.metrics._pending.join()
+    assert [event["event"] for event in delivered] == ["app_active", "inventory_snapshot"]
+    assert delivered[-1]["params"] == preview["preview"]
+    selected = {"id": view["items"][0]["id"]}
+    assert api("/api/toggle", selected)[0] == 200
+    assert api("/api/toggle", selected)[0] == 409
+    updated = api("/api/workspace", personal)[1]
+    assert api("/api/undo", {"id": updated["undo"]["id"]})[0] == 200
+    rows = api("/api/scan?agent=codex")[1]["findings"]
+    cache = next(row for row in rows if row["category"] == "cache")
+    assert api("/api/clean", {"ids": [cache["id"]]})[0] == 200
+    api.metrics._pending.join()
+    assert [e["event"] for e in delivered[2:]] == [
+        "setting_changed", "operation_failed", "setting_undone", "cleanup_completed"]
+    assert delivered[2]["params"]["kind"] == "mcp" and delivered[3]["params"]["reason"] == "conflict"
+    assert delivered[4]["params"]["kind"] == "mcp" and delivered[5]["params"]["items_moved"] == 1
+    for value in ("private", "secret", ".codex", str(tmp_path), selected["id"], cache["id"]):
+        assert value not in json.dumps(delivered)
+    assert api("/api/metrics", {"enabled": False})[1]["enabled"] is False
+    assert api("/api/workspace", {"scope": "project", "root": str(tmp_path)})[0] == 200
+    api.metrics._pending.join()
+    assert len(delivered) == 6

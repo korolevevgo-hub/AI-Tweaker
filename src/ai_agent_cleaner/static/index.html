@@ -9,8 +9,10 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/groups.css">
   <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/metrics.css">
   <script defer src="/app.js"></script>
   <script defer src="/workspace.js"></script>
+  <script defer src="/metrics.js"></script>
 </head>
 <body>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -20,6 +22,7 @@
     <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
     <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
+    <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5"/></symbol>
     <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
     <symbol id="i-personal" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></symbol>
@@ -37,8 +40,9 @@
       <h2>Utilities</h2>
       <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
+      <button data-view="privacy"><svg><use href="#i-privacy"/></svg>Privacy</button>
     </nav>
-    <div class="local"><i></i>Local only <small>0.3.0</small></div>
+    <div class="local"><i></i><span id="sharingLabel">AI Tweaker</span><small>__VERSION__</small></div>
   </aside>
   <main>
     <div class="toolbar">
@@ -50,7 +54,7 @@
       <button id="refresh" aria-label="Refresh settings" title="Refresh settings" hidden><svg><use href="#i-refresh"/></svg></button>
     </div>
     <div class="content">
-      <h1 id="pageTitle">Overview</h1>
+      <h1 id="pageTitle" tabindex="-1">Overview</h1>
       <p class="subtitle" id="subtitle"></p>
       <div id="settings">
         <form id="openProject" class="folder">
@@ -71,6 +75,17 @@
           <div id="entries"></div>
         </section>
         <p id="fileNote" class="note">Only existing settings are listed. AI Tweaker never starts an MCP server or runs plugin code.</p>
+        <section class="panel" id="sharingOffer" aria-labelledby="offerTitle" hidden>
+          <div>
+            <h2 id="offerTitle">Share usage statistics?</h2>
+            <p>Help us understand how many MCP servers people configure. Sharing is off by default.</p>
+          </div>
+          <div class="sharing-actions">
+            <button id="declineSharing">Keep off</button>
+            <button id="reviewSharing">Review details</button>
+          </div>
+          <p id="offerError" role="alert" hidden>Could not save your choice. Try again in Privacy.</p>
+        </section>
       </div>
       <section id="cleanup" hidden>
     <section class="panel controls">
@@ -104,6 +119,34 @@
       </section>
       <section class="panel log" id="activity" hidden>
         <div id="log" role="log">No operations yet.</div>
+      </section>
+      <section id="privacy" hidden>
+        <section class="panel">
+          <h2>Usage statistics <span id="sharingState" role="status">Checking…</span></h2>
+          <p id="sharingDestination"></p>
+          <ul id="sharingDetails" hidden>
+            <li>After a complete inspection, AI Tweaker shares counts of MCP entries, extensions, rules and agents. It sends at most one Personal and one Project snapshot per UTC day.</li>
+            <li>Other reports cover app activity, changes, undo, cleanup totals and predefined error categories. AI Tweaker sends reports immediately without retries.</li>
+            <li>Reports include the app version, OS, CPU architecture, a random installation ID and a new session ID each launch. No account is needed.</li>
+            <li>Server and project names, paths, commands, credentials and file contents stay on this device. AI Tweaker never records your screen.</li>
+          </ul>
+          <p class="note" id="sharingEffect"></p>
+          <div class="sharing-actions">
+            <button id="keepSharingOff" hidden>Keep off</button>
+            <button id="changeSharing" disabled>Turn on sharing</button>
+            <button id="retrySharing" hidden>Retry</button>
+            <span id="lastSent" hidden></span>
+          </div>
+          <p id="sharingError" role="alert" hidden></p>
+        </section>
+        <section class="panel">
+          <h2>Inventory preview</h2>
+          <p id="previewHint">Open Personal settings or a project to preview counts here. Incomplete inspections are skipped.</p>
+          <details id="previewDetails" hidden>
+            <summary>Show snapshot fields</summary>
+            <pre id="previewFields"></pre>
+          </details>
+        </section>
       </section>
     </div>
   </main>

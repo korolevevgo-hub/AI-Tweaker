@@ -29,12 +29,14 @@ def run(*command, **kwargs):
 
 def build():
     package = ROOT / "src" / "ai_agent_cleaner"
+    run(sys.executable, ROOT / "scripts" / "configure-metrics.py")
     options = [
         "--clean", "--noconfirm", "--windowed", "--noupx",
         "--specpath", BUILD, "--workpath", BUILD, "--distpath", DIST,
         "--paths", ROOT / "src",
         "--add-data", f"{package / 'agents.json'}:ai_agent_cleaner",
         "--add-data", f"{package / 'static'}:ai_agent_cleaner/static",
+        "--add-data", f"{ROOT / 'build' / 'public-metrics.json'}:ai_agent_cleaner",
     ]
     if sys.platform == "darwin":
         options.extend([

@@ -124,6 +124,7 @@ class Workspace:
         self.actions = {}
         self.current = None
         self.undo = None
+        self.last_change_kind = None
 
     def inspect(self, scope, value=None):
         self.actions.clear()
@@ -183,6 +184,7 @@ class Workspace:
             self.undo = None
         else:
             entry = action.entry if isinstance(action, Setting) else action
+            self.last_change_kind = entry.kind if isinstance(action, Setting) else "rules"
             details = dict(id=secrets.token_hex(16), name=entry.name, source=action.source)
             self.undo = self.current, details, inverse
         return {"changed": True}
