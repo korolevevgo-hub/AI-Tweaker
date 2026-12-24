@@ -1,0 +1,128 @@
+"""Build, launch-test, and package the desktop client on its target OS."""
+
+import os
+from pathlib import Path
+import platform
+import plistlib
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+
+from PIL import Image
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build" / "desktop"
+DIST = ROOT / "dist" / "desktop"
+ICON = ROOT / "assets" / "ai-agent-cleaner-icon.png"
+TITLE = "AI Agent Cleaner"
+NAME = "ai-agent-cleaner"
+MACHINE = platform.machine().lower()
+ARCH = {"amd64": "x86_64", "aarch64": "arm64"}.get(MACHINE, MACHINE)
+
+
+def run(*command, **kwargs):
+    subprocess.run(command, cwd=ROOT, check=True, **kwargs)
+
+
+def build():
+    package = ROOT / "src" / "ai_agent_cleaner"
+    options = [
+        "--clean", "--noconfirm", "--windowed", "--noupx",
+        "--specpath", BUILD, "--workpath", BUILD, "--distpath", DIST,
+        "--paths", ROOT / "src",
+        "--add-data", f"{package / 'agents.json'}:ai_agent_cleaner",
+        "--add-data", f"{package / 'static'}:ai_agent_cleaner/static",
+    ]
+    if sys.platform == "darwin":
+        options.extend([
+            "--name", TITLE, "--onedir", "--icon", ICON,
+            "--osx-bundle-identifier", "io.github.korolevevgo-hub.ai-agent-cleaner",
+        ])
+    elif sys.platform == "win32":
+        options.extend([
+            "--name", f"{NAME}-windows-{ARCH}", "--onefile", "--icon", ICON,
+            "--hidden-import", "win32com.shell.shell",
+            "--hidden-import", "win32com.server.policy",
+        ])
+    elif sys.platform == "linux":
+        icon = BUILD / "icon.png"
+        with Image.open(ICON) as image:
+            image.resize((256, 256)).save(icon)
+        options.extend([
+            "--name", NAME, "--onedir", "--add-data", f"{icon}:.",
+            "--hidden-import", "PySide6.QtWebEngineWidgets",
+            "--hidden-import", "PySide6.QtWebChannel",
+        ])
+    else:
+        raise SystemExit(f"Unsupported platform: {sys.platform}")
+    environment = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(BUILD / "cache"))
+    run(sys.executable, "-m", "PyInstaller", *options, ROOT / "packaging" / "desktop.py", env=environment)
+
+
+def check(executable):
+    # Bound native webview startup as well as the renderer's DOM check.
+    run(executable, "--smoke-test", timeout=90)
+    print(f"Desktop launch test passed: {executable}", flush=True)
+
+
+def macos():
+    app = DIST / f"{TITLE}.app"
+    info = app / "Contents" / "Info.plist"
+    properties = plistlib.loads(info.read_bytes())
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    properties.update(
+        CFBundleShortVersionString=version,
+        CFBundleVersion=version,
+        NSDesktopFolderUsageDescription="Check the project folders you choose on your Desktop.",
+        NSDocumentsFolderUsageDescription="Check the project folders you choose in Documents.",
+        NSAppTransportSecurity={"NSAllowsLocalNetworking": True},
+    )
+    info.write_bytes(plistlib.dumps(properties))
+    run("codesign", "--force", "--sign", "-", app)
+    run("codesign", "--verify", "--deep", "--strict", app)
+    check(app / "Contents" / "MacOS" / TITLE)
+
+    dmg = DIST / f"{NAME}-macos-{ARCH}.dmg"
+    with tempfile.TemporaryDirectory(dir=BUILD) as temporary:
+        folder = Path(temporary) / "image"
+        folder.mkdir()
+        run("ditto", app, folder / app.name)
+        (folder / "Applications").symlink_to("/Applications", target_is_directory=True)
+        image = Path(temporary) / dmg.name
+        run("hdiutil", "create", "-volname", TITLE, "-srcfolder", folder, "-format", "UDZO", image)
+        run("hdiutil", "verify", image)
+        image.replace(dmg)
+    return dmg
+
+
+def linux():
+    application = DIST / NAME
+    check(application / NAME)
+    archive = DIST / f"{NAME}-linux-{ARCH}.tar.gz"
+    with tempfile.TemporaryDirectory(dir=BUILD) as temporary:
+        output = Path(temporary) / archive.name
+        with tarfile.open(output, "w:gz", compresslevel=6) as package:
+            package.add(application, arcname=NAME)
+        output.replace(archive)
+    return archive
+
+
+def main():
+    BUILD.mkdir(parents=True, exist_ok=True)
+    DIST.mkdir(parents=True, exist_ok=True)
+    build()
+    if sys.platform == "darwin":
+        artifact = macos()
+    elif sys.platform == "linux":
+        artifact = linux()
+    else:
+        artifact = DIST / f"{NAME}-windows-{ARCH}.exe"
+        check(artifact)
+    print(f"Built: {artifact}")
+
+
+if __name__ == "__main__":
+    main()

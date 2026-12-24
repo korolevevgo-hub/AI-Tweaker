@@ -1,64 +1,180 @@
-import errno, json, os, secrets, threading, webbrowser
+import errno
+import json
+import os
+import secrets
+import threading
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
 from .catalog import load_catalog
-from .cleaner import move_to_trash
+from .cleaner import CleanupError, move_to_trash
 from .scanner import scan
 
-TOKEN=secrets.token_urlsafe(32); CATALOG=load_catalog(); FINDINGS={}; LOCK=threading.Lock()
+
+STATIC = Path(__file__).with_name("static")
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/styles.css": ("styles.css", "text/css"),
+    "/groups.css": ("groups.css", "text/css"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/favicon.ico": ("favicon.svg", "image/svg+xml"),
+}
+
+
+class CleanerServer(ThreadingHTTPServer):
+    def __init__(self, port, home):
+        self.home = home
+        self.catalog = load_catalog()
+        self.token = secrets.token_urlsafe(32)
+        self.findings = {}
+        self.operation = threading.Lock()
+        super().__init__(("127.0.0.1", port), Handler)
+
+    def server_close(self):
+        super().server_close()
+        with self.operation:
+            self.findings.clear()
+
+
+def create_server(port=0, home=None):
+    return CleanerServer(port, home or Path.home())
+
+
+def project_roots(home, query):
+    if query.get("projects") != ["1"]:
+        return []
+    if "root" not in query:
+        return [home / "Desktop/devs", home / "Desktop/work", home / "Documents"]
+    roots = []
+    for value in query["root"]:
+        path = Path(value.strip())
+        if path.parts and path.parts[0] == "~":
+            path = home.joinpath(*path.parts[1:])
+        if not path.is_absolute() or path == Path(path.anchor) or not path.is_dir():
+            raise ValueError("Choose an existing project folder using its full path.")
+        roots.append(path)
+    return roots
+
+
 class Handler(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args): print("[web] "+fmt%args)
+    def log_message(self, fmt, *args):
+        # The request line may contain a private project path.
+        pass
+
+    def send_body(self, body, content_type, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
     def reply(self, data, status=200):
-        body=json.dumps(data,ensure_ascii=False).encode(); self.send_response(status)
-        self.send_header("Content-Type","application/json; charset=utf-8"); self.send_header("Content-Length",str(len(body))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(body)
-    def static(self,name,kind):
-        data=(Path(__file__).with_name("static")/name).read_bytes()
-        if name=="index.html": data=data.replace(b"__TOKEN__",TOKEN.encode())
-        self.send_response(200); self.send_header("Content-Type",kind); self.send_header("Content-Length",str(len(data))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(data)
+        self.send_body(json.dumps(data).encode(), "application/json", status)
+
+    def authorized(self, token_required=False):
+        port = self.server.server_port
+        if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            self.reply({"error": "Invalid local address."}, 403)
+            return False
+        if token_required and self.headers.get("X-CSRF-Token") != self.server.token:
+            self.reply({"error": "Reload the app and try again."}, 403)
+            return False
+        return True
+
     def do_GET(self):
-        u=urlparse(self.path)
-        if u.path=="/": return self.static("index.html","text/html; charset=utf-8")
-        if u.path=="/app.js": return self.static("app.js","text/javascript; charset=utf-8")
-        if u.path=="/styles.css": return self.static("styles.css","text/css; charset=utf-8")
-        if u.path=="/groups.css": return self.static("groups.css","text/css; charset=utf-8")
-        if u.path in ("/favicon.svg", "/favicon.ico"): return self.static("favicon.svg","image/svg+xml")
-        if u.path=="/api/agents": return self.reply({"agents":[{"id":a.id,"name":a.name} for a in CATALOG.values()]})
-        if u.path=="/api/scan":
-            q=parse_qs(u.query); wanted=set(q.get("agent",[])); agents=[a for a in CATALOG.values() if not wanted or a.id in wanted]
-            home=Path.home(); roots=[home/"Desktop/devs",home/"Desktop/work",home/"Documents"]
-            rows=scan(agents,home,roots,q.get("projects",["0"])[0]=="1"); out=[]
-            with LOCK:
-                FINDINGS.clear()
-                for row in rows:
-                    key=secrets.token_hex(8); FINDINGS[key]=row; item=row.as_dict(); item["id"]=key; out.append(item)
-            return self.reply({"findings":out,"bytes":sum(x.size for x in rows)})
-        self.send_error(404)
-    def do_POST(self):
-        if self.path!="/api/clean": return self.send_error(404)
-        if self.headers.get("X-CSRF-Token")!=TOKEN: return self.reply({"error":"bad token"},403)
+        url = urlparse(self.path)
+        if not self.authorized(token_required=url.path == "/api/scan"):
+            return
+        if url.path in ASSETS:
+            name, content_type = ASSETS[url.path]
+            data = (STATIC / name).read_bytes()
+            if name == "index.html":
+                data = data.replace(b"__TOKEN__", self.server.token.encode())
+            return self.send_body(data, content_type)
+        if url.path == "/api/agents":
+            agents = self.server.catalog.values()
+            return self.reply({"agents": [{"id": a.id, "name": a.name} for a in agents]})
+        if url.path != "/api/scan":
+            return self.send_error(404)
         try:
-            data=json.loads(self.rfile.read(int(self.headers.get("Content-Length","0")))); ids=data["ids"]
-            with LOCK:
-                if not ids or any(i not in FINDINGS for i in ids): raise ValueError("Your selection is stale — run the scan again")
-                selected=[FINDINGS[i] for i in ids]
-            trash,moved=move_to_trash(selected,Path.home())
-            with LOCK:
-                for i in ids: FINDINGS.pop(i,None)
-            self.reply({"moved":len(moved),"trash":str(trash)})
-        except Exception as exc: self.reply({"error":str(exc)},400)
+            with self.server.operation:
+                result = self.scan_files(parse_qs(url.query, keep_blank_values=True))
+        except (ValueError, OSError) as exc:
+            return self.reply({"error": str(exc)}, 400)
+        self.reply(result)
+
+    def scan_files(self, query):
+        self.server.findings.clear()
+        wanted = set(query.get("agent", []))
+        agents = [a for a in self.server.catalog.values() if not wanted or a.id in wanted]
+        roots = project_roots(self.server.home, query)
+        rows = scan(agents, self.server.home, roots, bool(roots))
+        findings = []
+        for row in rows:
+            key = secrets.token_hex(16)
+            if row.cleanable:
+                self.server.findings[key] = row
+            findings.append(dict(row.as_dict(), id=key))
+        return {"findings": findings, "bytes": sum(row.size for row in rows)}
+
+    def do_POST(self):
+        if self.path != "/api/clean":
+            return self.send_error(404)
+        if not self.authorized(token_required=True):
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 1024 * 1024 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Expected a JSON selection.")
+            payload = json.loads(self.rfile.read(length))
+            with self.server.operation:
+                result = self.clean_files(payload)
+        except CleanupError as exc:
+            return self.reply({
+                "error": str(exc),
+                "moved": len(exc.moved),
+                "trash": str(exc.trash) if exc.trash else None,
+            }, 409)
+        except (ValueError, OSError) as exc:
+            return self.reply({"error": str(exc)}, 400)
+        self.reply(result)
+
+    def clean_files(self, payload):
+        ids = payload.get("ids") if isinstance(payload, dict) else None
+        if not isinstance(ids, list) or not ids or not all(isinstance(key, str) for key in ids):
+            raise ValueError("Select items from the current scan.")
+        available = self.server.findings
+        if len(set(ids)) != len(ids) or any(key not in available for key in ids):
+            raise ValueError("Protected, repeated or outdated selection. Scan again.")
+        selected = [available[key] for key in ids]
+        # Consume the entire plan, including on partial failure. The filesystem
+        # may already differ from what the user saw when they confirmed.
+        available.clear()
+        trash, moved = move_to_trash(selected, self.server.home)
+        return {"moved": len(moved), "trash": str(trash) if trash else None}
+
+
 def main():
-    requested_port=int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
+    requested_port = int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
     try:
-        server=ThreadingHTTPServer(("127.0.0.1",requested_port),Handler)
+        server = create_server(requested_port)
     except OSError as exc:
         if exc.errno != errno.EADDRINUSE or "AI_AGENT_CLEANER_PORT" in os.environ:
             raise
-        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
-        print(f"Port {requested_port} is busy; using a free port instead.")
-    port=server.server_address[1]; url=f"http://127.0.0.1:{port}"; print(url)
+        server = create_server()
+        print(f"Port {requested_port} is busy. Using a free port instead.")
+    url = f"http://127.0.0.1:{server.server_port}"
+    print(url, flush=True)
     if os.environ.get("AI_AGENT_CLEANER_NO_BROWSER") != "1":
-        threading.Timer(.5,lambda:webbrowser.open(url)).start()
-    try: server.serve_forever()
-    except KeyboardInterrupt: pass
-    finally: server.server_close()
+        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+    with server:
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

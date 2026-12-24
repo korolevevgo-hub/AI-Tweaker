@@ -3,40 +3,68 @@
     {
       "id": "claude",
       "name": "Claude Desktop / Claude Code",
-      "paths": [
-        "/Applications/Claude.app",
-        "~/Applications/Claude.app",
-        "~/Library/Application Support/Claude",
-        "~/Library/Caches/com.anthropic.claudefordesktop",
-        "~/Library/Caches/com.anthropic.claudefordesktop.ShipIt",
-        "~/Library/Caches/claude-cli-nodejs",
-        "~/Library/Preferences/com.anthropic.claudefordesktop.plist",
-        "~/Library/HTTPStorages/com.anthropic.claudefordesktop",
-        "~/Library/Logs/Claude",
-        "~/.claude",
-        "~/.claude.json",
-        "~/.claude.json.backup",
-        "~/.local/bin/claude"
-      ],
-      "globs": ["~/Library/Preferences/ByHost/com.anthropic.claudefordesktop.ShipIt.*.plist"],
+      "paths": ["~/.claude", "~/.claude.json", "~/.claude.json.backup", "~/.local/share/claude", "~/.local/bin/claude"],
+      "cache_paths": ["~/.claude/cache"],
+      "log_paths": ["~/.claude/debug", "~/.claude/child-logs"],
       "commands": ["claude"],
-      "project_markers": [".claude", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json"]
+      "project_markers": [".claude", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json", "AGENTS.md"],
+      "darwin": {
+        "paths": [
+          "/Applications/Claude.app", "~/Applications/Claude.app",
+          "~/Library/Preferences/com.anthropic.claudefordesktop.plist",
+          "~/Library/HTTPStorages/com.anthropic.claudefordesktop"
+        ],
+        "electron_profiles": ["~/Library/Application Support/Claude"],
+        "cache_paths": [
+          "~/Library/Caches/com.anthropic.claudefordesktop",
+          "~/Library/Caches/com.anthropic.claudefordesktop.ShipIt",
+          "~/Library/Caches/claude-cli-nodejs"
+        ],
+        "log_paths": ["~/Library/Logs/Claude"],
+        "globs": ["~/Library/Preferences/ByHost/com.anthropic.claudefordesktop.ShipIt.*.plist"]
+      },
+      "win32": {
+        "paths": ["~/.local/bin/claude.exe", "$LOCALAPPDATA/AnthropicClaude"],
+        "electron_profiles": ["$APPDATA/Claude"]
+      },
+      "linux": {
+        "cache_paths": ["$XDG_CACHE_HOME/claude-cli-nodejs"]
+      }
     },
     {
       "id": "codex",
       "name": "OpenAI Codex",
-      "paths": ["~/.codex", "~/Library/Application Support/Codex", "~/Library/Caches/Codex"],
+      "paths": ["~/.codex"],
+      "cache_paths": ["~/.codex/cache"],
+      "log_paths": ["~/.codex/log"],
       "globs": ["~/.vscode/extensions/openai.chatgpt-*", "~/.cursor/extensions/openai.chatgpt-*"],
       "commands": ["codex"],
-      "project_markers": [".codex", "AGENTS.md"]
+      "project_markers": [".codex", "AGENTS.md"],
+      "darwin": {
+        "paths": ["/Applications/Codex.app", "~/Applications/Codex.app"],
+        "electron_profiles": ["~/Library/Application Support/Codex"],
+        "cache_paths": ["~/Library/Caches/Codex"],
+        "log_paths": ["~/Library/Logs/Codex"]
+      },
+      "win32": {"electron_profiles": ["$APPDATA/Codex"]},
+      "linux": {"electron_profiles": ["$XDG_CONFIG_HOME/Codex"]}
     },
     {
       "id": "cursor",
-      "name": "Cursor",
-      "paths": ["/Applications/Cursor.app", "~/Applications/Cursor.app", "~/.cursor", "~/Library/Application Support/Cursor", "~/Library/Caches/com.todesktop.230313mzl4w4u92"],
-      "globs": [],
-      "commands": ["cursor"],
-      "project_markers": [".cursor", ".cursorrules"]
+      "name": "Cursor / Grok Build",
+      "paths": ["~/.cursor", "~/.grok"],
+      "commands": ["cursor", "grok"],
+      "project_markers": [".cursor", ".cursorrules", ".grok", "AGENTS.md"],
+      "darwin": {
+        "paths": ["/Applications/Cursor.app", "~/Applications/Cursor.app", "/Applications/Grok Build.app", "~/Applications/Grok Build.app"],
+        "electron_profiles": ["~/Library/Application Support/Cursor", "~/Library/Application Support/Grok Build"],
+        "cache_paths": ["~/Library/Caches/com.todesktop.230313mzl4w4u92"]
+      },
+      "win32": {
+        "paths": ["$LOCALAPPDATA/Programs/cursor"],
+        "electron_profiles": ["$APPDATA/Cursor", "$APPDATA/Grok Build"]
+      },
+      "linux": {"electron_profiles": ["$XDG_CONFIG_HOME/Cursor", "$XDG_CONFIG_HOME/Grok Build"]}
     },
     {
       "id": "copilot",
@@ -44,13 +72,16 @@
       "paths": ["~/.copilot", "~/.config/github-copilot"],
       "globs": ["~/.vscode/extensions/github.copilot-*", "~/.cursor/extensions/github.copilot-*"],
       "commands": ["copilot"],
-      "project_markers": [".github/copilot-instructions.md", ".github/instructions"]
+      "log_paths": ["~/.copilot/logs"],
+      "project_markers": [".github/copilot-instructions.md", ".github/instructions", "AGENTS.md"],
+      "darwin": {"cache_paths": ["~/Library/Caches/copilot"]},
+      "win32": {"cache_paths": ["$LOCALAPPDATA/copilot"]},
+      "linux": {"cache_paths": ["$XDG_CACHE_HOME/copilot"]}
     },
     {
       "id": "gemini",
       "name": "Gemini CLI",
       "paths": ["~/.gemini", "~/.config/gemini"],
-      "globs": [],
       "commands": ["gemini"],
       "project_markers": [".gemini", "GEMINI.md"]
     },
@@ -58,31 +89,35 @@
       "id": "qwen",
       "name": "Qwen Code",
       "paths": ["~/.qwen", "~/.config/qwen", "~/.local/share/qwen-code", "~/.local/lib/qwen-code"],
-      "globs": [],
       "commands": ["qwen", "qwen-code"],
       "project_markers": [".qwen", "QWEN.md"]
     },
     {
       "id": "gigacode",
       "name": "GigaCode",
-      "paths": ["/Applications/GigaCode.app", "~/Applications/GigaCode.app", "~/Library/Application Support/gigacode", "~/Library/Preferences/gigacode.plist", "~/.config/gigacode", "~/.local/share/gigacode"],
-      "globs": ["~/Library/Preferences/ByHost/*gigacode*"],
+      "paths": ["~/.config/gigacode", "~/.local/share/gigacode"],
       "commands": ["gigacode"],
-      "project_markers": [".gigacode", "gigacode.md", "GIGACODE.md", "gigacode-prompts"]
+      "project_markers": [".gigacode", "gigacode.md", "GIGACODE.md", "gigacode-prompts"],
+      "darwin": {
+        "paths": ["/Applications/GigaCode.app", "~/Applications/GigaCode.app", "~/Library/Application Support/gigacode", "~/Library/Preferences/gigacode.plist"],
+        "globs": ["~/Library/Preferences/ByHost/*gigacode*"]
+      },
+      "win32": {"paths": ["$APPDATA/gigacode"]}
     },
     {
       "id": "kimi",
       "name": "Kimi CLI",
-      "paths": ["/Applications/Kimi.app", "~/Applications/Kimi.app", "~/.kimi", "~/.config/kimi", "~/Library/Application Support/Kimi"],
-      "globs": [],
+      "paths": ["~/.kimi", "~/.config/kimi"],
+      "log_paths": ["~/.kimi/logs"],
       "commands": ["kimi"],
-      "project_markers": [".kimi", "KIMI.md"]
+      "project_markers": [".kimi", "KIMI.md"],
+      "darwin": {"paths": ["/Applications/Kimi.app", "~/Applications/Kimi.app", "~/Library/Application Support/Kimi"]},
+      "win32": {"paths": ["$APPDATA/Kimi"]}
     },
     {
       "id": "aider",
       "name": "Aider",
-      "paths": ["~/.aider", "~/.config/aider"],
-      "globs": [],
+      "paths": ["~/.aider", "~/.config/aider", "~/.aider.conf.yml"],
       "commands": ["aider"],
       "project_markers": [".aider.conf.yml", ".aider.chat.history.md", ".aider.input.history"]
     },
@@ -91,9 +126,9 @@
       "name": "Continue",
       "paths": ["~/.continue"],
       "globs": ["~/.vscode/extensions/continue.continue-*", "~/.cursor/extensions/continue.continue-*"],
+      "log_paths": ["~/.continue/logs"],
       "commands": ["cn"],
       "project_markers": [".continue"]
     }
   ]
 }
-
