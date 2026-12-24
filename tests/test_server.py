@@ -89,3 +89,14 @@ def test_partial_failure_consumes_selection_and_reports_progress(api, monkeypatc
     status, result = api("/api/clean", selection)
     assert status == 409 and result["moved"] == 1 and "busy" in result["error"]
     assert api("/api/clean", selection)[0] == 400
+
+
+def test_linked_project_root_requires_a_direct_path(api, tmp_path):
+    root = tmp_path / "linked"
+    try:
+        root.symlink_to(tmp_path / "home", target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"Symlinks unavailable: {exc}")
+    params = urlencode({"projects": "1", "root": str(root)})
+    status, result = api("/api/scan?" + params)
+    assert status == 400 and "original project folder" in result["error"]

@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
-from .scanner import scan
+from .scanner import has_link, scan
 
 
 STATIC = Path(__file__).with_name("static")
@@ -53,8 +53,10 @@ def project_roots(home, query):
         path = Path(value.strip())
         if path.parts and path.parts[0] == "~":
             path = home.joinpath(*path.parts[1:])
-        if not path.is_absolute() or path == Path(path.anchor) or not path.is_dir():
+        if not path.is_absolute() or path == Path(path.anchor) or ".." in path.parts or not path.is_dir():
             raise ValueError("Choose an existing project folder using its full path.")
+        if has_link(path, path):
+            raise ValueError("Enter the original project folder instead of a link or junction.")
         roots.append(path)
     return roots
 
