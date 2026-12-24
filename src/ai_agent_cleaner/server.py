@@ -8,10 +8,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__
+from . import __version__, system_permissions
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .metrics import Metrics
+from .permissions import Permissions
 from .scanner import has_link, scan
 from .workspace import Conflict, Workspace
 
@@ -21,6 +22,8 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/workspace.js": ("workspace.js", "text/javascript"),
+    "/permissions.js": ("permissions.js", "text/javascript"),
+    "/permissions.css": ("permissions.css", "text/css"),
     "/metrics.js": ("metrics.js", "text/javascript"),
     "/metrics.css": ("metrics.css", "text/css"),
     "/workspace.css": ("workspace.css", "text/css"),
@@ -38,6 +41,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.token = secrets.token_urlsafe(32)
         self.findings = {}
         self.workspace = Workspace(home)
+        self.permissions = Permissions(home)
         self.metrics = Metrics(home, disabled=disable_metrics)
         self.choose_folder = None
         self.operation = threading.Lock()
@@ -49,6 +53,7 @@ class CleanerServer(ThreadingHTTPServer):
             self.metrics.close()
             self.findings.clear()
             self.workspace = None
+            self.permissions = None
 
 
 def create_server(port=0, home=None, *, disable_metrics=False):
@@ -141,7 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         return {"findings": findings, "bytes": sum(row.size for row in rows)}
 
     def do_POST(self):
-        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse", "/api/metrics"):
+        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse",
+                             "/api/metrics", "/api/permissions"):
             return self.send_error(404)
         if not self.authorized(token_required=True):
             return
@@ -172,6 +178,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self, payload):
         metrics = self.server.metrics
+        if self.path == "/api/permissions":
+            if not payload:
+                return self.server.permissions.inspect()
+            if payload.keys() == {"panel"}:
+                return system_permissions.open_panel(payload["panel"])
+            if payload.keys() == {"id"}:
+                return self.server.permissions.apply(payload["id"])
+            raise ValueError("Unsupported permission action.")
         if self.path == "/api/metrics":
             if not payload:
                 return metrics.settings()

@@ -294,3 +294,49 @@ def test_metrics_api_requires_consent_and_does_not_accept_tracking_data(api, tmp
     assert api("/api/workspace", {"scope": "project", "root": str(tmp_path)})[0] == 200
     api.metrics._pending.join()
     assert len(delivered) == 6
+
+
+def test_permission_api_accepts_only_reviewed_actions_and_fixed_panels(api, tmp_path, monkeypatch):
+    endpoint = "/api/permissions"
+    config = tmp_path / "home/.codex/config.toml"
+    original = b'[mcp_servers.private]\ncommand = "hidden-value"\n'
+    config.write_bytes(original)
+    assert api(endpoint, {}, token=False)[0] == 403
+    for bad in ({"panel": "https://example.org"}, {"panel": []}, {"id": "readonly", "path": str(config)},
+                {"settings": "allow"}, {"panel": "disk", "id": "anything"}):
+        assert api(endpoint, bad)[0] == 400
+    for key in ("readonly", "unknown", [], 1, None):
+        assert api(endpoint, {"id": key})[0] == 409
+    status, response = api(endpoint, {})
+    assert status == 200 and "hidden-value" not in json.dumps(response)
+    codex, claude = response["agents"]
+    assert not claude["controls"] and claude["notice"]
+    action = {"id": next(row["key"] for row in codex["controls"] if row["id"] == "readonly")}
+    assert api(endpoint, action, token=False)[0] == 403
+    assert api("/api/toggle", action)[0] == 409
+    assert config.read_bytes() == original
+    assert api(endpoint, action) == (200, {"changed": True})
+    assert b'sandbox_mode = "read-only"' in config.read_bytes()
+    assert api(endpoint, action)[0] == 409
+    undo = {"id": api(endpoint, {})[1]["agents"][0]["undo"]["key"]}
+    assert api(endpoint, undo) == (200, {"changed": True})
+    assert config.read_bytes() == original
+    calls = []
+    monkeypatch.setattr(server.system_permissions, "open_panel", lambda key: calls.append(key) or {"opened": True})
+    assert api(endpoint, {"panel": "files"}, token=False)[0] == 403
+    assert not calls
+    assert api(endpoint, {"panel": "files"}) == (200, {"opened": True})
+    assert calls == ["files"]
+
+
+@pytest.mark.parametrize("api", [True], indirect=True)
+def test_permissions_stay_local_even_with_metrics_enabled(api, tmp_path, monkeypatch):
+    delivered = []
+    monkeypatch.setattr("ai_agent_cleaner.metrics._deliver", lambda host, event: delivered.append(event) or True)
+    api("/api/metrics", {"enabled": True})
+    config = tmp_path / "home/.codex/config.toml"
+    config.write_bytes(b"")
+    codex = api("/api/permissions", {})[1]["agents"][0]
+    assert api("/api/permissions", {"id": codex["controls"][0]["key"]})[0] == 200
+    api.metrics._pending.join()
+    assert [event["event"] for event in delivered] == ["app_active"]

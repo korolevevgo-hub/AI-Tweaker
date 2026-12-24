@@ -10,9 +10,11 @@
   <link rel="stylesheet" href="/groups.css">
   <link rel="stylesheet" href="/workspace.css">
   <link rel="stylesheet" href="/metrics.css">
+  <link rel="stylesheet" href="/permissions.css">
   <script defer src="/app.js"></script>
   <script defer src="/workspace.js"></script>
   <script defer src="/metrics.js"></script>
+  <script defer src="/permissions.js"></script>
 </head>
 <body>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -22,6 +24,8 @@
     <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
     <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
+    <symbol id="i-permissions" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 14v3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
     <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5"/></symbol>
     <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
     <symbol id="i-personal" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
@@ -37,6 +41,7 @@
       <button data-view="mcp"><svg><use href="#i-mcp"/></svg>MCP servers<span></span></button>
       <button data-view="extensions"><svg><use href="#i-extensions"/></svg>Extensions<span></span></button>
       <button data-view="rules"><svg><use href="#i-rules"/></svg>Project rules<span></span></button>
+      <button data-view="permissions"><svg><use href="#i-permissions"/></svg>Permissions</button>
       <h2>Utilities</h2>
       <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
@@ -87,6 +92,14 @@
           <p id="offerError" role="alert" hidden>Could not save your choice. Try again in Privacy.</p>
         </section>
       </div>
+      <section id="permissions" hidden>
+        <div class="permissions-bar">
+          <div class="segmented" id="permissionTabs" role="group" aria-label="Permission settings"></div>
+          <button id="refreshPermissions" aria-label="Refresh permissions" title="Refresh permissions"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+        <p id="permissionMessage" role="status" hidden></p>
+        <div id="permissionContent"></div>
+      </section>
       <section id="cleanup" hidden>
     <section class="panel controls">
       <div>
@@ -150,6 +163,16 @@
       </section>
     </div>
   </main>
+  <dialog id="permissionDialog" aria-labelledby="permissionTitle">
+    <h2 id="permissionTitle"></h2>
+    <p id="permissionEffect"></p>
+    <div class="change-path" id="permissionChange"></div>
+    <p class="note" id="permissionCaution"></p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="ok" id="confirmPermission" class="primary">Restrict</button>
+    </form>
+  </dialog>
   <dialog id="changeDialog" aria-labelledby="changeTitle">
     <h2 id="changeTitle"></h2>
     <p id="effect"></p>

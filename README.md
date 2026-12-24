@@ -4,7 +4,7 @@
 
 <h1 align="center">AI Tweaker</h1>
 
-Manage MCP servers, plugins and instruction files for AI coding agents on
+Manage permissions, MCP servers, plugins and instruction files for AI coding agents on
 **macOS, Windows and Linux**. Choose a project or your personal settings,
 review one change at a time and undo the last change during the session.
 The original AI Agent Cleaner is now the **Cleanup** section.
@@ -35,10 +35,39 @@ Restart the affected agent to pick up changes. The app shows file settings.
 Other configuration layers and organization policies can affect what actually runs.
 
 **Undo last change** restores the exact previous file contents or rule filename.
-The app keeps one undo step in memory for the current session. A later change
+The workspace keeps one undo step in memory for the current session. A later change
 replaces it, and stopping the app or local server ends the session. If a file changed since
 inspection, inspect it again before editing. Use Git or your own backups for
 longer-term recovery.
+
+## Permissions
+
+Open **Permissions** and choose your operating system, **Codex** or **Claude Code**.
+The agent tabs always use personal settings, even when a project is selected.
+
+| Tab | What you can do |
+|---|---|
+| macOS | Open Privacy & Security panels for files and folders, full disk access, automation, accessibility, screen recording, camera and microphone. |
+| Windows | Open privacy settings for files, documents, downloads, screen capture, camera and microphone. Some desktop apps share a switch. |
+| Linux | Open GNOME or KDE settings when available. Other desktops show manual instructions. Available controls depend on how the app was installed. |
+| [Codex](https://developers.openai.com/codex/config-reference/) | Set the default sandbox to read-only, restrict shell network access in workspace-write mode, or disable built-in web search in `~/.codex/config.toml`. |
+| [Claude Code](https://code.claude.com/docs/en/permissions) | Add individual deny rules for Bash, PowerShell, Edit, WebFetch, WebSearch or MCP tools in `~/.claude/settings.json`. |
+
+Review and change system permissions in the panel that opens. For command-line
+agents, check the terminal or editor that started the agent. AI Tweaker cannot
+verify system switches or undo changes made in system settings.
+
+For an existing, readable agent configuration, select **Restrict**, review the
+exact change and confirm. Restart the agent to apply it. **Undo last restriction**
+restores the previous file. You can undo changes in reverse order for each agent
+during the current session, provided the file has not changed elsewhere.
+Permissions actions and settings are excluded from usage statistics.
+
+The agent tabs show explicit restrictions in those files. Launch options,
+project settings and managed policies can affect effective access. Restricting
+a single tool leaves other tools available. For example, a Claude Code shell
+command can still write files when Edit is denied, and the Codex shell network
+setting does not cover MCP servers or web search.
 
 ## Desktop downloads
 
@@ -162,6 +191,8 @@ AI-Tweaker/
 ├── src/ai_agent_cleaner/
 │   ├── agents.json                # known agent catalog
 │   ├── config_formats.py          # MCP and plugin settings
+│   ├── permissions.py             # personal restrictions and session undo
+│   ├── system_permissions.py      # operating system settings shortcuts
 │   ├── rules.py                   # project rule switches
 │   ├── scanner.py                 # discovery and size calculation
 │   ├── cleaner.py                 # safe move to Trash
@@ -175,6 +206,7 @@ AI-Tweaker/
 Use Python 3.12 for desktop builds. Build on each target operating system from an
 activated virtual environment. The build script opens the packaged window, checks
 the catalog, then toggles and undoes an MCP, plugin and rule change in a temporary project.
+It also applies and undoes a restriction for each agent in a temporary home directory.
 
 ```bash
 python -m pip install -e ".[desktop]" pytest
@@ -182,6 +214,7 @@ python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/workspace.js
 node --check src/ai_agent_cleaner/static/metrics.js
+node --check src/ai_agent_cleaner/static/permissions.js
 node --check site/app.js
 python scripts/check-site.py
 node scripts/test-site-metrics.cjs

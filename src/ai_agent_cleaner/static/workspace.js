@@ -6,6 +6,7 @@ const sections = {
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
   rules: ['Project rules', 'Pause or restore instruction files in this project.'],
   cleanup: ['Cleanup', 'Review local data and move selected caches and logs to the Trash.'],
+  permissions: ['Permissions', 'Review system access and restrict what your agents can do.'],
   activity: ['Activity', 'Operations in this session. This log is cleared when you close the app.'],
   privacy: ['Privacy', 'Decide whether to share usage statistics from this installation.']
 };
@@ -46,6 +47,8 @@ function go(next) {
   notice();
   renderWorkspace();
   if (view === 'privacy') window.updateMetrics?.();
+  if (view === 'permissions') window.loadPermissions?.();
+  if (workspace?.needsRefresh && !$('settings').hidden) inspect(currentLocation());
   window.scrollTo(0, 0);
 }
 
@@ -140,6 +143,7 @@ function renderWorkspace() {
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';
   $('privacy').hidden = view !== 'privacy';
+  $('permissions').hidden = view !== 'permissions';
   document.querySelector('.toolbar').hidden = !config;
   $('personal').setAttribute('aria-pressed', String(Boolean(personal)));
   $('project').setAttribute('aria-pressed', String(!personal));

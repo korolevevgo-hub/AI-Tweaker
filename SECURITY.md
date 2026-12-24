@@ -10,11 +10,26 @@ and moves selected caches and logs to the system Trash or Recycle Bin.
 - Only enable trusted servers and plugins. An agent can run their commands or
   connect to external services when it starts. Inspect unfamiliar projects before
   loading their rules or using their tools.
-- Confirm each setting or rule change separately. The app keeps the previous
+- Confirm each setting or rule change separately. The workspace keeps the previous
   configuration bytes in memory for one undo during the current session.
   If the file has changed, inspect it again. Keep independent backups.
 - Cleanup protects agent settings and rules. Restore cleaned items from the
   system Trash or Recycle Bin before it is emptied.
+
+## Permissions
+
+The system tab opens a fixed list of settings panels. Check the affected
+application, terminal or editor before changing a switch. The operating system
+controls which applications share a permission and how to restore it.
+
+The agent tabs can restrict tools in existing personal Codex and Claude Code
+configurations. These settings apply across projects. Review the proposed rule
+before confirming. A tool restriction alone cannot isolate a process or prevent
+other tools from accessing the same resource.
+
+Each agent has a separate undo history in memory. Undo restores the previous
+file and may grant access again. Changes outside this panel invalidate that
+file's history. Closing the app or stopping the local server clears both histories.
 
 ## Reporting a vulnerability
 
