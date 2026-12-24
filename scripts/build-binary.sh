@@ -20,9 +20,9 @@ python3 -m PyInstaller \
     --onefile \
     --name ai-agent-cleaner \
     --specpath build \
-    --paths src \
-    --add-data src/ai_agent_cleaner/agents.json:ai_agent_cleaner \
-    --add-data src/ai_agent_cleaner/static:ai_agent_cleaner/static \
+    --paths "$REPO_ROOT/src" \
+    --add-data "$REPO_ROOT/src/ai_agent_cleaner/agents.json:ai_agent_cleaner" \
+    --add-data "$REPO_ROOT/src/ai_agent_cleaner/static:ai_agent_cleaner/static" \
     packaging/launcher.py
 
 echo "Built: $REPO_ROOT/dist/ai-agent-cleaner"
