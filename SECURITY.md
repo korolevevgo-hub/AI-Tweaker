@@ -1,7 +1,7 @@
 # Security Policy
 
-AI Agent Cleaner scans local files and can move selected paths to the macOS
-Trash. Security reports are taken seriously, especially when they involve path
+AI Agent Cleaner scans local files and can move eligible caches and logs to the
+system Trash or Recycle Bin. Security reports are taken seriously, especially when they involve path
 validation, unintended deletion, local HTTP access, or CSRF protection.
 
 ## Reporting a vulnerability
@@ -17,7 +17,7 @@ channel.
 Please include:
 
 - the affected version or commit;
-- macOS and Python versions;
+- operating system, processor architecture and Python version (for source installs);
 - reproduction steps using disposable test data;
 - the expected and actual behavior;
 - the potential impact.

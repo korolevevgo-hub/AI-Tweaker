@@ -4,29 +4,42 @@
 
 <h1 align="center">AI Agent Cleaner</h1>
 
-Safe, local cleanup for data left behind by AI coding tools on macOS.
+Inspect local AI coding tool data on **macOS, Windows and Linux**. Review disk usage
+by agent, then move selected caches and logs to your system Trash or Recycle Bin.
+Scans run on your computer. Profiles, sessions, worktrees, applications, CLI tools
+and project instructions appear as protected items.
 
-**Website:** [korolevevgo-hub.github.io/ai-agent-cleaner](https://korolevevgo-hub.github.io/ai-agent-cleaner/)
+[Download the latest release](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest)
 
-Claude Code, Codex, Cursor, and other coding agents leave behind settings, caches,
-logs, executables, and project instructions. AI Agent Cleaner brings known locations
-together in one interface, shows how much space they use, and lets you choose exactly
-what to move to the Trash.
+## Desktop downloads
 
-The app runs locally, never sends your file list to external servers, and does not
-permanently delete data.
+Choose the package for your operating system. Each download has a matching SHA-256 checksum.
 
-## Features
+| Platform | Package | How to launch |
+|---|---|---|
+| macOS · Apple Silicon | `ai-agent-cleaner-macos-arm64.dmg` | Open the image, drag the app to Applications and double-click it. |
+| macOS · Intel | `ai-agent-cleaner-macos-x86_64.dmg` | Open the image, drag the app to Applications and double-click it. |
+| Windows · x86-64 | `ai-agent-cleaner-windows-x86_64.exe` | Run the executable with Microsoft Edge WebView2 Runtime installed. |
+| Linux · x86-64 | `ai-agent-cleaner-linux-x86_64.tar.gz` | Extract the whole directory and run `./ai-agent-cleaner/ai-agent-cleaner` in a graphical session. |
 
-- Detects installations, user data, caches, and CLI files created by AI agents.
-- Filters scans by specific products.
-- Provides a separate opt-in for project-level `.claude`, `.gigacode`, `AGENTS.md`, and similar files.
-- Groups results by agent.
-- Selects individual items, entire agent groups, or all results.
-- Shows the size of every item and the total recoverable space.
-- Moves selected data into a dedicated folder in the Trash.
-- Keeps an operation log.
-- Uses a declarative agent catalog that is easy to extend.
+The desktop builds include Python. The macOS application has a local ad-hoc
+signature and has not been notarized by Apple. Gatekeeper may prompt on first
+launch. See [Apple's instructions](https://support.apple.com/en-us/102445).
+The Windows build is unsigned. The Linux build targets Ubuntu 24.04 x86-64
+with Qt's system display libraries. Other distributions may need additional libraries.
+
+## Review and clean
+
+1. Choose one or more agents, or leave all unselected to scan the entire catalog.
+2. To inspect project instructions, enable the project option and enter a folder's full path.
+3. Click **Scan**. Total size includes protected files. **Eligible for cleanup**
+   counts the cache and log folders you can select.
+4. Close the affected tools. Review the paths and select individual items or an agent group.
+5. Click **Move to Trash**, check the complete list, then confirm. The app scans again after success.
+
+Sizes are logical file sizes. A parent row excludes subfolders listed separately,
+including entries under another agent. A ≥ symbol marks an incomplete measurement.
+Space becomes available when the system removes the contents of the Trash.
 
 ## Supported agents
 
@@ -34,7 +47,7 @@ permanently delete data.
 |---|---|
 | Claude Desktop / Claude Code | app, `Application Support`, caches, logs, CLI, `~/.claude`, and project instructions |
 | OpenAI Codex | user data, extensions, and project-level `.codex`/`AGENTS.md` files |
-| Cursor | app, profile data, caches, and `.cursor` files |
+| Cursor / Grok Build | app, profile data, caches, and project instructions |
 | GitHub Copilot | configuration, VS Code/Cursor extensions, and repository instructions |
 | Gemini CLI | global configuration and project-level `.gemini`/`GEMINI.md` files |
 | Qwen Code | configuration, local packages, and project-level `.qwen` files |
@@ -46,77 +59,36 @@ permanently delete data.
 Detection rules live in [`src/ai_agent_cleaner/agents.json`](src/ai_agent_cleaner/agents.json).
 You can add a new agent without changing the scanner code.
 
-## Quick start
+## Safety and recovery
 
-### Standalone executable
+- The HTTP service listens on `127.0.0.1`. Scans and cleanup requests require a per-launch token.
+- Only individual cache and log directories explicitly listed in the catalog are eligible.
+  Protected rows are excluded from group selection and rejected by the server.
+- Project scanning is optional and read-only. The scanner checks known paths for the current OS.
+  Some agents have only protected locations in the catalog.
+- Paths with links, incomplete measurements or recognized sensitive contents are protected.
+  The cleaner checks for changes before moving the selection and again before each move.
+- After an interrupted operation, check the activity log for the count already moved.
+  Review the system Trash and scan again before retrying.
 
-No Python installation is required:
+On macOS, recover files from `~/.Trash/AI-Agent-Cleaner/<timestamp>-<suffix>/`
+by following their original path inside the operation folder. On Windows and Linux,
+use the system Recycle Bin or Trash to restore a selection. Recovery requires the items
+to still be in the Trash.
 
-1. Open the repository's [Releases](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases) page.
-2. Download `ai-agent-cleaner-macos-arm64.tar.gz` for an Apple Silicon Mac, or
-   `ai-agent-cleaner-macos-x86_64.tar.gz` for an Intel Mac.
-3. Extract the archive and run the executable from Terminal:
+## Run from source
 
-```bash
-cd ~/Downloads
-tar -xzf ai-agent-cleaner-macos-arm64.tar.gz
-./ai-agent-cleaner
-```
-
-The executable starts the local server and opens the interface in your browser. Press
-`Ctrl+C` in Terminal to stop it.
-
-Release binaries are not yet signed or notarized with an Apple Developer certificate.
-If macOS blocks the first launch, right-click the executable in Finder, choose **Open**,
-and confirm that you want to open it. Never bypass the warning for a file downloaded
-from an untrusted source.
-
-### Run from source
-
-Requirements: macOS and Python 3.9 or later. No third-party Python dependencies are required.
+Use Python 3.9 or later in a virtual environment. Install the package to include
+the platform-specific Trash dependencies.
 
 ```bash
-git clone https://github.com/korolevevgo-hub/ai-agent-cleaner.git
-cd ai-agent-cleaner
-python3 app.py
+python -m pip install -e .
+python app.py
 ```
 
-The app opens your browser at `http://127.0.0.1:8765`.
-
-1. Select specific agents if needed.
-2. Enable project scanning only if you want to inspect instructions inside repositories.
-3. Click **Scan**.
-4. Review the detected paths and select individual items or groups.
-5. Click **Move to Trash** and confirm the operation.
-
-Press `Ctrl+C` in the terminal to stop the server.
-
-## Command-line installation
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-ai-agent-cleaner
-```
-
-## Safety
-
-AI Agent Cleaner is designed to keep cleanup controlled and reversible:
-
-- The server listens on `127.0.0.1` only.
-- State-changing HTTP requests are protected by a random CSRF token.
-- Scanning never changes anything on disk.
-- Project files are excluded by default.
-- Cleanup requires confirmation.
-- `/`, the home directory, `~/Library`, and `/Applications` cannot be selected as whole targets.
-- Files are moved to the Trash while preserving their original path structure.
-
-Recoverable data is stored at:
-
-```text
-~/.Trash/AI-Agent-Cleaner/<YYYYMMDD-HHMMSS>/
-```
+The `ai-agent-cleaner` command starts the same browser interface. It uses
+`http://127.0.0.1:8765` when available. Stop the server with Ctrl+C.
+The macOS command-line archives are also available as `.tar.gz` downloads.
 
 ## What the app does not remove
 
@@ -147,27 +119,26 @@ ai-agent-cleaner/
 
 ## Development and tests
 
+Use Python 3.12 for desktop builds. Build on each target operating system from an
+activated virtual environment. The build script starts the packaged window and
+checks that the catalog loads before completing.
+
 ```bash
-PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider
+python -m pip install -e ".[desktop]" pytest
+python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
+python scripts/build-desktop.py
 ```
 
-### Build a standalone executable
+The output is in `dist/desktop/`. On macOS, `./scripts/build-binary.sh` also builds
+the standalone browser launcher. On a headless Linux builder, install the libraries
+listed in [the workflow](.github/workflows/release.yml) and run
+`xvfb-run -a python scripts/build-desktop.py`.
 
-PyInstaller is required only for development builds:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install . pyinstaller
-./scripts/build-binary.sh
-./dist/ai-agent-cleaner
-```
-
-Pushing a tag such as `v0.1.0` runs the release workflow, builds native Apple Silicon
-and Intel executables, smoke-tests them, and attaches both archives and SHA-256 files
-to a GitHub Release. Running the workflow manually builds downloadable Actions artifacts
-without publishing a release.
+The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86-64
+and Linux x86-64. Pull requests touching the app and manual runs produce test
+artifacts. Pushing a version tag such as `v0.2.0` publishes a GitHub Release after
+every target passes and the checksums are verified.
 
 ## Limitations
 
@@ -181,7 +152,7 @@ guarantee that the project no longer needs it.
 - JSON scan report export.
 - Last-activity estimates for every agent.
 - Separate Keychain and macOS permission audits without automatic changes.
-- Apple Developer signing, notarization, and packaging as a standalone `.app`.
+- Developer ID signing and notarization for macOS.
 
 ## License
 
