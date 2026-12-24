@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Download AI Agent Cleaner for macOS and safely review files left by AI coding tools.">
-    <title>AI Agent Cleaner — Download for macOS</title>
+    <meta name="description" content="Download AI Agent Cleaner for macOS, Windows and Linux. Inspect agent data and move selected caches and logs to the Trash.">
+    <title>AI Agent Cleaner — Desktop downloads</title>
     <link rel="icon" href="icon.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <script defer src="app.js"></script>
@@ -22,20 +22,28 @@
       <section class="hero shell">
         <div class="hero-copy">
           <p class="eyebrow">Local. Reviewable. Reversible.</p>
-          <h1>See what AI coding agents left on your Mac.</h1>
-          <p class="lede">Scan known Claude, Codex, Cursor, Copilot, Gemini and other agent locations. Review every result, then move only the files you select to the Trash.</p>
+          <h1>See what AI coding agents store on your computer.</h1>
+          <p class="lede">Check disk usage across Claude, Codex, Cursor and other tools. Choose which caches and logs to move to the Trash. Profiles, sessions and project instructions are protected.</p>
 
           <div class="downloads" aria-labelledby="download-title">
-            <h2 id="download-title">Download for macOS</h2>
-            <p class="release-status">Latest stable release</p>
+            <h2 id="download-title">Download the desktop app</h2>
+            <p class="release-status">macOS builds use a local signature and have not been notarized by Apple.</p>
             <div class="download-grid">
-              <a class="download-button primary" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-arm64.tar.gz">
-                <span>Apple Silicon</span>
-                <small>M1, M2, M3, M4 and newer</small>
+              <a class="download-button" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-arm64.dmg">
+                <span>Mac · Apple Silicon</span>
+                <small>DMG · M-series chips</small>
               </a>
-              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-x86_64.tar.gz">
-                <span>Intel Mac</span>
-                <small>Intel processors</small>
+              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-x86_64.dmg">
+                <span>Mac · Intel</span>
+                <small>DMG · x86-64</small>
+              </a>
+              <a class="download-button" data-asset="windows" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-windows-x86_64.exe">
+                <span>Windows</span>
+                <small>EXE · x86-64</small>
+              </a>
+              <a class="download-button" data-asset="linux" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-linux-x86_64.tar.gz">
+                <span>Linux</span>
+                <small>TAR.GZ · x86-64</small>
               </a>
             </div>
             <p class="platform-hint" id="platform-hint"></p>
@@ -56,16 +64,16 @@
       </section>
 
       <section class="facts shell" aria-label="Product characteristics">
-        <article><span>01</span><h2>Runs on your Mac</h2><p>The interface and scanner stay local. Your file list is not uploaded to a service.</p></article>
-        <article><span>02</span><h2>You choose every item</h2><p>Select one path, a complete agent group, or all reviewed results.</p></article>
-        <article><span>03</span><h2>Cleanup stays reversible</h2><p>Selected data is moved into a dedicated folder in the macOS Trash.</p></article>
+        <article><span>01</span><h2>Runs locally</h2><p>The interface and scanner stay local. Your file list is not uploaded to a service.</p></article>
+        <article><span>02</span><h2>You choose every item</h2><p>Select individual caches and logs, or all eligible items for an agent.</p></article>
+        <article><span>03</span><h2>Cleanup stays reversible</h2><p>You can recover items from the system Trash or Recycle Bin until you empty it.</p></article>
       </section>
 
       <section class="steps shell">
         <div><p class="eyebrow">How it works</p><h2>Download, scan, decide.</h2></div>
         <ol>
-          <li><strong>Start the binary</strong><span>It opens a private local address in your browser.</span></li>
-          <li><strong>Run a scan</strong><span>Choose which coding agents and project folders to inspect.</span></li>
+          <li><strong>Open the app</strong><span>Choose your operating system and launch the downloaded app.</span></li>
+          <li><strong>Run a scan</strong><span>Choose which agents to inspect and optionally enter a project folder.</span></li>
           <li><strong>Review and clean</strong><span>Move selected results to the Trash only after confirmation.</span></li>
         </ol>
       </section>

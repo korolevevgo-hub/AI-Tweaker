@@ -1,92 +1,195 @@
 import glob
+import hashlib
 import os
 import shutil
+import stat
 from pathlib import Path
-from typing import Iterable, List, Sequence, Set
+from typing import Iterable, List, Optional, Sequence, Tuple
 
+from .catalog import load_catalog
 from .models import Agent, Finding
 
 
 PRUNE_NAMES = {".git", "node_modules", "target", "build", ".Trash"}
-
-
-def path_size(path: Path) -> int:
-    try:
-        if path.is_symlink() or path.is_file():
-            return path.lstat().st_size
-        total = 0
-        for root, dirs, files in os.walk(str(path), followlinks=False):
-            dirs[:] = [name for name in dirs if name not in PRUNE_NAMES]
-            for name in files:
-                candidate = Path(root) / name
-                try:
-                    total += candidate.lstat().st_size
-                except OSError:
-                    pass
-        return total
-    except OSError:
-        return 0
+PROTECTED_NAMES = {
+    ".git", ".hg", ".svn", ".env", ".ssh", ".codex", ".claude", ".cursor",
+    "agents.md", "claude.md", "auth.json", "credentials.json", ".credentials.json",
+    "config.toml", "settings.json", "history.jsonl", "sessions", "archived_sessions",
+    "worktrees", "projects", "skills", "session-state", "file-history", "plugins",
+}
+SYSTEM_FOLDERS = {
+    "$APPDATA": "AppData/Roaming",
+    "$LOCALAPPDATA": "AppData/Local",
+    "$XDG_CACHE_HOME": ".cache",
+    "$XDG_CONFIG_HOME": ".config",
+}
+SHARED = Agent("shared", "Shared project instructions", (), (), (), ())
 
 
 def _expand(raw: str, home: Path) -> Path:
-    if raw == "~":
-        return home
-    if raw.startswith("~/"):
-        return home / raw[2:]
+    prefix, _, suffix = raw.partition("/")
+    if prefix == "~":
+        return home / suffix
+    if prefix in SYSTEM_FOLDERS:
+        root = home / SYSTEM_FOLDERS[prefix]
+        if home == Path.home():
+            configured = Path(os.environ.get(prefix[1:], ""))
+            if configured.is_absolute():
+                root = configured
+        return root / suffix
     return Path(raw)
 
 
-def _add(findings: List[Finding], seen: Set[Path], agent: Agent, path: Path, category: str):
-    absolute = Path(os.path.abspath(str(path)))
-    if absolute in seen or not (absolute.exists() or absolute.is_symlink()):
-        return
-    seen.add(absolute)
-    findings.append(Finding(agent.id, agent.name, absolute, category, path_size(absolute)))
+def _is_link(info: os.stat_result) -> bool:
+    # Windows junctions and other reparse points are not necessarily symlinks.
+    attributes = getattr(info, "st_file_attributes", 0)
+    return stat.S_ISLNK(info.st_mode) or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def scan_agent(agent: Agent, home: Path, project_roots: Sequence[Path], include_projects: bool) -> List[Finding]:
-    findings = []
-    seen = set()
-    for raw in agent.paths:
-        _add(findings, seen, agent, _expand(raw, home), "data")
+def has_link(path: Path, home: Path) -> bool:
+    """Check each component without resolving or following the link target."""
+    if not path.is_relative_to(home) or ".." in path.parts:
+        return True
+    current = home
+    try:
+        if _is_link(home.lstat()):
+            return True
+        for part in path.relative_to(home).parts:
+            current = current / part
+            if _is_link(current.lstat()):
+                return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
+def is_cleanup_path(finding: Finding, home: Path) -> bool:
+    """Only explicit cache and log rules in the bundled catalog grant permission."""
+    agent = load_catalog().get(finding.agent_id)
+    if not agent or finding.category not in ("cache", "logs"):
+        return False
+    paths = agent.cache_paths if finding.category == "cache" else agent.log_paths
+    return any(finding.path == _expand(raw, home) for raw in paths)
+
+
+def _identity(path: Path, info: os.stat_result):
+    # On a case-insensitive volume a catalog's "logs" may be listed as "Logs".
+    return (info.st_dev, info.st_ino) if info.st_ino else path
+
+
+def _measure(path: Path, excluded=(), check_cleanup=False) -> Tuple[int, bool, Optional[str]]:
+    """Count logical bytes once, optionally fingerprinting names and metadata."""
+    total = 0
+    complete = True
+    digest = hashlib.sha256() if check_cleanup else None
+    pending = [path]
+    while pending:
+        current = pending.pop()
+        try:
+            info = current.lstat()
+            if current != path and _identity(current, info) in excluded:
+                # This subtree has a separate row, possibly under another agent.
+                # A parent move would implicitly move it regardless of selection.
+                digest = None
+                continue
+            directory = stat.S_ISDIR(info.st_mode)
+            linked = _is_link(info)
+            if digest is not None:
+                if (linked or (current == path and not directory)
+                        or not (directory or stat.S_ISREG(info.st_mode))
+                        or current.name.casefold() in PROTECTED_NAMES):
+                    digest = None
+                else:
+                    metadata = (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+                                info.st_mtime_ns, info.st_ctime_ns)
+                    digest.update(os.fsencode(current.name) + b"\0" + repr(metadata).encode())
+            if linked or not directory:
+                total += info.st_size
+                continue
+            children = current.iterdir()
+            pending.extend(sorted(children) if digest is not None else children)
+        except OSError:
+            complete = False
+            digest = None
+    return total, complete, digest.hexdigest() if digest is not None else None
+
+
+def path_size(path: Path) -> int:
+    return _measure(path)[0]
+
+
+def path_snapshot(path: Path) -> Optional[str]:
+    return _measure(path, check_cleanup=True)[2]
+
+
+def _project_matches(agents: Sequence[Agent], roots: Sequence[Path]):
+    markers = {}
+    for agent in agents:
+        for marker in agent.project_markers:
+            owner = SHARED if marker == "AGENTS.md" else agent
+            markers[Path(marker)] = owner
+
+    for root in dict.fromkeys(roots):
+        if not root.is_dir() or has_link(root, root):
+            continue
+        for current, dirs, files in os.walk(root, followlinks=False):
+            base = Path(current)
+            dirs[:] = [name for name in dirs if name not in PRUNE_NAMES
+                       and not has_link(base / name, base)]
+            names = set(dirs) | set(files)
+            for marker, owner in markers.items():
+                if marker.parts[0] in names:
+                    yield owner, base / marker, "project"
+
+
+def _known_matches(agent: Agent, home: Path):
+    for category, paths in (("data", agent.paths), ("cache", agent.cache_paths), ("logs", agent.log_paths)):
+        for raw in paths:
+            yield agent, _expand(raw, home), category
     for raw in agent.globs:
-        pattern = str(_expand(raw, home))
-        for match in glob.glob(pattern):
-            _add(findings, seen, agent, Path(match), "data")
+        pattern = _expand(raw, home)
+        if pattern.is_relative_to(home) and has_link(pattern.parent, home):
+            continue
+        for path in glob.glob(str(pattern)):
+            yield agent, Path(path), "data"
     for command in agent.commands:
         resolved = shutil.which(command)
         if resolved:
-            _add(findings, seen, agent, Path(resolved), "executable")
-    if include_projects:
-        for root in project_roots:
-            if not root.is_dir():
-                continue
-            for current, dirs, files in os.walk(str(root), followlinks=False):
-                dirs[:] = [name for name in dirs if name not in PRUNE_NAMES]
-                base = Path(current)
-                names = set(dirs) | set(files)
-                for marker in agent.project_markers:
-                    parts = Path(marker).parts
-                    if len(parts) == 1 and parts[0] in names:
-                        _add(findings, seen, agent, base / parts[0], "project")
-                    elif len(parts) > 1:
-                        _add(findings, seen, agent, base.joinpath(*parts), "project")
-    return _remove_children(findings)
+            yield agent, Path(resolved), "executable"
 
 
-def _remove_children(findings: Iterable[Finding]) -> List[Finding]:
-    items = sorted(findings, key=lambda item: (len(item.path.parts), str(item.path)))
-    result = []
-    for item in items:
-        if any(parent.path == item.path or parent.path in item.path.parents for parent in result):
-            continue
-        result.append(item)
-    return result
+def scan_agent(agent: Agent, home: Path, project_roots: Sequence[Path], include_projects: bool) -> List[Finding]:
+    return scan([agent], home, project_roots, include_projects)
 
 
 def scan(agents: Iterable[Agent], home: Path, project_roots: Sequence[Path], include_projects: bool) -> List[Finding]:
-    findings = []
-    for agent in agents:
-        findings.extend(scan_agent(agent, home, project_roots, include_projects))
-    return sorted(findings, key=lambda item: (item.agent_id, item.category, str(item.path)))
+    agents = list(agents)
+    targets = {}
 
+    def add(agent: Agent, path: Path, category: str):
+        path = Path(os.path.abspath(path))
+        if path.is_relative_to(home) and path != home and has_link(path.parent, home):
+            return
+        try:
+            identity = _identity(path, path.lstat())
+        except OSError:
+            return
+        if identity not in targets or category not in ("cache", "logs"):
+            targets[identity] = path, agent, category
+
+    for agent in agents:
+        for match in _known_matches(agent, home):
+            add(*match)
+    if include_projects:
+        for match in _project_matches(agents, project_roots):
+            add(*match)
+
+    findings = []
+    for path, agent, category in targets.values():
+        eligible = category in ("cache", "logs") and not has_link(path, home)
+        size, complete, snapshot = _measure(path, excluded=targets, check_cleanup=eligible)
+        findings.append(Finding(agent.id, agent.name, path, category, size,
+                                cleanable=snapshot is not None, snapshot=snapshot, size_complete=complete))
+    return sorted(findings, key=lambda item: (item.agent_id, item.category, str(item.path)))

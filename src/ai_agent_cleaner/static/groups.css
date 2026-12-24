@@ -10,3 +10,64 @@
   height: 17px;
   accent-color: var(--green);
 }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+header b, .head > label { flex-shrink: 0; }
+header h1 { font-size: clamp(32px, 5vw, 52px); }
+main { padding-top: 30px; }
+.label { color: var(--muted); margin: 0 0 12px; }
+#root {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.row {
+  grid-template-columns: auto 76px minmax(0, 1fr) auto;
+}
+
+.row code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.row small {
+  display: block;
+  color: var(--muted);
+  font: 12px system-ui, sans-serif;
+  margin-top: 4px;
+}
+
+.row.protected { color: #b7c1cc; }
+.row.protected i { color: var(--muted); }
+.row:not(.protected) i { color: var(--green); }
+#log { max-height: 160px; overflow: auto; overflow-wrap: anywhere; }
+#log > div { margin-block: 6px; }
+dialog { width: min(560px, calc(100vw - 32px)); }
+#confirmPaths {
+  padding: 10px 12px 10px 30px;
+  border-radius: 8px;
+  font: 13px monospace;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--bg);
+}
+
+@media (max-width: 650px) {
+  .row { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .row code { grid-area: 2 / 2 / 3 / 4; }
+  .row span { display: block; }
+  .head, footer { flex-wrap: wrap; gap: 16px; }
+}

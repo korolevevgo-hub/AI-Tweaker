@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -11,6 +11,8 @@ class Agent:
     globs: Tuple[str, ...]
     commands: Tuple[str, ...]
     project_markers: Tuple[str, ...]
+    cache_paths: Tuple[str, ...] = ()
+    log_paths: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -20,6 +22,9 @@ class Finding:
     path: Path
     category: str
     size: int
+    cleanable: bool = False
+    snapshot: Optional[str] = None
+    size_complete: bool = True
 
     def as_dict(self):
         return {
@@ -28,5 +33,7 @@ class Finding:
             "path": str(self.path),
             "category": self.category,
             "size": self.size,
+            "cleanable": self.cleanable,
+            "size_complete": self.size_complete,
         }
 

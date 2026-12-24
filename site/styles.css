@@ -35,7 +35,6 @@ h1 { max-width: 720px; margin: 0; font-size: clamp(3rem, 6vw, 5.7rem); line-heig
 .download-button.primary { background: var(--accent); border-color: var(--accent); color: #06120d; }
 .download-button span { font-weight: 760; }
 .download-button small { font-size: .8rem; opacity: .7; }
-.download-button.recommended::after { content: "Recommended for this Mac"; margin-top: 5px; font-size: .72rem; font-weight: 700; }
 .platform-hint { margin: 12px 0 0; min-height: 20px; color: var(--muted); font-size: .82rem; }
 
 .product-card { overflow: hidden; border: 1px solid #303846; border-radius: 20px; background: rgba(17, 21, 29, .9); box-shadow: 0 35px 100px rgba(0,0,0,.42); transform: rotate(1.2deg); }
