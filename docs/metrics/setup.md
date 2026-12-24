@@ -14,15 +14,35 @@ In [Google Tag Manager](https://tagmanager.google.com/), select `GTM-TXS6G9FB`. 
 
 After opt-in, the site loads the container once. It uses [Google tag event commands](https://developers.google.com/tag-platform/gtagjs/routing) with an explicit `send_to` destination and `surface=website`. Avoid duplicate GA4 event tags, a separate Google loader, tracking pixels or a noscript iframe.
 
-| Event name | Source | Meaning |
-| --- | --- | --- |
-| `page_view` | Google Analytics tag | Initial page view after consent |
-| `site_demo` | `kind` | A visitor tried the MCP, extension or rule switch |
-| `site_download_click` | `download_platform` | A visitor clicked one of the four verified package links |
+The Google tag sends one initial `page_view`. The website sends one `site_click` per browser click, including taps and keyboard activations. It also handles middle and secondary clicks when the browser emits `auxclick`. Keep GTM's additional click triggers off. Demo and download clicks use this same event, so counting all `site_click` events gives the total without double-counting those actions.
 
-Before publishing, check the deployed site in Tag Assistant with the container draft. Verify zero GTM requests before consent, one page view after consent and one matching event for each interaction. Check **Site analytics → Turn off** in the footer and reload. The local offline preview never loads this container. A different container or measurement ID requires fresh website consent.
+### Build the clicks report
 
-Register event-scoped dimensions for fields you plan to explore in GA4. A download click measures interest. GitHub has separate asset download counts. Neither establishes that the program ran.
+1. After deployment, check for `site_click` in Realtime. In **Admin → Data display → Custom definitions**, register the following [event-scoped dimensions](https://support.google.com/analytics/answer/14239696?hl=en) using the exact parameter names. Allow 24–48 hours for reporting.
+2. In [Explore → Free form](https://support.google.com/analytics/answer/9327972?hl=en), filter **Event name** to exactly `site_click`. Put `click_section` and `click_target` in rows, `click_kind` in columns and **Event count** and **Total users** in values. Sort by event count.
+3. Keep all buttons for the full count. Filter `click_button` to `primary` to focus on activations. A secondary click can open a context menu without following a link.
+
+| Event parameter | Meaning |
+| --- | --- |
+| `click_section` | `header`, `hero`, `demo`, `support`, `platforms`, `faq`, `footer`, `screenshot` or `page` outside these areas |
+| `click_target` | Stable item within the section, such as `try_demo`, `mcp`, `undo`, `release_notes`, `download` or `back_to_top`. Unmarked areas share `content`. |
+| `click_kind` | `link`, `button`, `switch`, `disclosure` for FAQ questions, or `content` for text, images and other areas |
+| `click_button` | `primary` includes taps and keyboard activations. Auxiliary buttons are `middle`, `secondary` or `other`. |
+| `click_state` | Primary demo activation sets `on` or `off`. FAQ questions report the requested action, `open` or `close`. |
+| `download_platform` | `macos-arm64`, `macos-x86_64`, `windows-x86_64` or `linux-x86_64` on a download link or its surrounding row |
+
+#### Questions to explore
+
+- **Download interest** — Filter `click_target=download` and group by `download_platform`. Compare with `platform_info` to see how often people click the row outside the link. A click does not confirm a completed download or installation.
+- **Demo use** — Filter `click_kind=switch` and group by `click_target` and `click_state`. The three switches are `mcp`, `extension` and `rule`. Clicking a label and its forwarded switch activation count once.
+- **FAQ interest** — Filter `click_kind=disclosure` and `click_state=open`. A click inside the answer uses the same topic with `click_kind=content`.
+- **Potential usability issues** — Filter `click_kind=content` to find frequent clicks on cards, text and images. A click alone cannot tell you what the visitor intended.
+
+### Check consent and delivery
+
+The click payload uses fixed categories. It excludes coordinates, page text, link URLs and arbitrary DOM attributes. The consent panel and footer analytics control are excluded, as are script-generated clicks. A previous grant for only demo and download tracking requires a fresh opt-in. An earlier refusal remains in force. The local offline preview never loads this container.
+
+Run `node scripts/test-site-metrics.cjs` for an offline check. Before publishing the container, check the deployed site in Tag Assistant with the container draft. Verify zero GTM requests before consent, one page view after consent and one matching event per interaction. Check **Site analytics → Turn off** in the footer and reload. Reports cover consenting visitors whose browsers deliver the events. Blockers, network failures and navigation can prevent delivery.
 
 ## 3. Connect the desktop app
 

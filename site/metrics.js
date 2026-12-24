@@ -6,7 +6,8 @@
 
   const container = 'GTM-TXS6G9FB';
   const measurementId = 'G-6LPX85RT52';
-  const consent = container + ':' + measurementId;
+  // Consent for demo switches and downloads alone doesn't cover site-wide clicks.
+  const consent = container + ':' + measurementId + ':clicks-v1';
   const storageKey = 'ai-tweaker.site-analytics.gtm.v1';
   const panel = document.getElementById('site-consent');
   const preferences = document.getElementById('site-preferences');
@@ -26,15 +27,6 @@
   function savedChoice() {
     try { return history.state?.siteAnalyticsOff ? 'off' : localStorage.getItem(storageKey); }
     catch { return undefined; }
-  }
-
-  // Only fixed event names and allowlisted categories enter the data layer.
-  function capture(event, properties = {}) {
-    if (!active) return;
-    if (savedChoice() !== consent) return refresh();
-    // The container initializes the Google tag once. Route only these actions
-    // to the AI Tweaker stream, even if other destinations are added later.
-    gtag('event', event, { send_to: measurementId, surface: 'website', ...properties });
   }
 
   function start() {
@@ -99,21 +91,72 @@
   });
   window.addEventListener('pageshow', refresh);
 
-  for (const [id, kind] of [['server', 'mcp'], ['extension', 'extension'], ['instruction', 'rule']]) {
-    document.getElementById(id).addEventListener('change', () => capture('site_demo', { kind }));
-  }
-  // The download anchors appear only after GitHub confirms the release.
+  // Never send arbitrary DOM text, attributes, URLs or cursor positions.
+  const targets = new Map([
+    ['header', ['brand', 'demo', 'support', 'platforms', 'faq']],
+    ['hero', ['try_demo', 'view_platforms', 'open_screenshot', 'macos', 'windows', 'linux']],
+    ['demo', ['mcp', 'extension', 'rule', 'undo', 'preview']],
+    ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup']],
+    ['platforms', []],
+    ['faq', ['project_personal', 'undo_change', 'paused_rule', 'server_execution']],
+    ['footer', ['brand', 'back_to_top']],
+    ['screenshot', ['close_button', 'image']]
+  ]);
+  const kinds = new Map([
+    ['a', 'link'], ['button', 'button'], ['input', 'switch'], ['summary', 'disclosure']
+  ]);
   const platforms = new Map([
     ['ai-tweaker-macos-arm64.dmg', 'macos-arm64'],
     ['ai-tweaker-macos-x86_64.dmg', 'macos-x86_64'],
     ['ai-tweaker-windows-x86_64.exe', 'windows-x86_64'],
     ['ai-tweaker-linux-x86_64.tar.gz', 'linux-x86_64']
   ]);
-  for (const row of document.querySelectorAll('[data-asset]')) {
-    const platform = platforms.get(row.dataset.asset);
-    if (platform) row.addEventListener('click', event => {
-      if (event.target.closest('a')) capture('site_download_click', { download_platform: platform });
-    });
+
+  function recordClick(event) {
+    if (!active || !event.isTrusted) return;
+    if (savedChoice() !== consent) return refresh();
+    const node = event.target;
+    if (!node?.closest || node.closest('#site-consent, #site-preferences')) return;
+    const primary = event.button === 0;
+    if ((event.type === 'click') !== primary) return;
+
+    // A primary click on a label also clicks its input. Count the input once,
+    // when the browser has already updated its checked state.
+    const label = node.closest('label');
+    if (primary && label?.control && label.control !== node) return;
+    const control = node.closest('a, button, input, summary') || label?.control;
+    const section = node.closest('[data-click-section]')?.dataset.clickSection;
+    const target = node.closest('[data-click]')?.dataset.click;
+    const properties = {
+      send_to: measurementId,
+      surface: 'website',
+      click_section: targets.has(section) ? section : 'page',
+      click_target: targets.get(section)?.includes(target) ? target : 'content',
+      click_kind: kinds.get(control?.localName) || 'content',
+      click_button: ['primary', 'middle', 'secondary'][event.button] || 'other'
+    };
+
+    if (primary && properties.click_kind === 'switch') {
+      properties.click_state = control.checked ? 'on' : 'off';
+    } else if (primary && properties.click_kind === 'disclosure') {
+      // The default action toggles <details> after the click handler returns.
+      properties.click_state = control.closest('details')?.open ? 'close' : 'open';
+    }
+    if (node.id === 'screenshot') properties.click_target = 'backdrop';
+    if (section === 'platforms') {
+      // Links appear asynchronously after GitHub confirms the release.
+      const platform = platforms.get(node.closest('[data-asset]')?.dataset.asset);
+      if (platform) {
+        properties.click_target = properties.click_kind === 'link' ? 'download' : 'platform_info';
+        properties.download_platform = platform;
+      } else if (node.closest('#release-status a')) {
+        properties.click_target = 'release_notes';
+      }
+    }
+    gtag('event', 'site_click', properties);
   }
+
+  document.addEventListener('click', recordClick, { capture: true, passive: true });
+  document.addEventListener('auxclick', recordClick, { capture: true, passive: true });
   refresh();
 })();

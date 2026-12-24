@@ -69,9 +69,11 @@ counts, feature use and cleanup. The relay forwards fixed events to Google
 Analytics 4. The app keeps names, paths, commands, credentials and file contents
 on your computer. Turning sharing off deletes the installation ID locally.
 
-Website analytics have a separate opt-in. The local app never loads Google Tag
-Manager. See the [event list and setup guide](docs/metrics/setup.md) and
-[MCP reporting guide](docs/metrics/README.md) for scope and sampling details.
+Website analytics have a separate opt-in. If you allow analytics, the site
+reports page views and clicks, including clicks on text and images. It uses
+fixed section and item names and excludes the analytics controls. The local
+app never loads Google Tag Manager. See the [website clicks report](docs/metrics/setup.md#build-the-clicks-report)
+and [MCP reporting guide](docs/metrics/README.md) for details.
 
 ## Cleanup
 

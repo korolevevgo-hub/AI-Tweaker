@@ -26,35 +26,35 @@
     <symbol id="linux" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
   </svg>
 
-  <header class="shell nav">
-    <a class="brand" href="#top"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
+  <header class="shell nav" data-click-section="header">
+    <a class="brand" href="#top" data-click="brand"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
     <nav aria-label="Main">
-      <a href="#demo">Demo</a>
-      <a href="#support">Supported tools</a>
-      <a href="#platforms">Platforms</a>
-      <a href="#faq">FAQ</a>
+      <a href="#demo" data-click="demo">Demo</a>
+      <a href="#support" data-click="support">Supported tools</a>
+      <a href="#platforms" data-click="platforms">Platforms</a>
+      <a href="#faq" data-click="faq">FAQ</a>
     </nav>
     <span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
   </header>
 
   <main>
-    <section class="hero shell">
+    <section class="hero shell" data-click-section="hero">
       <div class="intro">
         <p class="badge" id="version">Desktop preview <span>v0.3.0</span></p>
         <h1>Fine-tune your<br><em>AI agents.</em></h1>
         <p class="lead">Manage MCP servers, plugins and project rules in one place. See which file will change and undo your last edit.</p>
         <div class="actions">
-          <a class="button primary" href="#demo"><svg><use href="#play"/></svg>Try the demo</a>
-          <a class="button secondary" href="#platforms" id="platform-link">View platforms<svg><use href="#arrow"/></svg></a>
+          <a class="button primary" href="#demo" data-click="try_demo"><svg><use href="#play"/></svg>Try the demo</a>
+          <a class="button secondary" href="#platforms" id="platform-link" data-click="view_platforms">View platforms<svg><use href="#arrow"/></svg></a>
         </div>
         <p class="systems">
-          <span><svg><use href="#apple"/></svg>macOS</span>
-          <span><svg><use href="#windows"/></svg>Windows</span>
-          <span><svg><use href="#linux"/></svg>Linux</span>
+          <span data-click="macos"><svg><use href="#apple"/></svg>macOS</span>
+          <span data-click="windows"><svg><use href="#windows"/></svg>Windows</span>
+          <span data-click="linux"><svg><use href="#linux"/></svg>Linux</span>
         </p>
       </div>
       <div class="art">
-        <a id="open-shot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
+        <a id="open-shot" data-click="open_screenshot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
           <span class="bar" aria-hidden="true"><i></i><i></i><i></i><b>AI Tweaker</b><svg><use href="#expand"/></svg></span>
           <img width="2080" height="1544" src="overview.png" alt="AI Tweaker showing the project folder picker, MCP servers, extensions and project rules.">
         </a>
@@ -65,7 +65,7 @@
       <div class="shell">
         <div>
           <strong id="site-consent-title">Optional website analytics</strong>
-          <p>Allow Google Tag Manager to load analytics for page views, demo switches and download clicks? This connects your browser to Google and may set analytics cookies. Your choice applies only to this site. You can change it in the footer.</p>
+          <p>Allow Google Analytics to count page views and clicks, including on text and images? We share the section and item clicked. We exclude analytics controls, page text and coordinates. Google Tag Manager loads after consent and Google may set cookies. Change your choice in the footer.</p>
         </div>
         <div class="consent-actions">
           <button type="button" class="button secondary" id="site-decline">Keep off</button>
@@ -74,7 +74,7 @@
       </div>
     </aside>
 
-    <section class="demo band" id="demo">
+    <section class="demo band" id="demo" data-click-section="demo">
       <div class="shell pair">
         <div>
           <p class="eyebrow">Interactive demo</p>
@@ -85,26 +85,26 @@
         <div class="sample">
           <div class="sample-head">
             <strong>Sample project</strong>
-            <button type="button" class="reset" id="undo-demo" disabled><svg><use href="#reset"/></svg>Undo</button>
+            <button type="button" class="reset" id="undo-demo" data-click="undo" disabled><svg><use href="#reset"/></svg>Undo</button>
           </div>
           <div class="sample-body">
-            <label>
+            <label data-click="mcp">
               <span class="mark blue"><svg><use href="#mcp"/></svg></span>
               <span><b>Documentation</b><small>Codex · MCP server</small></span>
               <input type="checkbox" role="switch" id="server" checked>
             </label>
-            <label>
+            <label data-click="extension">
               <span class="mark violet"><svg><use href="#plugin"/></svg></span>
               <span><b>Code review</b><small>Claude Code · Plugin</small></span>
               <input type="checkbox" role="switch" id="extension">
             </label>
-            <label>
+            <label data-click="rule">
               <span class="mark mint"><svg><use href="#rule"/></svg></span>
               <span><b>AGENTS.md</b><small>Shared · Project rule</small></span>
               <input type="checkbox" role="switch" id="instruction" checked>
             </label>
           </div>
-          <div class="diff" aria-live="polite" aria-atomic="true">
+          <div class="diff" data-click="preview" aria-live="polite" aria-atomic="true">
             <span id="file">.codex/config.toml</span>
             <code id="change">[mcp_servers.docs]&#10;enabled = true</code>
           </div>
@@ -113,20 +113,20 @@
       </div>
     </section>
 
-    <section class="shell section" id="support">
+    <section class="shell section" id="support" data-click-section="support">
       <p class="eyebrow">Supported tools</p>
       <h2>What you can manage</h2>
       <div class="tools">
-        <div><h3>Codex</h3><p>Switch individual MCP servers and configured plugins on or off. Pause shared AGENTS.md rules or Codex overrides.</p></div>
-        <div><h3>Claude Code</h3><p>Toggle configured plugins, pause CLAUDE.md or individual rules, and inspect shared MCP server names.</p></div>
-        <div><h3>Gemini CLI</h3><p>Add or remove MCP server exclusions and pause GEMINI.md. Other allowlists and policies still apply.</p></div>
-        <div><h3>Cursor</h3><p>Pause individual .mdc rule files and review the names of configured MCP servers. Manage connections in Cursor.</p></div>
-        <div><h3>VS Code &amp; Copilot</h3><p>Inspect MCP entries in the project and pause Copilot instruction files. Manage servers in the editor.</p></div>
-        <div><h3>Local cleanup</h3><p>Review disk usage across ten agent groups. Move selected caches and logs to the system Trash. Profiles and project files stay protected.</p></div>
+        <div data-click="codex"><h3>Codex</h3><p>Switch individual MCP servers and configured plugins on or off. Pause shared AGENTS.md rules or Codex overrides.</p></div>
+        <div data-click="claude_code"><h3>Claude Code</h3><p>Toggle configured plugins, pause CLAUDE.md or individual rules, and inspect shared MCP server names.</p></div>
+        <div data-click="gemini_cli"><h3>Gemini CLI</h3><p>Add or remove MCP server exclusions and pause GEMINI.md. Other allowlists and policies still apply.</p></div>
+        <div data-click="cursor"><h3>Cursor</h3><p>Pause individual .mdc rule files and review the names of configured MCP servers. Manage connections in Cursor.</p></div>
+        <div data-click="vscode"><h3>VS Code &amp; Copilot</h3><p>Inspect MCP entries in the project and pause Copilot instruction files. Manage servers in the editor.</p></div>
+        <div data-click="cleanup"><h3>Local cleanup</h3><p>Review disk usage across ten agent groups. Move selected caches and logs to the system Trash. Profiles and project files stay protected.</p></div>
       </div>
     </section>
 
-    <section class="band" id="platforms">
+    <section class="band" id="platforms" data-click-section="platforms">
       <div class="shell pair">
         <div>
           <p class="eyebrow">Desktop app</p>
@@ -143,26 +143,26 @@
       </div>
     </section>
 
-    <section class="shell pair section" id="faq">
+    <section class="shell pair section" id="faq" data-click-section="faq">
       <div><p class="eyebrow">FAQ</p><h2>Before you start</h2></div>
       <div class="questions">
-        <details><summary>What’s the difference between Project and Personal?</summary><p>Project reads one folder you choose. Personal reads supported settings in your home directory and can affect multiple projects. AI Tweaker only lists existing entries.</p></details>
-        <details><summary>Can I undo a change?</summary><p>Use Undo last change before your next edit or before closing the app. AI Tweaker checks for newer edits before restoring a file. Restore cleaned items separately from your Trash or Recycle Bin.</p></details>
-        <details><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
-        <details><summary>Does AI Tweaker start servers or run plugins?</summary><p>No. It reads local settings and asks you to confirm each edit. Your agent may execute code when it restarts, so only enable sources you trust.</p></details>
+        <details data-click="project_personal"><summary>What’s the difference between Project and Personal?</summary><p>Project reads one folder you choose. Personal reads supported settings in your home directory and can affect multiple projects. AI Tweaker only lists existing entries.</p></details>
+        <details data-click="undo_change"><summary>Can I undo a change?</summary><p>Use Undo last change before your next edit or before closing the app. AI Tweaker checks for newer edits before restoring a file. Restore cleaned items separately from your Trash or Recycle Bin.</p></details>
+        <details data-click="paused_rule"><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
+        <details data-click="server_execution"><summary>Does AI Tweaker start servers or run plugins?</summary><p>No. It reads local settings and asks you to confirm each edit. Your agent may execute code when it restarts, so only enable sources you trust.</p></details>
       </div>
     </section>
   </main>
 
-  <footer class="shell">
-    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a>
+  <footer class="shell" data-click-section="footer">
+    <a class="brand" href="#top" data-click="brand"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a>
     <span>MIT License</span>
     <button type="button" id="site-preferences" aria-controls="site-consent" hidden>Site analytics</button>
-    <a href="#top">Back to top ↑</a>
+    <a href="#top" data-click="back_to_top">Back to top ↑</a>
   </footer>
-  <dialog id="screenshot" aria-label="AI Tweaker desktop preview">
-    <form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
-    <img alt="AI Tweaker desktop overview with the Project tab selected" src="overview.png" width="2080" height="1544">
+  <dialog id="screenshot" data-click-section="screenshot" aria-label="AI Tweaker desktop preview">
+    <form method="dialog"><button type="submit" data-click="close_button" autofocus>Close <span aria-hidden="true">×</span></button></form>
+    <img alt="AI Tweaker desktop overview with the Project tab selected" data-click="image" src="overview.png" width="2080" height="1544">
   </dialog>
 </body>
 </html>

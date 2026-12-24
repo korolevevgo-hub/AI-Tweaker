@@ -10,7 +10,8 @@ const html = load('index.html');
 const script = load('metrics.js');
 const container = 'GTM-TXS6G9FB';
 const measurementId = 'G-6LPX85RT52';
-const consent = container + ':' + measurementId;
+const earlierConsent = container + ':' + measurementId;
+const consent = earlierConsent + ':clicks-v1';
 const origin = 'https://korolevevgo-hub.github.io';
 const storageKey = 'ai-tweaker.site-analytics.gtm.v1';
 const denied = {
@@ -27,8 +28,11 @@ function element() {
 function visit({ host = origin, path = '/AI-Tweaker/', store = new Map(), state = null } = {}) {
   const ids = new Map([...html.matchAll(/<[^>]+ id="([^"]+)"[^>]*>/g)]
     .map(([tag, id]) => [id, { ...element(), hidden: tag.includes(' hidden') }]));
-  const rows = [...html.matchAll(/data-asset="([^"]+)"/g)]
-    .map(([, asset]) => ({ ...element(), dataset: { asset } }));
+  const listeners = new Map();
+  function click(target, button = 0, isTrusted = true) {
+    const type = button === 0 ? 'click' : 'auxclick';
+    listeners.get(type)({ type, target, isTrusted, button, clientX: 1234, clientY: 5678 });
+  }
   const scripts = [];
   const window = element();
   const history = { state, replaceState(value) { this.state = value; } };
@@ -39,7 +43,12 @@ function visit({ host = origin, path = '/AI-Tweaker/', store = new Map(), state 
   runInNewContext(script, {
     window, history, location,
     document: {
-      getElementById: id => ids.get(id), querySelectorAll: () => rows,
+      getElementById: id => ids.get(id),
+      addEventListener(type, handler, options) {
+        assert.ok(options.capture && options.passive);
+        assert.ok(!listeners.has(type), 'One handler per click type');
+        listeners.set(type, handler);
+      },
       referrer: 'https://private.example/secret',
       createElement(tag) { assert.equal(tag, 'script'); return {}; },
       head: { appendChild(node) { scripts.push(node); } }
@@ -52,7 +61,7 @@ function visit({ host = origin, path = '/AI-Tweaker/', store = new Map(), state 
   });
   const commands = () => JSON.parse(JSON.stringify(window.dataLayer?.map(entry =>
     entry.event ? entry : Array.from(entry)) || []));
-  return { get: id => ids.get(id), rows, scripts, commands, store, window, history, location };
+  return { get: id => ids.get(id), click, scripts, commands, store, window, history, location };
 }
 
 for (const options of [
@@ -64,15 +73,29 @@ for (const options of [
   assert.equal(page.scripts.length, 0);
 }
 
-const { get, rows, scripts, commands, store, location } = visit();
-const click = { target: { closest: selector => selector === 'a' } };
+// Describe only the ancestors used by the delegated click listener.
+function hit(section, target, control, ancestors = {}) {
+  const nodes = {
+    '[data-click-section]': { dataset: { clickSection: section } },
+    '[data-click]': { dataset: { click: target } },
+    'a, button, input, summary': control && { localName: control },
+    ...ancestors
+  };
+  return {
+    id: 'private-id', textContent: 'private text', href: 'https://private.example/secret',
+    closest: selector => nodes[selector] || null
+  };
+}
+
+const { get, click, scripts, commands, store, location } = visit();
+const heroLink = hit('hero', 'try_demo', 'a');
 assert.equal(get('site-consent').hidden, false);
-get('server').change();
-rows[0].click(click);
+click(heroLink);
+click(heroLink, 1);
 assert.equal(store.size, 0);
 get('site-decline').click();
 assert.ok(visit({ store }).get('site-consent').hidden);
-get('extension').change();
+click(heroLink);
 assert.deepEqual(commands(), [['consent', 'default', denied]]);
 assert.equal(scripts.length, 0);
 assert.equal(location.reloads, 0);
@@ -98,34 +121,104 @@ assert.equal(startup[3].event, 'gtm.js');
 assert.ok(Number.isInteger(startup[3]['gtm.start']));
 assert.equal(startup.length, 4, 'Only the native Google tag sends page_view');
 assert.equal(store.get(storageKey), consent);
-for (const id of ['server', 'extension', 'instruction']) get(id).change();
-rows[0].click({ target: { closest: () => null } });
-for (const row of rows) row.click(click);
-assert.deepEqual(commands().slice(4), [
-  ...['mcp', 'extension', 'rule'].map(kind =>
-    ['event', 'site_demo', { send_to: measurementId, surface: 'website', kind }]),
-  ...['macos-arm64', 'macos-x86_64', 'windows-x86_64', 'linux-x86_64']
-    .map(download_platform =>
-      ['event', 'site_download_click', { send_to: measurementId, surface: 'website', download_platform }])
-]);
+click(heroLink, 0, false);
+click(hit('footer', null, 'button', { '#site-consent, #site-preferences': {} }));
+click(hit(null, null, 'button', { '#site-consent, #site-preferences': {} }));
+assert.deepEqual(commands(), startup, 'Ignore scripts and consent controls');
+
+function expectClick(node, section, target, kind, extra = {}, button = 0) {
+  const before = commands().length;
+  click(node, button);
+  assert.deepEqual(commands().slice(before), [['event', 'site_click', {
+    send_to: measurementId, surface: 'website',
+    click_section: section, click_target: target, click_kind: kind,
+    click_button: ['primary', 'middle', 'secondary', 'other'][button], ...extra
+  }]]);
+}
+
+// Check the actual markup against the allowlist. Label clicks forward to
+// inputs, and the details default action runs after a summary click.
+let section;
+const sections = new Set();
+for (const [markup, tag] of html.matchAll(/<(\w+)[^>]*>/g)) {
+  const area = markup.match(/data-click-section="([^"]+)"/)?.[1];
+  if (area) {
+    section = area;
+    sections.add(area);
+    expectClick(hit(area), area, 'content', 'content');
+  }
+  const key = markup.match(/data-click="([^"]+)"/)?.[1];
+  if (['a', 'label', 'details', 'button'].includes(tag) && !markup.includes('id="site-')) {
+    assert.ok(key, 'Missing click target on ' + markup);
+  }
+  if (!key) continue;
+  if (tag === 'label') {
+    const label = {};
+    const input = hit(section, key, null, { label });
+    input.localName = 'input';
+    label.control = input;
+    const before = commands().length;
+    click(hit(section, key, null, { label }));
+    assert.equal(commands().length, before, 'Skip forwarded label click');
+    for (const checked of [true, false]) {
+      input.checked = checked;
+      expectClick(input, section, key, 'switch', { click_state: checked ? 'on' : 'off' });
+    }
+  } else if (tag === 'details') {
+    for (const open of [false, true]) {
+      const summary = { localName: 'summary', closest: selector => selector === 'details' && { open } };
+      const node = hit(section, key, null, { 'a, button, input, summary': summary });
+      expectClick(node, section, key, 'disclosure', { click_state: open ? 'close' : 'open' });
+    }
+    expectClick(hit(section, key), section, key, 'content');
+  } else {
+    const kind = { a: 'link', button: 'button' }[tag] || 'content';
+    expectClick(hit(section, key, tag), section, key, kind);
+  }
+}
+assert.equal(sections.size, 8);
+for (const button of [1, 2, 3]) expectClick(heroLink, 'hero', 'try_demo', 'link', {}, button);
+expectClick({ ...hit('screenshot'), id: 'screenshot' }, 'screenshot', 'backdrop', 'content');
+expectClick(hit('private', 'private'), 'page', 'content', 'content');
+expectClick(hit('hero', 'private'), 'hero', 'content', 'content');
+expectClick(hit('platforms', null, 'a', { '#release-status a': {} }), 'platforms', 'release_notes', 'link');
+const assets = [...html.matchAll(/data-asset="([^"]+)"/g)].map(([, name]) => name);
+assert.equal(assets.length, 4);
+for (const asset of assets) {
+  const row = { '[data-asset]': { dataset: { asset } } };
+  const download_platform = asset.slice('ai-tweaker-'.length).split('.')[0];
+  expectClick(hit('platforms', null, null, row), 'platforms', 'platform_info', 'content', { download_platform });
+  expectClick(hit('platforms', null, 'a', row), 'platforms', 'download', 'link', { download_platform });
+}
 assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id/);
 
 const other = visit({ store, path: '/AI-Tweaker/index.html' });
 assert.equal(other.scripts.length, 1);
 get('site-preferences').click();
 get('site-decline').click();
-get('server').change();
+click(heroLink);
 other.window.storage({ key: storageKey });
-other.get('extension').change();
+other.click(heroLink);
 assert.deepEqual(commands().at(-1), ['consent', 'update', denied]);
 assert.deepEqual(other.commands().at(-1), ['consent', 'update', denied]);
 assert.equal(location.reloads, 1);
 assert.equal(other.location.reloads, 1);
 assert.equal(visit({ store }).scripts.length, 0);
-for (const previous of ['GTM-DIFFERENT', container, container + ':G-DIFFERENT']) {
+for (const previous of ['GTM-DIFFERENT', container, earlierConsent, container + ':G-DIFFERENT:clicks-v1']) {
   store.set(storageKey, previous);
-  assert.equal(visit({ store }).scripts.length, 0);
+  const stale = visit({ store });
+  assert.equal(stale.scripts.length, 0);
+  assert.equal(stale.get('site-consent').hidden, false);
+  stale.click(heroLink);
+  assert.deepEqual(stale.commands(), [['consent', 'default', denied]]);
 }
+
+// A click can race the storage notification from a tab that just opted out.
+const race = visit({ store: new Map([[storageKey, consent]]) });
+race.store.set(storageKey, 'off');
+race.click(heroLink);
+assert.deepEqual(race.commands().at(-1), ['consent', 'update', denied]);
+assert.equal(race.location.reloads, 1);
 
 const blocked = visit({ store });
 store.set = () => { throw Error('quota'); };
@@ -136,4 +229,4 @@ const enabled = visit({ store: readOnly });
 enabled.get('site-decline').click();
 assert.equal(enabled.location.reloads, 1);
 assert.equal(visit({ store: readOnly, state: enabled.history.state }).scripts.length, 0);
-console.log('Website GTM checks passed (offline, consent order, payload, opt-out and storage failures).');
+console.log('Website GTM checks passed (offline, consent, click coverage, payload, revocation and storage failures).');
