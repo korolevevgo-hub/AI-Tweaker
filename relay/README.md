@@ -2,7 +2,7 @@
 
 This Cloudflare Worker accepts opt-in desktop reports at `POST /v1/events` and sends one validated event per request to the [GA4 web stream Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events). It has no package dependencies.
 
-A Google Tag Manager container ID (`GTM-…`) configures the website only. The Worker needs a GA4 web stream measurement ID (`G-…`) and a Measurement Protocol API secret for that stream. Keep both in the Worker. Only the public relay hostname goes in the app build. Leave the hostname unset to keep reporting unavailable.
+The [Worker configuration](wrangler.toml) selects the public AI Tweaker GA4 web stream `G-6LPX85RT52`. The website uses Google Tag Manager separately. The Worker also needs a private Measurement Protocol API secret for that stream. Only the public relay hostname goes in the app build. Leave the hostname unset to keep reporting unavailable.
 
 ## Test offline
 
@@ -16,19 +16,18 @@ The tests mock the edge rate limiter and all upstream network calls. They requir
 
 ## Deploy when ready
 
-1. In Google Analytics, select the intended GA4 property. Under **Admin → Data streams**, choose a web stream and find its measurement ID. Under **Measurement Protocol API secrets**, create a dedicated secret. A separate web stream for desktop reports makes it easier to isolate test data and rotate credentials.
+1. In Google Analytics, open **Admin → Data streams** and select the web stream matching `GA4_MEASUREMENT_ID` in `wrangler.toml`. Under **Measurement Protocol API secrets**, create a dedicated secret. To isolate test traffic, use a separate deployment with a test stream ID and its own matching secret.
 2. Review the Worker name and [rate limit namespace](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in `wrangler.toml`. Select a unique namespace number in your Cloudflare account. The default allows approximately 60 requests per minute per source IP at each edge location. Shared networks can share the allowance.
-3. From the repository root, sign in to the intended Cloudflare account and deploy the Worker. It returns HTTP 503 for valid submissions until both settings and the rate limiter are available.
+3. From the repository root, sign in to the intended Cloudflare account and deploy the Worker. Valid submissions receive HTTP 503 until the secret and rate limiter are available.
 
    ```sh
    cd relay
    npx wrangler login
    npx wrangler deploy
-   npx wrangler secret put GA4_MEASUREMENT_ID
    npx wrangler secret put GA4_API_SECRET
    ```
 
-   Enter each value at its private prompt. [Each secret update deploys a new Worker version](https://developers.cloudflare.com/workers/configuration/secrets/). Keep the values out of shell arguments, local files, GitHub variables, desktop bundles and website scripts. Rotate the API secret by adding its replacement in GA4, updating the Worker and revoking the old secret.
+   Enter the API secret at the private prompt. [Each secret update deploys a new Worker version](https://developers.cloudflare.com/workers/configuration/secrets/). Keep this secret out of shell arguments, local files, GitHub variables, desktop bundles and website scripts. Rotate it by adding its replacement in GA4, updating the Worker and revoking the old secret.
 4. Save the deployed DNS name, for example `ai-tweaker-metrics.example.workers.dev`, as the GitHub Actions repository variable `AI_TWEAKER_METRICS_HOST`. Use the same environment variable for local builds. Omit the scheme, port and path. Build a new application and verify the consent prompt before enabling sharing on a test installation. Changing the hostname requires a fresh opt-in.
 5. Check the test stream for events with the event parameter `surface` equal to `desktop`. Register the event-scoped custom metrics and dimensions needed for reporting before relying on standard GA4 reports.
 

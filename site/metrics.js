@@ -4,7 +4,9 @@
   if (location.origin !== 'https://korolevevgo-hub.github.io' ||
       !['/AI-Tweaker/', '/AI-Tweaker/index.html'].includes(location.pathname)) return;
 
-  const consent = 'GTM-TXS6G9FB';
+  const container = 'GTM-TXS6G9FB';
+  const measurementId = 'G-6LPX85RT52';
+  const consent = container + ':' + measurementId;
   const storageKey = 'ai-tweaker.site-analytics.gtm.v1';
   const panel = document.getElementById('site-consent');
   const preferences = document.getElementById('site-preferences');
@@ -30,7 +32,9 @@
   function capture(event, properties = {}) {
     if (!active) return;
     if (savedChoice() !== consent) return refresh();
-    layer.push({ event, ...properties });
+    // The container initializes the Google tag once. Route only these actions
+    // to the AI Tweaker stream, even if other destinations are added later.
+    gtag('event', event, { send_to: measurementId, surface: 'website', ...properties });
   }
 
   function start() {
@@ -38,15 +42,14 @@
     gtag('consent', 'update', { ...denied, analytics_storage: 'granted' });
     gtag('set', {
       page_location: location.origin + location.pathname, page_referrer: '',
-      allow_google_signals: false, allow_ad_personalization_signals: false
+      surface: 'website', allow_google_signals: false, allow_ad_personalization_signals: false
     });
     layer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
     const script = document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + consent;
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + container;
     document.head.appendChild(script);
-    capture('site_view');
   }
 
   function stop() {
@@ -109,7 +112,7 @@
   for (const row of document.querySelectorAll('[data-asset]')) {
     const platform = platforms.get(row.dataset.asset);
     if (platform) row.addEventListener('click', event => {
-      if (event.target.closest('a')) capture('site_download_click', { platform });
+      if (event.target.closest('a')) capture('site_download_click', { download_platform: platform });
     });
   }
   refresh();

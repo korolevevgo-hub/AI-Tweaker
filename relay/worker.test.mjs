@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from './worker.mjs';
 
 const base = { app_version: '0.4.0', os: 'macos', arch: 'arm64' };
@@ -39,6 +40,25 @@ function fixture(t) {
   }
   return { env, send, calls, fetch };
 }
+
+test('uses the configured public GA4 stream only after the runtime secret is set', async t => {
+  const config = readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8');
+  const vars = config.split(/^\[vars\]\s*$/m)[1]?.split(/^\[/m)[0];
+  const id = vars?.match(/^GA4_MEASUREMENT_ID\s*=\s*"([^"]+)"\s*$/m)?.[1];
+  assert.equal(id, 'G-6LPX85RT52');
+  assert.doesNotMatch(config, /^\s*GA4_API_SECRET\s*=/m);
+
+  const { calls, env, send } = fixture(t);
+  env.GA4_MEASUREMENT_ID = id;
+  delete env.GA4_API_SECRET;
+  const snapshot = report('inventory_snapshot', empty);
+  await send(snapshot, 503);
+  assert.equal(calls.length, 0);
+  env.GA4_API_SECRET = 'test-only';
+  await send(snapshot, 204);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.searchParams.get('measurement_id'), id);
+});
 
 test('forwards exactly one validated event with denied advertising consent, no client headers', async t => {
   const { calls, send, env } = fixture(t);
