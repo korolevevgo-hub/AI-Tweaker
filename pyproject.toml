@@ -25,9 +25,9 @@ desktop = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/korolevevgo-hub/ai-agent-cleaner"
-Repository = "https://github.com/korolevevgo-hub/ai-agent-cleaner.git"
-Issues = "https://github.com/korolevevgo-hub/ai-agent-cleaner/issues"
+Homepage = "https://github.com/korolevevgo-hub/AI-Tweaker"
+Repository = "https://github.com/korolevevgo-hub/AI-Tweaker.git"
+Issues = "https://github.com/korolevevgo-hub/AI-Tweaker/issues"
 
 [project.scripts]
 ai-agent-cleaner = "ai_agent_cleaner.server:main"

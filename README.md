@@ -43,7 +43,7 @@ longer-term recovery.
 ## Desktop downloads
 
 These are the build targets for **AI Tweaker 0.3.0**. Check
-[GitHub Releases](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases)
+[GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
 
@@ -142,7 +142,7 @@ These sources use separate storage mechanisms and must be reviewed independently
 ## Project structure
 
 ```text
-ai-agent-cleaner/
+AI-Tweaker/
 ├── app.py                         # entry point
 ├── src/ai_agent_cleaner/
 │   ├── agents.json                # known agent catalog

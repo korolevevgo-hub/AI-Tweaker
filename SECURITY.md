@@ -18,7 +18,7 @@ and moves selected caches and logs to the system Trash or Recycle Bin.
 
 ## Reporting a vulnerability
 
-Please [report vulnerabilities privately on GitHub](https://github.com/korolevevgo-hub/ai-agent-cleaner/security/advisories/new).
+Please [report vulnerabilities privately on GitHub](https://github.com/korolevevgo-hub/AI-Tweaker/security/advisories/new).
 
 If private reporting is unavailable, open a minimal issue without exploit
 details or sensitive local data and ask the maintainer for a private contact

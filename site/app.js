@@ -53,7 +53,7 @@ byId('undo-demo').addEventListener('click', () => {
 // stable release of the displayed version with all four verified asset names.
 async function enableDownloads() {
   if (location.hostname !== 'korolevevgo-hub.github.io') return;
-  const repo = 'korolevevgo-hub/ai-agent-cleaner';
+  const repo = 'korolevevgo-hub/AI-Tweaker';
   const tag = byId('version').querySelector('span').textContent;
   const response = await fetch('https://api.github.com/repos/' + repo + '/releases/tags/' + tag, {
     credentials: 'omit', referrerPolicy: 'no-referrer'
