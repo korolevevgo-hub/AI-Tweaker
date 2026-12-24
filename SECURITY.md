@@ -31,6 +31,25 @@ Each agent has a separate undo history in memory. Undo restores the previous
 file and may grant access again. Changes outside this panel invalidate that
 file's history. Closing the app or stopping the local server clears both histories.
 
+## Security audit and diagnostic files
+
+The audit reads supported files on demand. A clean report only describes the
+checks that ran. Verify skipped files, active profiles and system grants separately.
+Opening a system panel records the request to open it. The app cannot observe
+changes made in that panel or other agent activity outside AI Tweaker.
+
+The local [diagnostic logs](README.md#local-logs) contain fixed event codes,
+counts and technical error details. They omit request bodies, secrets, names
+of projects and servers, command lines, exception messages and raw tracebacks.
+Log files can still reveal when you used AI Tweaker and which risks it detected.
+Keep them private, especially if the application directory is synced or shared.
+Review any excerpt before including it in a vulnerability report.
+
+The app checks log locations for links and rejects files with multiple hard
+links. On POSIX, the directory requires mode `0700` and files require `0600`.
+On Windows, the app restricts storage to the user profile. The logs are local
+diagnostic records. Anyone with sufficient access to the account can modify them.
+
 ## Reporting a vulnerability
 
 Please [report vulnerabilities privately on GitHub](https://github.com/korolevevgo-hub/AI-Tweaker/security/advisories/new).

@@ -5,6 +5,20 @@ let rows = [];
 let pending = [];
 let busy = false;
 
+// Keep exception messages, stack traces, DOM data and URLs out of local logs.
+for (const [name, client] of [['error', 'error'], ['unhandledrejection', 'rejection']]) {
+  window.addEventListener(name, event => {
+    const payload = {client};
+    for (const source of ['app', 'workspace', 'permissions', 'security', 'metrics']) {
+      if (event.filename === location.origin + '/' + source + '.js' && event.lineno > 0) {
+        Object.assign(payload, {source, line: event.lineno});
+        break;
+      }
+    }
+    requestJson('/api/logs', payload).catch(() => {});
+  });
+}
+
 function size(bytes) {
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
   let unit = 0;

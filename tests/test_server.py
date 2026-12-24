@@ -13,6 +13,7 @@ from ai_agent_cleaner.cleaner import CleanupError, move_to_trash
 @pytest.fixture
 def api(tmp_path, monkeypatch, request):
     home = tmp_path / "home"
+    home.mkdir(mode=0o700)
     profile = home / ".codex"
     for folder in ("cache", "log", "worktrees"):
         (profile / folder).mkdir(parents=True)
@@ -44,6 +45,7 @@ def api(tmp_path, monkeypatch, request):
                 conn.close()
 
         call.metrics = httpd.metrics
+        call.token = httpd.token
         try:
             yield call
         finally:
@@ -340,3 +342,137 @@ def test_permissions_stay_local_even_with_metrics_enabled(api, tmp_path, monkeyp
     assert api("/api/permissions", {"id": codex["controls"][0]["key"]})[0] == 200
     api.metrics._pending.join()
     assert [event["event"] for event in delivered] == ["app_active"]
+
+
+def _records(tmp_path, channel):
+    log = tmp_path / "home" / ".Tweaker" / (channel + ".log")
+    return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+
+
+def test_log_history_survives_server_restart_with_metrics_disabled(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir(mode=0o700)
+    for _ in range(2):
+        with server.create_server(home=home, disable_metrics=True):
+            pass
+    lifecycle = [row["event"] for row in _records(tmp_path, "activity") if row["event"].startswith("app.")]
+    assert lifecycle == ["app.started", "app.stopped"] * 2
+    assert not (home / ".ai-tweaker/metrics.sqlite3").exists()
+
+
+def test_audit_uses_only_the_selected_scope_and_preserves_pending_changes(api, tmp_path):
+    personal = {"scope": "personal"}
+    project = {"scope": "project"}
+    folder = tmp_path / "confidential-project"
+    config = folder / ".codex/config.toml"
+    config.parent.mkdir(parents=True)
+    original = b'sandbox_mode = "danger-full-access"\n[mcp_servers.confidential]\ncommand = "private-command"\n'
+    config.write_bytes(original)
+    assert api("/api/audit", personal, token=False)[0] == 403
+    for bad in ({}, project, {"scope": "other"}, {"scope": []}, {**project, "root": str(folder)}):
+        assert api("/api/audit", bad)[0] == 400
+    status, workspace = api("/api/workspace", {**project, "root": str(folder)})
+    assert status == 200
+    toggle = {"id": workspace["items"][0]["id"]}
+    assert api("/api/audit", personal)[1]["checked"] == 0
+    status, report = api("/api/audit", project)
+    assert status == 200 and report["scope"] == "project" and report["checked"] == 1
+    assert any(item["severity"] == "high" and item["agent"] == "Codex" for item in report["findings"])
+    assert "confidential" not in json.dumps(report) and "private-command" not in json.dumps(report)
+    assert config.read_bytes() == original
+    assert api("/api/toggle", toggle)[0] == 200
+    assert api("/api/workspace", personal)[0] == 200
+    assert api("/api/audit", project)[0] == 400
+
+
+def test_local_log_api_accepts_only_fixed_actions(api, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr(server, "reveal_logs", lambda logs: opened.append(logs.directory) or {"opened": True})
+    for payload in ({}, {"open": True}, {"client": "error"}):
+        assert api("/api/logs", payload, token=False)[0] == 403
+    for payload in ({"open": 1}, {"open": False}, {"open": True, "path": str(tmp_path)},
+                    {"client": "confidential"}, {"client": []}, {"client": "error", "message": "confidential"}):
+        assert api("/api/logs", payload)[0] == 400
+    assert not opened
+    folder = tmp_path / "home/.Tweaker"
+    status, result = api("/api/logs", {})
+    assert status == 200 and result["available"] and result["location"] == "home"
+    assert result["directory"] == str(folder)
+    assert api("/api/logs", {"open": True}) == (200, {"opened": True})
+    assert opened == [folder]
+    for kind in ("error", "rejection"):
+        assert api("/api/logs", {"client": kind})[0] == 200
+    errors = _records(tmp_path, "errors")
+    assert sum(row["event"] == "client.error" for row in errors) == 2
+    script = {"client": "error", "source": "security", "line": 23}
+    for invalid in ({"source": "confidential"}, {"source": "/tmp/foo"}, {"line": True}, {"line": -1}):
+        assert api("/api/logs", {**script, **invalid})[0] == 400
+    assert api("/api/logs", script) == (200, {"recorded": True})
+    errors = _records(tmp_path, "errors")
+    assert errors[-1]["source"] == "security" and errors[-1]["line"] == 23
+    assert "confidential" not in json.dumps(errors)
+
+
+def test_local_records_cover_edits_cleanup_and_failures_without_raw_data(api, tmp_path):
+    config = tmp_path / "home/.codex/config.toml"
+    config.write_text('sandbox_mode = "danger-full-access"\n[mcp_servers.private_name]\n'
+                      'command = "private-command"\n[mcp_servers.private_name.env]\nTOKEN = "private-token"\n')
+    personal = {"scope": "personal"}
+    assert api("/api/audit", personal)[0] == 200
+    key = api("/api/workspace", personal)[1]["items"][0]["id"]
+    assert api("/api/toggle", {"id": key})[0] == 200
+    assert api("/api/toggle", {"id": key})[0] == 409
+    codex = api("/api/permissions", {})[1]["agents"][0]
+    restrict = next(item["key"] for item in codex["controls"] if item["id"] == "readonly")
+    assert api("/api/permissions", {"id": restrict})[0] == 200
+    undo = api("/api/permissions", {})[1]["agents"][0]["undo"]["key"]
+    assert api("/api/permissions", {"id": undo})[0] == 200
+    assert api("/api/scan?root=private-query", token=False)[0] == 403
+    findings = api("/api/scan?agent=codex")[1]["findings"]
+    cache = next(row["id"] for row in findings if row["category"] == "cache")
+    assert api("/api/clean", {"ids": [cache]})[0] == 200
+    records = {channel: _records(tmp_path, channel) for channel in ("activity", "security", "errors")}
+    events = {channel: {row["event"] for row in rows} for channel, rows in records.items()}
+    assert {"app.started", "workspace.inspected", "cleanup.completed"} <= events["activity"]
+    assert {"audit.completed", "audit.finding", "permission.restricted", "permission.restored",
+            "setting.changed", "change.blocked", "request.denied"} <= events["security"]
+    changes = [row for row in records["security"] if row["event"].startswith("permission.")]
+    assert [(row["agent"], row["control"]) for row in changes] == [("codex", "readonly")] * 2
+    assert "request.failed" in events["errors"]
+    for secret in (tmp_path.name, "private_name", "private-command", "private-token", "private-query",
+                   api.token, key, restrict, undo, cache):
+        assert secret not in json.dumps(records)
+
+
+@pytest.mark.parametrize("api", [True], indirect=True)
+def test_audit_and_local_errors_stay_local_even_with_metrics_enabled(api, tmp_path, monkeypatch):
+    delivered = []
+    monkeypatch.setattr("ai_agent_cleaner.metrics._deliver", lambda host, event: delivered.append(event) or True)
+    assert api("/api/metrics", {"enabled": True})[1]["enabled"]
+    (tmp_path / "home/.codex/config.toml").write_text('sandbox_mode = "danger-full-access"\n')
+    assert api("/api/audit", {"scope": "personal"})[0] == 200
+    assert api("/api/logs", {"client": "error"})[0] == 200
+
+    def broken_audit(*args, **kwargs):
+        raise RuntimeError("private-error-detail")
+
+    monkeypatch.setattr(server, "audit", broken_audit)
+    status, result = api("/api/audit", {"scope": "personal"})
+    assert status == 500 and result["error"]
+    assert api("/api/logs", {})[0] == 200
+    errors = _records(tmp_path, "errors")
+    assert any(row["event"] == "request.failed" and row["operation"] == "audit"
+               and row["status"] == 500 and row["error"] == "RuntimeError" for row in errors)
+    assert "private-error-detail" not in json.dumps([result, errors])
+    api.metrics._pending.join()
+    assert [event["event"] for event in delivered] == ["app_active"]
+
+
+def test_unreadable_configs_are_diagnosed_without_logging_contents(api, tmp_path):
+    (tmp_path / "home/.codex/config.toml").write_text("[confidential")
+    assert api("/api/audit", {"scope": "personal"})[0] == 200
+    assert api("/api/permissions", {})[0] == 200
+    errors = _records(tmp_path, "errors")
+    assert [row["event"] for row in errors] == ["audit.incomplete", "permissions.unreadable"]
+    assert errors[0]["rule"] == "codex_invalid" and errors[1]["agent"] == "codex"
+    assert "confidential" not in json.dumps(errors)

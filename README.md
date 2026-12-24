@@ -69,6 +69,48 @@ a single tool leaves other tools available. For example, a Claude Code shell
 command can still write files when Edit is denied, and the Codex shell network
 setting does not cover MCP servers or web search.
 
+## Security audit
+
+Open **Security audit** to run a read-only check. Choose **Personal** to inspect
+the default Codex and Claude Code settings, or **Project** for the folder open
+in Overview. The project check includes shared and local Claude Code settings,
+Codex configuration and the shared `.mcp.json` file. **Run again** reads the
+files again without changing them, executing commands or connecting to servers.
+
+The report flags full access in Codex, shell network access, permission bypass,
+broad shell approvals, automatic approval of project MCP servers, and remote
+MCP URLs using plain HTTP. It also reports skipped files, custom profiles that
+need review and, on POSIX systems, files writable by other users. Follow the
+advice on each finding or use **Review permissions** to inspect a personal setting.
+
+The report covers explicit settings in the chosen location. It cannot determine
+effective OS permissions or combine every profile, launch argument and policy.
+See the [Codex configuration guide](https://learn.chatgpt.com/docs/config-file/config-basic)
+and [Claude Code settings reference](https://code.claude.com/docs/en/settings-reference).
+
+## Local logs
+
+On first launch, AI Tweaker creates a hidden `.Tweaker` folder next to the
+executable or alongside the macOS app bundle when the location is private and
+writable. For shared or read-only installations such as Applications or a mounted
+DMG, the app uses `~/.Tweaker` in your home folder. Windows uses adjacent storage
+only inside your user profile. Running from source uses the home folder.
+
+Choose **Activity → Open folder** to see the actual location. If neither location
+works, Activity shows a warning and the app continues without persistent logs.
+
+| File | Recorded events |
+|---|---|
+| `errors.log` | Failed requests, incomplete checks, application and webview errors, error classes and source locations when available |
+| `security.log` | Audit rule codes and severity, changed or restored settings, rejected requests and sharing preference changes |
+| `activity.log` | Startup, shutdown, inspections, scans and cleanup counts |
+
+Each line is JSON with a UTC timestamp, application version and platform.
+Each log rotates at 1 MiB and retains two previous files. Local logs persist
+across launches independently of optional statistics. AI Tweaker never uploads
+these files. The **This session** list may display names and paths in the window.
+Those details are omitted from persistent logs.
+
 ## Desktop downloads
 
 The current development version is **0.4.0**. Check
@@ -193,6 +235,8 @@ AI-Tweaker/
 │   ├── config_formats.py          # MCP and plugin settings
 │   ├── permissions.py             # personal restrictions and session undo
 │   ├── system_permissions.py      # operating system settings shortcuts
+│   ├── security_audit.py          # read-only checks of agent settings
+│   ├── local_logs.py              # private local files and rotation
 │   ├── rules.py                   # project rule switches
 │   ├── scanner.py                 # discovery and size calculation
 │   ├── cleaner.py                 # safe move to Trash
@@ -207,6 +251,8 @@ Use Python 3.12 for desktop builds. Build on each target operating system from a
 activated virtual environment. The build script opens the packaged window, checks
 the catalog, then toggles and undoes an MCP, plugin and rule change in a temporary project.
 It also applies and undoes a restriction for each agent in a temporary home directory.
+The packaged test checks that a risky fixture is reported and the local logs
+contain the expected events.
 
 ```bash
 python -m pip install -e ".[desktop]" pytest
@@ -215,6 +261,7 @@ node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/workspace.js
 node --check src/ai_agent_cleaner/static/metrics.js
 node --check src/ai_agent_cleaner/static/permissions.js
+node --check src/ai_agent_cleaner/static/security.js
 node --check site/app.js
 python scripts/check-site.py
 node scripts/test-site-metrics.cjs

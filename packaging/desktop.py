@@ -11,14 +11,13 @@ import tempfile
 import threading
 import time
 
-import certifi
-import webview
-
-from ai_agent_cleaner.server import create_server
+from ai_agent_cleaner.diagnostics import logged_run
 
 
 def check_window(window, ready, test_home):
     """Exercise the packaged client on disposable personal and project files only."""
+    import certifi
+
     def wait(expression):
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:
@@ -74,9 +73,13 @@ def check_window(window, ready, test_home):
             # The smoke server has its own temporary home. Never launch an OS panel.
             codex = test_home / ".codex/config.toml"
             claude = test_home / ".claude/settings.json"
-            for path, content in ((codex, b'sandbox_mode = "workspace-write"\n'), (claude, b'{}')):
+            for path, content in ((codex, b'sandbox_mode = "danger-full-access"\n'), (claude, b'{}')):
                 path.parent.mkdir()
                 path.write_bytes(content)
+            click('nav [data-view="audit"]')
+            wait("document.querySelector('#auditReport .stats')")
+            click("#auditPersonal")
+            wait("document.querySelector('.audit-finding .risk.high')")
             click('nav [data-view="permissions"]')
             wait("document.querySelectorAll('#permissionTabs button').length === 3")
             for tab, path, restriction in ((2, codex, b'read-only'), (3, claude, b'Bash')):
@@ -93,6 +96,16 @@ def check_window(window, ready, test_home):
                 wait("!document.querySelector('.permissions-heading button') && !document.getElementById('permissions').inert")
                 if path.read_bytes() != before:
                     raise RuntimeError("Could not undo restriction")
+            click('nav [data-view="activity"]')
+            wait("document.querySelector('#openLogs:enabled')")
+            folder = test_home / ".Tweaker"
+            for channel, event in (("activity", "app.started"), ("security", "permission.restored"),
+                                   ("security", "audit.finding")):
+                entries = (folder / f"{channel}.log").read_text(encoding="utf-8").splitlines()
+                if not any(json.loads(line)["event"] == event for line in entries):
+                    raise RuntimeError("Missing local diagnostic event")
+            if (folder / "errors.log").read_bytes():
+                raise RuntimeError("The test session recorded an unexpected error")
             ready.set()
     finally:
         window.destroy()
@@ -106,10 +119,14 @@ def main():
 
     smoke_test = "--smoke-test" in sys.argv
     ready = threading.Event()
-    webview.settings["ALLOW_FILE_URLS"] = False
     with ExitStack() as stack:
         test_home = Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve() if smoke_test else None
-        server = stack.enter_context(create_server(port=0, home=test_home, disable_metrics=smoke_test))
+        logs = stack.enter_context(logged_run(test_home or Path.home(), portable=not smoke_test))
+        import webview
+        from ai_agent_cleaner.server import create_server
+
+        webview.settings["ALLOW_FILE_URLS"] = False
+        server = stack.enter_context(create_server(port=0, home=test_home, disable_metrics=smoke_test, logs=logs))
         host, port = server.server_address
         window = webview.create_window(
             "AI Tweaker",

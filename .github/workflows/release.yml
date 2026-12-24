@@ -75,6 +75,7 @@ jobs:
           node --check src/ai_agent_cleaner/static/workspace.js
           node --check src/ai_agent_cleaner/static/metrics.js
           node --check src/ai_agent_cleaner/static/permissions.js
+          node --check src/ai_agent_cleaner/static/security.js
           node --check site/app.js
           python -m pytest -q -p no:cacheprovider
 

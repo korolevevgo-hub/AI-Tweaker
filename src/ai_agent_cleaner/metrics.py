@@ -17,6 +17,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 
 from . import __version__, metrics_config
+from .diagnostics import failure
 from .metrics_counts import inventory_counts
 from .scanner import has_link
 
@@ -50,7 +51,8 @@ def _deliver(host, event):
 
 
 class Metrics:
-    def __init__(self, home, *, disabled=False):
+    def __init__(self, home, *, disabled=False, logs=None):
+        self.logs = logs
         self.host = None if disabled else metrics_config.destination()
         self.path = home / ".ai-tweaker" / "metrics.sqlite3"
         self.preview = None
@@ -174,8 +176,9 @@ class Metrics:
                 self._worker = threading.Thread(target=self._send, daemon=True, name="metrics")
                 self._worker.start()
             self._pending.put_nowait(event)
-        except (sqlite3.Error, OSError, ValueError, queue.Full, RuntimeError):
+        except (sqlite3.Error, OSError, ValueError, queue.Full, RuntimeError) as exc:
             # Metrics never block an edit, queue on disk, or retry a dropped report.
+            failure(self.logs, "metrics_queue", exc, event="metrics.failed")
             return
 
     def _send(self):
@@ -193,8 +196,10 @@ class Metrics:
                         if db is not None:
                             db.execute("UPDATE consent SET last_sent=? WHERE installation=?",
                                        (_now(), row[0]))
-            except (OSError, sqlite3.Error, ValueError, ImportError, http.client.HTTPException):
-                pass
+                elif self.logs is not None:
+                    self.logs.record("errors", "metrics.failed", operation="delivery", reason="rejected")
+            except (OSError, sqlite3.Error, ValueError, ImportError, http.client.HTTPException) as exc:
+                failure(self.logs, "delivery", exc, event="metrics.failed")
             finally:
                 self._pending.task_done()
 

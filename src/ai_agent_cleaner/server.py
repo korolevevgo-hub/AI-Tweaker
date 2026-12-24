@@ -2,6 +2,7 @@ import errno
 import json
 import os
 import secrets
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,9 +12,12 @@ from urllib.parse import parse_qs, urlparse
 from . import __version__, system_permissions
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
+from .diagnostics import failure, logged_run, reveal_logs
+from .local_logs import LocalLogs
 from .metrics import Metrics
 from .permissions import Permissions
 from .scanner import has_link, scan
+from .security_audit import audit
 from .workspace import Conflict, Workspace
 
 
@@ -24,6 +28,8 @@ ASSETS = {
     "/workspace.js": ("workspace.js", "text/javascript"),
     "/permissions.js": ("permissions.js", "text/javascript"),
     "/permissions.css": ("permissions.css", "text/css"),
+    "/security.js": ("security.js", "text/javascript"),
+    "/security.css": ("security.css", "text/css"),
     "/metrics.js": ("metrics.js", "text/javascript"),
     "/metrics.css": ("metrics.css", "text/css"),
     "/workspace.css": ("workspace.css", "text/css"),
@@ -34,30 +40,45 @@ ASSETS = {
 }
 
 
+OPERATIONS = {
+    "/api/clean": "cleanup", "/api/workspace": "workspace", "/api/toggle": "toggle",
+    "/api/undo": "undo", "/api/browse": "browse", "/api/metrics": "metrics",
+    "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
+}
+
+
 class CleanerServer(ThreadingHTTPServer):
-    def __init__(self, port, home, *, disable_metrics=False):
+    def __init__(self, port, home, *, disable_metrics=False, logs=None):
         self.home = home
+        self.logs = logs if logs is not None else LocalLogs(home)
         self.catalog = load_catalog()
         self.token = secrets.token_urlsafe(32)
         self.findings = {}
         self.workspace = Workspace(home)
-        self.permissions = Permissions(home)
-        self.metrics = Metrics(home, disabled=disable_metrics)
+        self.permissions = Permissions(home, logs=self.logs)
+        self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
         self.operation = threading.Lock()
         super().__init__(("127.0.0.1", port), Handler)
+        self.logs.record("activity", "app.started")
+
+    def handle_error(self, request, client_address):
+        # Avoid dumping paths, tokens and request bodies to stderr on worker errors.
+        failure(self.logs, "http", sys.exc_info()[1])
 
     def server_close(self):
         super().server_close()
         with self.operation:
+            if self.workspace is not None and hasattr(self, "server_port"):
+                self.logs.record("activity", "app.stopped")
             self.metrics.close()
             self.findings.clear()
             self.workspace = None
             self.permissions = None
 
 
-def create_server(port=0, home=None, *, disable_metrics=False):
-    return CleanerServer(port, home or Path.home(), disable_metrics=disable_metrics)
+def create_server(port=0, home=None, *, disable_metrics=False, logs=None):
+    return CleanerServer(port, home or Path.home(), disable_metrics=disable_metrics, logs=logs)
 
 
 def project_roots(home, query):
@@ -100,14 +121,26 @@ class Handler(BaseHTTPRequestHandler):
     def authorized(self, token_required=False):
         port = self.server.server_port
         if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            self.server.logs.record("security", "request.denied", reason="host")
             self.reply({"error": "Invalid local address."}, 403)
             return False
         if token_required and self.headers.get("X-CSRF-Token") != self.server.token:
+            self.server.logs.record("security", "request.denied", reason="csrf",
+                                    operation=OPERATIONS.get(self.path, "scan"))
             self.reply({"error": "Reload the app and try again."}, 403)
             return False
         return True
 
     def do_GET(self):
+        try:
+            self.read_request()
+        except (BrokenPipeError, ConnectionResetError) as exc:
+            failure(self.server.logs, "response", exc)
+        except Exception as exc:
+            failure(self.server.logs, "read", exc, status=500)
+            self.reply({"error": "Could not load local data. Check Activity for diagnostics."}, 500)
+
+    def read_request(self):
         url = urlparse(self.path)
         if not self.authorized(token_required=url.path == "/api/scan"):
             return
@@ -128,7 +161,9 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.operation:
                 result = self.scan_files(parse_qs(url.query, keep_blank_values=True))
         except (ValueError, OSError) as exc:
+            failure(self.server.logs, "scan", exc, status=400)
             return self.reply({"error": str(exc)}, 400)
+        self.server.logs.record("activity", "scan.completed", count=len(result["findings"]))
         self.reply(result)
 
     def scan_files(self, query):
@@ -146,8 +181,8 @@ class Handler(BaseHTTPRequestHandler):
         return {"findings": findings, "bytes": sum(row.size for row in rows)}
 
     def do_POST(self):
-        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse",
-                             "/api/metrics", "/api/permissions"):
+        operation = OPERATIONS.get(self.path)
+        if not operation:
             return self.send_error(404)
         if not self.authorized(token_required=True):
             return
@@ -165,32 +200,87 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.operation:
                     result = self.dispatch(payload)
         except Conflict as exc:
+            self.server.logs.record("security", "change.blocked", operation=operation)
+            failure(self.server.logs, operation, exc, status=409)
             return self.reply({"error": str(exc)}, 409)
         except CleanupError as exc:
+            self.server.logs.record("security", "cleanup.interrupted", moved=len(exc.moved))
+            failure(self.server.logs, operation, exc, status=409, moved=len(exc.moved))
             return self.reply({
                 "error": str(exc),
                 "moved": len(exc.moved),
                 "trash": str(exc.trash) if exc.trash else None,
             }, 409)
         except (ValueError, OSError, RecursionError) as exc:
+            if operation in ("cleanup", "permissions", "toggle", "undo"):
+                self.server.logs.record("security", "request.denied", operation=operation, reason="invalid")
+            failure(self.server.logs, operation, exc, status=400)
             return self.reply({"error": str(exc)}, 400)
+        except Exception as exc:
+            failure(self.server.logs, operation, exc, status=500)
+            return self.reply({"error": "Operation failed. Check Activity for local diagnostics."}, 500)
         self.reply(result)
 
     def dispatch(self, payload):
         metrics = self.server.metrics
+        logs = self.server.logs
+        if self.path == "/api/logs":
+            if not payload:
+                return logs.status()
+            if payload.keys() == {"open"} and payload["open"] is True:
+                return reveal_logs(logs)
+            if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
+                return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
+            if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
+                    and payload["source"] in ("app", "workspace", "permissions", "security", "metrics")
+                    and type(payload["line"]) is int and 0 < payload["line"] < 100000):
+                return {"recorded": logs.record("errors", "client.error", kind="error",
+                                                source=payload["source"], line=payload["line"])}
+            raise ValueError("Unsupported log action.")
+        if self.path == "/api/audit":
+            if payload.keys() != {"scope"} or payload["scope"] not in ("personal", "project"):
+                raise ValueError("Choose Personal or the current project.")
+            project = None
+            if payload["scope"] == "project":
+                current = self.server.workspace.current
+                if not current or current[0] != "project":
+                    raise ValueError("Open a project in Overview first.")
+                project = current[1]
+            report = audit(self.server.home, project)
+            scope = report["scope"]
+            logs.record("activity", "audit.completed", scope=scope, checked=report["checked"],
+                        missing=report["missing"], findings=len(report["findings"]))
+            logs.record("security", "audit.completed", scope=scope, checked=report["checked"],
+                        findings=len(report["findings"]))
+            for finding in report["findings"]:
+                logs.record("security", "audit.finding", scope=scope, rule=finding["id"],
+                            severity=finding["severity"])
+                if finding["id"].endswith(("_unreadable", "_invalid")):
+                    logs.record("errors", "audit.incomplete", scope=scope, rule=finding["id"])
+            return report
         if self.path == "/api/permissions":
             if not payload:
-                return self.server.permissions.inspect()
+                result = self.server.permissions.inspect()
+                logs.record("activity", "permissions.reviewed")
+                return result
             if payload.keys() == {"panel"}:
-                return system_permissions.open_panel(payload["panel"])
+                result = system_permissions.open_panel(payload["panel"])
+                logs.record("security", "panel.opened", panel=payload["panel"])
+                return result
             if payload.keys() == {"id"}:
-                return self.server.permissions.apply(payload["id"])
+                result = self.server.permissions.apply(payload["id"])
+                agent, control, undo = self.server.permissions.last_change
+                logs.record("security", "permission.restored" if undo else "permission.restricted",
+                            agent=agent, control=control)
+                return result
             raise ValueError("Unsupported permission action.")
         if self.path == "/api/metrics":
             if not payload:
                 return metrics.settings()
             if payload.keys() == {"enabled"} and type(payload["enabled"]) is bool:
-                return metrics.settings(payload["enabled"])
+                result = metrics.settings(payload["enabled"])
+                logs.record("security", "sharing.enabled" if payload["enabled"] else "sharing.disabled")
+                return result
             raise ValueError("Expected a sharing preference.")
         if self.path == "/api/clean":
             try:
@@ -206,6 +296,10 @@ class Handler(BaseHTTPRequestHandler):
                 metrics.failed("inspection")
                 raise
             metrics.inspected(result)
+            logs.record("activity", "workspace.inspected", scope=result["scope"],
+                        count=len(result["items"]), warnings=len(result["warnings"]))
+            if result["warnings"]:
+                logs.record("errors", "workspace.incomplete", scope=result["scope"], count=len(result["warnings"]))
             return result
         if self.path in ("/api/toggle", "/api/undo") and payload.keys() == {"id"}:
             workspace = self.server.workspace
@@ -217,6 +311,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise
             metrics.preview = None
             metrics.changed(workspace.current[0], workspace.last_change_kind, undo)
+            logs.record("security", "setting.restored" if undo else "setting.changed",
+                        scope=workspace.current[0], kind=workspace.last_change_kind, action=workspace.last_change_action)
             return result
         raise ValueError("Unsupported operation.")
 
@@ -233,17 +329,23 @@ class Handler(BaseHTTPRequestHandler):
         available.clear()
         trash, moved = move_to_trash(selected, self.server.home)
         self.server.metrics.cleaned(len(moved), sum(item.size for item in selected))
+        self.server.logs.record("activity", "cleanup.completed", moved=len(moved))
         return {"moved": len(moved), "trash": str(trash) if trash else None}
 
 
 def main():
+    with logged_run(Path.home()) as logs:
+        serve(logs)
+
+
+def serve(logs):
     requested_port = int(os.environ.get("AI_AGENT_CLEANER_PORT", "8765"))
     try:
-        server = create_server(requested_port)
+        server = create_server(requested_port, logs=logs)
     except OSError as exc:
         if exc.errno != errno.EADDRINUSE or "AI_AGENT_CLEANER_PORT" in os.environ:
             raise
-        server = create_server()
+        server = create_server(logs=logs)
         print(f"Port {requested_port} is busy. Using a free port instead.")
     url = f"http://127.0.0.1:{server.server_port}"
     print(url, flush=True)

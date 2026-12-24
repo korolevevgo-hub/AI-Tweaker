@@ -135,5 +135,9 @@
     if (action && dialog.returnValue === 'ok') update(action);
   };
   $('refreshPermissions').onclick = () => update();
+  window.reviewRestrictions = (agent) => {
+    selected = agent;
+    go('permissions');
+  };
   window.loadPermissions = () => update();
 })();

@@ -13,9 +13,11 @@ AGENTS = {
 
 
 class Permissions:
-    def __init__(self, home):
+    def __init__(self, home, *, logs=None):
         self.home = home
+        self.logs = logs
         self.actions = {}
+        self.last_change = None
         # Keep a bounded stack of original bytes for each agent in memory only.
         self.history = {}
 
@@ -33,6 +35,8 @@ class Permissions:
                 self.history.pop(agent, None)
                 continue
             except (OSError, ValueError, RecursionError, OverflowError):
+                if self.logs is not None:
+                    self.logs.record("errors", "permissions.unreadable", agent=agent)
                 info["notice"] = "Cannot safely read this file. Check its format, permissions, size and links."
                 self.history.pop(agent, None)
                 continue
@@ -44,6 +48,8 @@ class Permissions:
                     info["undo"] = dict(key=key, title=stack[-1][0])
                 else:
                     self.history.pop(agent)
+                    if self.logs is not None:
+                        self.logs.record("security", "permission.history_invalidated", agent=agent)
                     info["notice"] = "The file changed outside this panel. Earlier restrictions can no longer be undone here."
             for row in rows:
                 if row["editable"] and not row["blocked"]:
@@ -74,9 +80,11 @@ class Permissions:
         except (ValueError, OSError, RecursionError, OverflowError, IndexError, KeyError, TypeError):
             raise Conflict("Cannot safely update these settings. Refresh and check for edits, links or permissions.") from None
         if control is None:
-            stack.pop()
+            _, _, restored = stack.pop()
+            self.last_change = (agent, restored, True)
         else:
-            stack.append((title, data))
+            stack.append((title, data, control))
+            self.last_change = (agent, control, False)
         if stack:
             self.history[agent] = (new_stamp, stack)
         else:

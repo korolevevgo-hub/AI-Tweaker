@@ -81,20 +81,24 @@ def open_panel(key):
                 check=True, timeout=5, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         else:
-            # Keep bundled Qt libraries out of the system control center.
-            env = os.environ.copy()
-            if getattr(sys, "frozen", False):
-                env.pop("LD_LIBRARY_PATH", None)
-                if env.get("LD_LIBRARY_PATH_ORIG"):
-                    env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
-            process = subprocess.Popen(target, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                       stderr=subprocess.DEVNULL)
-            try:
-                if process.wait(timeout=0.25):
-                    raise OSError
-            except subprocess.TimeoutExpired:
-                # Reap the GUI process when it closes without holding the API lock.
-                threading.Thread(target=process.wait, daemon=True).start()
+            open_linux(target)
     except (OSError, subprocess.SubprocessError, NotImplementedError):
         raise ValueError("Could not open system settings. Open the panel manually.") from None
     return {"opened": True}
+
+
+def open_linux(target):
+    # Keep bundled Qt libraries out of the system control center.
+    env = os.environ.copy()
+    if getattr(sys, "frozen", False):
+        env.pop("LD_LIBRARY_PATH", None)
+        if env.get("LD_LIBRARY_PATH_ORIG"):
+            env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
+    process = subprocess.Popen(target, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    try:
+        if process.wait(timeout=0.25):
+            raise OSError
+    except subprocess.TimeoutExpired:
+        # Reap the GUI process when it closes without holding the API lock.
+        threading.Thread(target=process.wait, daemon=True).start()
