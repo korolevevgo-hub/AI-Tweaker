@@ -151,7 +151,10 @@ def test_electron_cache_in_configured_profile(tmp_path, monkeypatch, platform, v
     }
 
 
-@pytest.mark.parametrize("sensitive", ["auth.json", ".git/HEAD", "worktrees/demo/main.py", "sessions/a.jsonl"])
+@pytest.mark.parametrize("sensitive", [
+    "auth.json", ".git/HEAD", "worktrees/demo/main.py", "sessions/a.jsonl",
+    "AGENTS.md.ai-tweaker-off", ".mcp.json", "GEMINI.md", ".cursor/rules/test.mdc", "style.instructions.md",
+])
 def test_mixed_cache_with_protected_content_is_read_only(tmp_path, sensitive):
     cache = tmp_path / ".codex" / "cache"
     write_file(cache / "nested" / sensitive)

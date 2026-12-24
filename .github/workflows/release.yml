@@ -7,9 +7,11 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "assets/ai-tweaker-icon.png"
       - "tests/**"
       - "packaging/**"
       - "scripts/**"
+      - "!scripts/check-site.py"
       - "pyproject.toml"
       - ".github/workflows/release.yml"
 
@@ -24,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: macos-15
             target: macos-arm64
             extension: dmg
           - runner: macos-15-intel
@@ -63,6 +65,7 @@ jobs:
           CLEANER_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           node --check src/ai_agent_cleaner/static/app.js
+          node --check src/ai_agent_cleaner/static/workspace.js
           node --check site/app.js
           python -m pytest -q -p no:cacheprovider
 
@@ -96,7 +99,7 @@ jobs:
           from pathlib import Path
           output = Path("release")
           output.mkdir()
-          files = [Path("dist/desktop/ai-agent-cleaner-${{ matrix.target }}.${{ matrix.extension }}")]
+          files = [Path("dist/desktop/ai-tweaker-${{ matrix.target }}.${{ matrix.extension }}")]
           if sys.platform == "darwin":
               files.append(Path("ai-agent-cleaner-${{ matrix.target }}.tar.gz"))
           for source in files:
@@ -131,4 +134,4 @@ jobs:
         working-directory: artifacts
         run: |
           sha256sum --check *.sha256
-          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --generate-notes --title "AI Agent Cleaner $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --generate-notes --title "AI Tweaker $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"

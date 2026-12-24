@@ -4,21 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="token" content="__TOKEN__">
-  <title>AI Agent Cleaner</title>
+  <title>AI Tweaker</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/groups.css">
+  <link rel="stylesheet" href="/workspace.css">
   <script defer src="/app.js"></script>
+  <script defer src="/workspace.js"></script>
 </head>
 <body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-mcp" viewBox="0 0 24 24"><path d="M7 8v5a3 3 0 0 0 3 3h7M7 13v6M7 3v1"/><circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="19" r="2.5"/><circle cx="18" cy="16" r="2.5"/><path d="M7 11h7a4 4 0 0 0 4-4"/><circle cx="18" cy="5" r="2.5"/></symbol>
+    <symbol id="i-extensions" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></symbol>
+    <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
+    <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
+    <symbol id="i-personal" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+  <aside>
+    <div class="brand"><img src="/favicon.svg" alt="" width="34" height="34">AI Tweaker</div>
+    <nav aria-label="Main">
+      <button data-view="overview" aria-current="page"><svg><use href="#i-overview"/></svg>Overview</button>
+      <h2>Configuration</h2>
+      <button data-view="mcp"><svg><use href="#i-mcp"/></svg>MCP servers<span></span></button>
+      <button data-view="extensions"><svg><use href="#i-extensions"/></svg>Extensions<span></span></button>
+      <button data-view="rules"><svg><use href="#i-rules"/></svg>Project rules<span></span></button>
+      <h2>Utilities</h2>
+      <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
+      <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
+    </nav>
+    <div class="local"><i></i>Local only <small>0.3.0</small></div>
+  </aside>
   <main>
-    <header>
-      <div>
-        <h1>AI Agent Cleaner</h1>
-        <p>Review local agent data and move selected caches and logs to the Trash.</p>
+    <div class="toolbar">
+      <div id="scopes" class="segmented" aria-label="Settings location">
+        <button id="project" aria-pressed="true"><svg><use href="#i-project"/></svg>Project</button>
+        <button id="personal" aria-pressed="false"><svg><use href="#i-personal"/></svg>Personal</button>
       </div>
-      <b>● Runs locally</b>
-    </header>
+      <button id="undo" hidden><svg><use href="#i-undo"/></svg>Undo last change</button>
+      <button id="refresh" aria-label="Refresh settings" title="Refresh settings" hidden><svg><use href="#i-refresh"/></svg></button>
+    </div>
+    <div class="content">
+      <h1 id="pageTitle">Overview</h1>
+      <p class="subtitle" id="subtitle"></p>
+      <div id="settings">
+        <form id="openProject" class="folder">
+          <label for="projectPath">Project folder</label>
+          <div class="input-line">
+            <input id="projectPath" type="text" spellcheck="false" placeholder="Enter the full path to a project" autocomplete="off">
+            <button type="button" id="browse" hidden>Browse…</button>
+            <button id="inspect" class="primary" type="submit">Open project</button>
+          </div>
+          <p>Use <button class="link" id="openPersonal" type="button">Personal settings</button> to manage your user configuration across projects.</p>
+        </form>
+        <div id="location" hidden><svg><use href="#i-project"/></svg><bdi id="activeRoot"></bdi><button id="changeFolder" class="link">Change</button></div>
+        <div id="notice" role="status" hidden></div>
+        <div id="warnings" role="alert" hidden></div>
+        <div id="overview"></div>
+        <section id="inventory" hidden>
+          <input type="search" id="filter" aria-label="Filter by name or agent" placeholder="Filter by name or agent" autocomplete="off">
+          <div id="entries"></div>
+        </section>
+        <p id="fileNote" class="note">Only existing settings are listed. AI Tweaker never starts an MCP server or runs plugin code.</p>
+      </div>
+      <section id="cleanup" hidden>
     <section class="panel controls">
       <div>
         <p class="label">Choose agents or leave all unselected to scan every agent</p>
@@ -47,11 +101,22 @@
         <button id="clean" disabled>Move to Trash</button>
       </footer>
     </section>
-    <section class="panel log">
-      <h2>Activity log</h2>
-      <div id="log" role="log">No operations yet.</div>
-    </section>
+      </section>
+      <section class="panel log" id="activity" hidden>
+        <div id="log" role="log">No operations yet.</div>
+      </section>
+    </div>
   </main>
+  <dialog id="changeDialog" aria-labelledby="changeTitle">
+    <h2 id="changeTitle"></h2>
+    <p id="effect"></p>
+    <div class="change-path" id="changePath"></div>
+    <p class="note" id="caution"></p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="ok" id="confirmChange" class="primary">Apply change</button>
+    </form>
+  </dialog>
   <dialog id="dialog" aria-labelledby="confirmTitle">
     <h2 id="confirmTitle">Confirm cleanup</h2>
     <p id="confirmText"></p>

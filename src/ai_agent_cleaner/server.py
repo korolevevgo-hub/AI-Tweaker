@@ -11,12 +11,15 @@ from urllib.parse import parse_qs, urlparse
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .scanner import has_link, scan
+from .workspace import Conflict, Workspace
 
 
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/workspace.js": ("workspace.js", "text/javascript"),
+    "/workspace.css": ("workspace.css", "text/css"),
     "/styles.css": ("styles.css", "text/css"),
     "/groups.css": ("groups.css", "text/css"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
@@ -30,6 +33,8 @@ class CleanerServer(ThreadingHTTPServer):
         self.catalog = load_catalog()
         self.token = secrets.token_urlsafe(32)
         self.findings = {}
+        self.workspace = Workspace(home)
+        self.choose_folder = None
         self.operation = threading.Lock()
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -37,6 +42,7 @@ class CleanerServer(ThreadingHTTPServer):
         super().server_close()
         with self.operation:
             self.findings.clear()
+            self.workspace = None
 
 
 def create_server(port=0, home=None):
@@ -47,15 +53,16 @@ def project_roots(home, query):
     if query.get("projects") != ["1"]:
         return []
     if "root" not in query:
-        return [home / "Desktop/devs", home / "Desktop/work", home / "Documents"]
+        raise ValueError("Choose a project folder first.")
     roots = []
     for value in query["root"]:
         path = Path(value.strip())
         if path.parts and path.parts[0] == "~":
             path = home.joinpath(*path.parts[1:])
-        if not path.is_absolute() or path == Path(path.anchor) or ".." in path.parts or not path.is_dir():
+        if (not path.is_absolute() or path == Path(path.anchor) or ".." in path.parts
+                or path.drive.startswith("\\") or not path.is_dir()):
             raise ValueError("Choose an existing project folder using its full path.")
-        if has_link(path, path):
+        if has_link(path, Path(path.anchor)):
             raise ValueError("Enter the original project folder instead of a link or junction.")
         roots.append(path)
     return roots
@@ -101,7 +108,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_body(data, content_type)
         if url.path == "/api/agents":
             agents = self.server.catalog.values()
-            return self.reply({"agents": [{"id": a.id, "name": a.name} for a in agents]})
+            return self.reply({"agents": [{"id": a.id, "name": a.name} for a in agents],
+                               "folderPicker": self.server.choose_folder is not None})
         if url.path != "/api/scan":
             return self.send_error(404)
         try:
@@ -126,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
         return {"findings": findings, "bytes": sum(row.size for row in rows)}
 
     def do_POST(self):
-        if self.path != "/api/clean":
+        if self.path not in ("/api/clean", "/api/workspace", "/api/toggle", "/api/undo", "/api/browse"):
             return self.send_error(404)
         if not self.authorized(token_required=True):
             return
@@ -135,17 +143,34 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 1024 * 1024 or self.headers.get_content_type() != "application/json":
                 raise ValueError("Expected a JSON selection.")
             payload = json.loads(self.rfile.read(length))
-            with self.server.operation:
-                result = self.clean_files(payload)
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object.")
+            if self.path == "/api/browse" and self.server.choose_folder and not payload:
+                # Do not keep the filesystem lock while the native dialog is open.
+                result = {"root": self.server.choose_folder()}
+            else:
+                with self.server.operation:
+                    result = self.dispatch(payload)
+        except Conflict as exc:
+            return self.reply({"error": str(exc)}, 409)
         except CleanupError as exc:
             return self.reply({
                 "error": str(exc),
                 "moved": len(exc.moved),
                 "trash": str(exc.trash) if exc.trash else None,
             }, 409)
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, RecursionError) as exc:
             return self.reply({"error": str(exc)}, 400)
         self.reply(result)
+
+    def dispatch(self, payload):
+        if self.path == "/api/clean":
+            return self.clean_files(payload)
+        if self.path == "/api/workspace" and payload.keys() <= {"scope", "root"}:
+            return self.server.workspace.inspect(payload.get("scope"), payload.get("root"))
+        if self.path in ("/api/toggle", "/api/undo") and payload.keys() == {"id"}:
+            return self.server.workspace.apply(payload["id"], undo=self.path == "/api/undo")
+        raise ValueError("Unsupported operation.")
 
     def clean_files(self, payload):
         ids = payload.get("ids") if isinstance(payload, dict) else None

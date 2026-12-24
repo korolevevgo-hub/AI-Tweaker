@@ -1,4 +1,4 @@
-name: Deploy project website
+name: Website preview and GitHub Pages
 
 on:
   push:
@@ -6,31 +6,135 @@ on:
       - main
     paths:
       - "site/**"
+      - "scripts/check-site.py"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "scripts/check-site.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  preview:
+    name: Validate and package the website
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check JavaScript and site content
+        run: |
+          node --check site/app.js
+          python3 scripts/check-site.py
+
+      - name: Save offline preview
+        uses: actions/upload-artifact@v6
+        id: upload
+        with:
+          name: site-preview
+          path: site/
+          if-no-files-found: error
+
+      - name: Link to the preview
+        env:
+          PREVIEW_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          echo "### Website preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download the preview]($PREVIEW_URL), unzip it and open \`index.html\` locally." >> "$GITHUB_STEP_SUMMARY"
+
+  pages_status:
+    name: Check GitHub Pages configuration
+    needs: preview
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - name: Check the publishing source without enabling Pages
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+        run: |
+          response="$RUNNER_TEMP/pages.json"
+          # A private repository can have Pages disabled by its plan. Check
+          # repository metadata first, without requesting extra permissions.
+          has_pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          if [ "$has_pages" = false ]; then
+            status=disabled
+          elif [ "$has_pages" = true ]; then
+            status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          else
+            echo "::error::GitHub did not report whether Pages is enabled."
+            exit 1
+          fi
+          case "$status" in
+            disabled)
+              reason="GitHub Pages is disabled for this repository."
+              ;;
+            200)
+              source=$(jq -er '.build_type | select(type == "string")' "$response")
+              if [ "$source" = workflow ]; then
+                echo "enabled=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              reason="GitHub Actions is not the selected Pages publishing source."
+              ;;
+            404)
+              reason="GitHub Pages is disabled or unavailable for this repository (HTTP 404)."
+              ;;
+            *)
+              echo "::error::Failed to read GitHub Pages settings (HTTP $status)."
+              exit 1
+              ;;
+          esac
+
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+          settings="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages"
+          echo "::notice::Deployment skipped. $reason Check $settings or download $PREVIEW_URL"
+          {
+            echo "### Deployment skipped"
+            echo "$reason"
+            echo "[Check Pages settings]($settings) · [Download the offline preview]($PREVIEW_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
+    name: Publish the checked website
+    needs: pages_status
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.pages_status.outputs.enabled == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Download the validated preview from this run
+        uses: actions/download-artifact@v7
+        with:
+          name: site-preview
+          path: site
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3

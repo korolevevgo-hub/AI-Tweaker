@@ -16,6 +16,9 @@ PROTECTED_NAMES = {
     "agents.md", "claude.md", "auth.json", "credentials.json", ".credentials.json",
     "config.toml", "settings.json", "history.jsonl", "sessions", "archived_sessions",
     "worktrees", "projects", "skills", "session-state", "file-history", "plugins",
+    ".gemini", ".vscode", ".github", ".mcp.json", "mcp.json", "settings.local.json",
+    "agents.override.md", "claude.local.md", "gemini.md", "qwen.md", ".cursorrules",
+    "copilot-instructions.md",
 }
 SYSTEM_FOLDERS = {
     "$APPDATA": "AppData/Roaming",
@@ -99,7 +102,8 @@ def _measure(path: Path, excluded=(), check_cleanup=False) -> Tuple[int, bool, O
             if digest is not None:
                 if (linked or (current == path and not directory)
                         or not (directory or stat.S_ISREG(info.st_mode))
-                        or current.name.casefold() in PROTECTED_NAMES):
+                        or current.name.casefold() in PROTECTED_NAMES
+                        or current.name.casefold().endswith((".ai-tweaker-off", ".mdc", ".instructions.md"))):
                     digest = None
                 else:
                     metadata = (info.st_dev, info.st_ino, info.st_mode, info.st_size,
