@@ -16,9 +16,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "desktop"
 DIST = ROOT / "dist" / "desktop"
-ICON = ROOT / "assets" / "ai-agent-cleaner-icon.png"
-TITLE = "AI Agent Cleaner"
-NAME = "ai-agent-cleaner"
+ICON = ROOT / "assets" / "ai-tweaker-icon.png"
+TITLE = "AI Tweaker"
+NAME = "ai-tweaker"
 MACHINE = platform.machine().lower()
 ARCH = {"amd64": "x86_64", "aarch64": "arm64"}.get(MACHINE, MACHINE)
 
@@ -39,7 +39,7 @@ def build():
     if sys.platform == "darwin":
         options.extend([
             "--name", TITLE, "--onedir", "--icon", ICON,
-            "--osx-bundle-identifier", "io.github.korolevevgo-hub.ai-agent-cleaner",
+            "--osx-bundle-identifier", "io.github.korolevevgo-hub.ai-tweaker",
         ])
     elif sys.platform == "win32":
         options.extend([

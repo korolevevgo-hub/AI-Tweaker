@@ -1,26 +1,58 @@
 <p align="center">
-  <img src="assets/ai-agent-cleaner-icon.png" width="144" alt="AI Agent Cleaner icon">
+  <img src="assets/ai-tweaker-icon.png" width="144" alt="AI Tweaker icon">
 </p>
 
-<h1 align="center">AI Agent Cleaner</h1>
+<h1 align="center">AI Tweaker</h1>
 
-Inspect local AI coding tool data on **macOS, Windows and Linux**. Review disk usage
-by agent, then move selected caches and logs to your system Trash or Recycle Bin.
-Scans run on your computer. Profiles, sessions, worktrees, applications, CLI tools
-and project instructions appear as protected items.
+Manage MCP servers, plugins and instruction files for AI coding agents on
+**macOS, Windows and Linux**. Choose a project or your personal settings,
+review one change at a time and undo the last change during the session.
+The original AI Agent Cleaner is now the **Cleanup** section.
 
-[Download the latest release](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest)
+## Manage agent settings
+
+Choose **Project** and enter the full path to one project folder, or choose
+**Personal** for settings in your home directory. The table shows paths relative
+to that location. AI Tweaker works with existing entries.
+
+| Tool | Configuration | Controls |
+|---|---|---|
+| Codex | `.codex/config.toml` | Toggle `enabled` for individual `mcp_servers` and `plugins` entries. |
+| Claude Code | `.claude/settings.json` and, for projects, `.claude/settings.local.json` | Switch individual `enabledPlugins` entries on or off. |
+| Gemini CLI | `.gemini/settings.json` | Add or remove a server name in `mcp.excluded`. Other restrictions still apply. |
+| Cursor | `.cursor/mcp.json` | View MCP server names only. |
+| VS Code and shared project configurations | `.vscode/mcp.json` and `.mcp.json` in the project | View MCP server names only. |
+
+Turning a project rule off renames the file in place. For example, `AGENTS.md`
+becomes `AGENTS.md.ai-tweaker-off`. Turn it back on to restore its original name.
+This also works for supported Claude Code, Gemini CLI, Cursor and Copilot rules.
+Review `git status` before committing. A renamed file can appear as a deletion
+and an untracked file, and project settings may be shared with your team.
+
+Review the file and proposed change before confirming. Only enable plugins and
+servers you trust. Your agent may execute their code the next time it starts.
+Restart the affected agent to pick up changes. The app shows file settings.
+Other configuration layers and organization policies can affect what actually runs.
+
+**Undo last change** restores the exact previous file contents or rule filename.
+The app keeps one undo step in memory for the current session. A later change
+replaces it, and stopping the app or local server ends the session. If a file changed since
+inspection, inspect it again before editing. Use Git or your own backups for
+longer-term recovery.
 
 ## Desktop downloads
 
-Choose the package for your operating system. Each download has a matching SHA-256 checksum.
+These are the build targets for **AI Tweaker 0.3.0**. Check
+[GitHub Releases](https://github.com/korolevevgo-hub/ai-agent-cleaner/releases)
+for published versions. Earlier releases use the AI Agent Cleaner name.
+Release packages include matching SHA-256 checksums.
 
 | Platform | Package | How to launch |
 |---|---|---|
-| macOS · Apple Silicon | `ai-agent-cleaner-macos-arm64.dmg` | Open the image, drag the app to Applications and double-click it. |
-| macOS · Intel | `ai-agent-cleaner-macos-x86_64.dmg` | Open the image, drag the app to Applications and double-click it. |
-| Windows · x86-64 | `ai-agent-cleaner-windows-x86_64.exe` | Run the executable with Microsoft Edge WebView2 Runtime installed. |
-| Linux · x86-64 | `ai-agent-cleaner-linux-x86_64.tar.gz` | Extract the whole directory and run `./ai-agent-cleaner/ai-agent-cleaner` in a graphical session. |
+| macOS · Apple Silicon | `ai-tweaker-macos-arm64.dmg` | Open the image, drag the app to Applications and double-click it. |
+| macOS · Intel | `ai-tweaker-macos-x86_64.dmg` | Open the image, drag the app to Applications and double-click it. |
+| Windows · x86-64 | `ai-tweaker-windows-x86_64.exe` | Run the executable with Microsoft Edge WebView2 Runtime installed. |
+| Linux · x86-64 | `ai-tweaker-linux-x86_64.tar.gz` | Extract the whole directory and run `./ai-tweaker/ai-tweaker` in a graphical session. |
 
 The desktop builds include Python. The macOS application has a local ad-hoc
 signature and has not been notarized by Apple. Gatekeeper may prompt on first
@@ -28,7 +60,10 @@ launch. See [Apple's instructions](https://support.apple.com/en-us/102445).
 The Windows build is unsigned. The Linux build targets Ubuntu 24.04 x86-64
 with Qt's system display libraries. Other distributions may need additional libraries.
 
-## Review and clean
+## Cleanup
+
+Open **Cleanup** to inspect disk usage. Profiles, sessions, worktrees, applications,
+CLI tools and project instructions are protected from cleanup.
 
 1. Choose one or more agents, or leave all unselected to scan the entire catalog.
 2. To inspect project instructions, enable the project option and enter a folder's full path.
@@ -41,7 +76,7 @@ Sizes are logical file sizes. A parent row excludes subfolders listed separately
 including entries under another agent. A ≥ symbol marks an incomplete measurement.
 Space becomes available when the system removes the contents of the Trash.
 
-## Supported agents
+## Cleanup catalog
 
 | Agent | Detected data |
 |---|---|
@@ -59,19 +94,20 @@ Space becomes available when the system removes the contents of the Trash.
 Detection rules live in [`src/ai_agent_cleaner/agents.json`](src/ai_agent_cleaner/agents.json).
 You can add a new agent without changing the scanner code.
 
-## Safety and recovery
+## Cleanup safety and recovery
 
 - The HTTP service listens on `127.0.0.1`. Scans and cleanup requests require a per-launch token.
 - Only individual cache and log directories explicitly listed in the catalog are eligible.
   Protected rows are excluded from group selection and rejected by the server.
-- Project scanning is optional and read-only. The scanner checks known paths for the current OS.
+- Project scanning in Cleanup is optional and read-only. The scanner checks known paths for the current OS.
   Some agents have only protected locations in the catalog.
 - Paths with links, incomplete measurements or recognized sensitive contents are protected.
   The cleaner checks for changes before moving the selection and again before each move.
 - After an interrupted operation, check the activity log for the count already moved.
   Review the system Trash and scan again before retrying.
 
-On macOS, recover files from `~/.Trash/AI-Agent-Cleaner/<timestamp>-<suffix>/`
+Use the system Trash to recover cleaned items. **Undo last change** only covers
+settings and rules. On macOS, recover files from `~/.Trash/AI-Agent-Cleaner/<timestamp>-<suffix>/`
 by following their original path inside the operation folder. On Windows and Linux,
 use the system Recycle Bin or Trash to restore a selection. Recovery requires the items
 to still be in the Trash.
@@ -86,13 +122,13 @@ python -m pip install -e .
 python app.py
 ```
 
-The `ai-agent-cleaner` command starts the same browser interface. It uses
+Both `ai-tweaker` and the original `ai-agent-cleaner` command start the browser interface. It uses
 `http://127.0.0.1:8765` when available. Stop the server with Ctrl+C.
-The macOS command-line archives are also available as `.tar.gz` downloads.
+The macOS command-line archives retain the `ai-agent-cleaner-macos-*.tar.gz` names.
 
 ## What the app does not remove
 
-The current version does not modify:
+The following data remains outside the scope of Cleanup.
 
 - Keychain entries.
 - macOS TCC permissions under Privacy & Security.
@@ -110,23 +146,27 @@ ai-agent-cleaner/
 ├── app.py                         # entry point
 ├── src/ai_agent_cleaner/
 │   ├── agents.json                # known agent catalog
+│   ├── config_formats.py          # MCP and plugin settings
+│   ├── rules.py                   # project rule switches
 │   ├── scanner.py                 # discovery and size calculation
 │   ├── cleaner.py                 # safe move to Trash
 │   ├── server.py                  # local HTTP API
 │   └── static/                    # index.html, JavaScript, and CSS
-└── tests/                         # scanner and cleaner tests
+└── tests/                         # application and safety tests
 ```
 
 ## Development and tests
 
 Use Python 3.12 for desktop builds. Build on each target operating system from an
-activated virtual environment. The build script starts the packaged window and
-checks that the catalog loads before completing.
+activated virtual environment. The build script opens the packaged window, checks
+the catalog, then toggles and undoes an MCP, plugin and rule change in a temporary project.
 
 ```bash
 python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
+node --check src/ai_agent_cleaner/static/workspace.js
+node --check site/app.js
 python scripts/build-desktop.py
 ```
 
@@ -137,10 +177,14 @@ listed in [the workflow](.github/workflows/release.yml) and run
 
 The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86-64
 and Linux x86-64. Pull requests touching the app and manual runs produce test
-artifacts. Pushing a version tag such as `v0.2.0` publishes a GitHub Release after
+artifacts. Pushing a version tag such as `v0.3.0` publishes a GitHub Release after
 every target passes and the checksums are verified.
 
 ## Limitations
+
+JSON configurations must use strict JSON. Comments, trailing commas and duplicate
+keys are unsupported. AI Tweaker checks known file locations and existing entries.
+Custom configuration directories and live connection status are outside its scope.
 
 The path catalog is maintained manually and may lag behind new agent releases. Always
 review detected paths before cleanup. A file name matching an agent marker does not

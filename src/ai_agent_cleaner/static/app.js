@@ -52,6 +52,7 @@ async function requestJson(url, payload) {
 async function loadAgents() {
   try {
     const data = await requestJson('/api/agents');
+    $('browse').hidden = !data.folderPicker;
     for (const agent of data.agents) {
       const button = element('button', agent.name);
       button.setAttribute('aria-pressed', 'false');
@@ -223,7 +224,7 @@ $('dialog').onclose = async () => {
     log('Moved ' + result.moved + ' to ' + (result.trash || 'the system Trash') + '.');
   } catch (error) {
     resetResults();
-    $('status').textContent = 'Cleanup stopped. Scan again before retrying.';
+    $('status').textContent = error.message + ' Scan again before retrying.';
     log(error.message);
     setBusy(false);
     return;

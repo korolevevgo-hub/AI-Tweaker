@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Download AI Agent Cleaner for macOS, Windows and Linux. Inspect agent data and move selected caches and logs to the Trash.">
-    <title>AI Agent Cleaner — Desktop downloads</title>
-    <link rel="icon" href="icon.png" type="image/png">
+    <meta name="description" content="Manage MCP servers, plugins and project rules for AI coding agents on macOS, Windows and Linux. Review local settings and clean up caches with AI Tweaker.">
+    <title>AI Tweaker — Settings for AI coding agents</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
     <script defer src="app.js"></script>
   </head>
   <body>
     <header class="nav shell">
-      <a class="brand" href="./" aria-label="AI Agent Cleaner home">
-        <img class="brand-mark" src="icon.png" alt="">
-        <span>AI Agent Cleaner</span>
+      <a class="brand" href="./" aria-label="AI Tweaker home">
+        <img class="brand-mark" src="favicon.svg" alt="">
+        <span>AI Tweaker</span>
       </a>
       <a class="source-link" href="https://github.com/korolevevgo-hub/ai-agent-cleaner">View source</a>
     </header>
@@ -21,66 +21,67 @@
     <main>
       <section class="hero shell">
         <div class="hero-copy">
-          <p class="eyebrow">Local. Reviewable. Reversible.</p>
-          <h1>See what AI coding agents store on your computer.</h1>
-          <p class="lede">Check disk usage across Claude, Codex, Cursor and other tools. Choose which caches and logs to move to the Trash. Profiles, sessions and project instructions are protected.</p>
+          <p class="eyebrow">AI Tweaker · Desktop app</p>
+          <h1>Choose what your AI agents load.</h1>
+          <p class="lede">Manage MCP servers, plugins and rules for one project or review your personal settings. See which file will change before you confirm.</p>
 
           <div class="downloads" aria-labelledby="download-title">
-            <h2 id="download-title">Download the desktop app</h2>
-            <p class="release-status">macOS builds use a local signature and have not been notarized by Apple.</p>
+            <h2 id="download-title">Desktop builds for AI Tweaker 0.3.0</h2>
+            <p class="release-status">Direct downloads become available when 0.3.0 is published. Check <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">all releases</a> for available versions.</p>
             <div class="download-grid">
-              <a class="download-button" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-arm64.dmg">
+              <a class="download-button" data-asset="arm64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-macos-arm64.dmg">
                 <span>Mac · Apple Silicon</span>
                 <small>DMG · M-series chips</small>
               </a>
-              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-macos-x86_64.dmg">
+              <a class="download-button" data-asset="x86_64" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-macos-x86_64.dmg">
                 <span>Mac · Intel</span>
                 <small>DMG · x86-64</small>
               </a>
-              <a class="download-button" data-asset="windows" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-windows-x86_64.exe">
+              <a class="download-button" data-asset="windows" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-windows-x86_64.exe">
                 <span>Windows</span>
                 <small>EXE · x86-64</small>
               </a>
-              <a class="download-button" data-asset="linux" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-agent-cleaner-linux-x86_64.tar.gz">
+              <a class="download-button" data-asset="linux" href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases/latest/download/ai-tweaker-linux-x86_64.tar.gz">
                 <span>Linux</span>
                 <small>TAR.GZ · x86-64</small>
               </a>
             </div>
+            <p class="release-status">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
             <p class="platform-hint" id="platform-hint"></p>
           </div>
         </div>
 
-        <div class="product-card" aria-label="Example scan results">
-          <div class="window-bar"><i></i><i></i><i></i><span>Scan results</span></div>
+        <div class="product-card" aria-label="Example project settings">
+          <div class="window-bar"><i></i><i></i><i></i><span>Project · example-app</span></div>
           <div class="result-summary">
-            <span>Known locations</span>
-            <strong>Review before cleaning</strong>
+            <span>Agent settings</span>
+            <strong>3 entries</strong>
           </div>
-          <div class="agent-row"><span class="agent-icon claude">C</span><div><strong>Claude</strong><small>Settings, logs and cache</small></div><b>12 items</b></div>
-          <div class="agent-row"><span class="agent-icon codex">O</span><div><strong>Codex</strong><small>User data and project files</small></div><b>7 items</b></div>
-          <div class="agent-row"><span class="agent-icon cursor">Cu</span><div><strong>Cursor</strong><small>App data and extensions</small></div><b>5 items</b></div>
-          <div class="safe-note"><span>✓</span> Nothing is permanently deleted</div>
+          <div class="agent-row"><span class="agent-icon codex">O</span><div><strong>Playwright</strong><small>Codex · MCP server</small></div><b>On</b></div>
+          <div class="agent-row"><span class="agent-icon claude">C</span><div><strong>Code review</strong><small>Claude Code · Plugin</small></div><b>Off</b></div>
+          <div class="agent-row"><span class="agent-icon cursor">Cu</span><div><strong>style.mdc</strong><small>Cursor · Project rule</small></div><b>On</b></div>
+          <div class="safe-note"><span>✓</span> AI Tweaker edits local files.</div>
         </div>
       </section>
 
       <section class="facts shell" aria-label="Product characteristics">
-        <article><span>01</span><h2>Runs locally</h2><p>The interface and scanner stay local. Your file list is not uploaded to a service.</p></article>
-        <article><span>02</span><h2>You choose every item</h2><p>Select individual caches and logs, or all eligible items for an agent.</p></article>
-        <article><span>03</span><h2>Cleanup stays reversible</h2><p>You can recover items from the system Trash or Recycle Bin until you empty it.</p></article>
+        <article><span>01</span><h2>Manage integrations</h2><p>Toggle existing Codex servers and plugins, Claude Code plugins and Gemini CLI server exclusions. Inspect Cursor and VS Code MCP entries.</p></article>
+        <article><span>02</span><h2>Pause a rule</h2><p>Switch off an instruction file like AGENTS.md by renaming it in place. Turn it back on to restore its name. Check Git before committing.</p></article>
+        <article><span>03</span><h2>Clean up caches</h2><p>Review disk usage and move selected caches and logs to the Trash. Cleanup protects profiles, sessions and project files.</p></article>
       </section>
 
       <section class="steps shell">
-        <div><p class="eyebrow">How it works</p><h2>Download, scan, decide.</h2></div>
+        <div><p class="eyebrow">How it works</p><h2>Try one change at a time.</h2></div>
         <ol>
-          <li><strong>Open the app</strong><span>Choose your operating system and launch the downloaded app.</span></li>
-          <li><strong>Run a scan</strong><span>Choose which agents to inspect and optionally enter a project folder.</span></li>
-          <li><strong>Review and clean</strong><span>Move selected results to the Trash only after confirmation.</span></li>
+          <li><strong>Choose a scope</strong><span>Use Project for one folder or Personal for settings in your home directory.</span></li>
+          <li><strong>Review and confirm</strong><span>Check the file and proposed change. Enable only servers and plugins you trust.</span></li>
+          <li><strong>Restart the agent</strong><span>Test the result while AI Tweaker is open. Undo last change can restore the most recent setting or rule during this session.</span></li>
         </ol>
       </section>
     </main>
 
     <footer class="shell">
-      <span>Open source under the MIT License.</span>
+      <span>Licensed under the MIT License.</span>
       <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/releases">All releases</a>
       <a href="https://github.com/korolevevgo-hub/ai-agent-cleaner/issues">Report an issue</a>
     </footer>

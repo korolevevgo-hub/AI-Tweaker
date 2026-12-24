@@ -77,6 +77,7 @@ def test_project_root_and_rescan_invalidate_previous_selection(api, tmp_path):
     stale = next(row["id"] for row in original if row["cleanable"])
     assert api("/api/clean", {"ids": [stale]})[0] == 400
     assert api("/api/scan?projects=1&root=")[0] == 400
+    assert api("/api/scan?projects=1")[0] == 400
 
 
 def test_partial_failure_consumes_selection_and_reports_progress(api, monkeypatch):
@@ -100,3 +101,143 @@ def test_linked_project_root_requires_a_direct_path(api, tmp_path):
     params = urlencode({"projects": "1", "root": str(root)})
     status, result = api("/api/scan?" + params)
     assert status == 400 and "original project folder" in result["error"]
+
+
+def test_workspace_requires_token_and_rejects_client_supplied_targets(api, tmp_path):
+    personal = {"scope": "personal"}
+    assert api("/api/workspace", personal, token=False)[0] == 403
+    assert api("/api/browse", {}, token=False)[0] == 403
+    for bad in (
+        [], {}, {"scope": "all"}, {"scope": "personal", "root": str(tmp_path)},
+        {"scope": "project", "root": str(tmp_path / "home")},
+        {"scope": "project", "root": "relative"}, {"scope": "project", "root": []},
+        {"scope": "project", "root": str(tmp_path / "home" / "..")},
+    ):
+        assert api("/api/workspace", bad)[0] == 400
+    for endpoint in ("/api/toggle", "/api/undo"):
+        assert api(endpoint, {"id": "unknown"}, token=False)[0] == 403
+        assert api(endpoint, {"id": "unknown", "path": str(tmp_path)})[0] == 400
+        assert api(endpoint, {})[0] == 400
+        for key in ("unknown", "", None, [], 1):
+            assert api(endpoint, {"id": key})[0] == 409
+
+
+def test_workspace_mcp_toggle_and_exact_undo_are_single_use(api, tmp_path):
+    config = tmp_path / "home/.codex/config.toml"
+    original = (
+        b"[mcp_servers.docs]\r\ncommand = 'hidden-command'\r\nenabled = true # keep\r\n"
+        b"[mcp_servers.docs.env]\r\nTOKEN = 'hidden-token'\r\n"
+        b'[plugins."tools@local"]\r\nenabled = true\r\n'
+    )
+    config.write_bytes(original)
+    personal = {"scope": "personal"}
+    status, view = api("/api/workspace", personal)
+    assert status == 200 and view["undo"] is None
+    actions = {item["kind"]: {"id": item["id"]} for item in view["items"]}
+    selected = actions["mcp"]
+    assert api("/api/toggle", selected, token=False)[0] == 403
+    assert api("/api/undo", selected)[0] == 409
+    assert config.read_bytes() == original
+    assert api("/api/toggle", selected) == (200, {"changed": True})
+    assert api("/api/toggle", selected)[0] == 409
+    assert api("/api/toggle", actions["extensions"])[0] == 409
+    updated = api("/api/workspace", personal)[1]
+    assert "hidden-" not in json.dumps([view, updated])
+    assert not next(item for item in updated["items"] if item["name"] == "docs")["enabled"]
+    undo = {"id": updated["undo"]["id"]}
+    assert api("/api/undo", undo, token=False)[0] == 403
+    assert api("/api/toggle", undo)[0] == 409
+    assert config.read_bytes() == original.replace(b"true # keep", b"false # keep")
+    assert api("/api/undo", undo) == (200, {"changed": True})
+    assert api("/api/undo", undo)[0] == 409
+    assert config.read_bytes() == original
+    assert api("/api/workspace", personal)[1]["undo"] is None
+
+
+def test_project_actions_and_undo_stay_in_their_own_scope(api, tmp_path):
+    home = tmp_path / "home"
+    project = home / "My project"
+    original = b'{"enabledPlugins":{"tools@local":true}}'
+    for root in (home, project):
+        (root / ".claude").mkdir(parents=True)
+        (root / ".claude/settings.json").write_bytes(original)
+        (root / "AGENTS.md").write_text("private instructions")
+    personal = {"scope": "personal"}
+    local = {"scope": "project", "root": "~/My project"}
+    user_plugin, = api("/api/workspace", personal)[1]["items"]
+    view = api("/api/workspace", local)[1]
+    assert "private instructions" not in json.dumps(view)
+    plugin, rule = sorted(view["items"], key=lambda item: item["kind"])
+    assert plugin["kind"] == "extensions" and rule["kind"] == "rules"
+    assert api("/api/toggle", {"id": user_plugin["id"]})[0] == 409
+    assert api("/api/toggle", {"id": rule["id"]})[0] == 200
+    assert not (project / "AGENTS.md").exists()
+    assert (project / rule["target"]).read_text() == "private instructions"
+    assert (home / "AGENTS.md").is_file()
+    undo = {"id": api("/api/workspace", local)[1]["undo"]["id"]}
+    assert api("/api/workspace", personal)[1]["undo"] is None
+    assert api("/api/undo", undo)[0] == 409
+    assert api("/api/workspace", local)[1]["undo"]["id"] == undo["id"]
+    assert api("/api/undo", undo)[0] == 200
+    assert (project / "AGENTS.md").read_text() == "private instructions"
+    current = api("/api/workspace", local)[1]["items"]
+    selected = next(item for item in current if item["kind"] == "extensions")
+    assert api("/api/toggle", {"id": selected["id"]})[0] == 200
+    assert (project / ".claude/settings.json").read_bytes() == original.replace(b"true", b"false")
+    assert (home / ".claude/settings.json").read_bytes() == original
+
+
+def test_workspace_refuses_stale_view_external_edits_and_stale_undo(api, tmp_path):
+    config = tmp_path / "home/.codex/config.toml"
+    config.write_bytes(b"[mcp_servers.docs]\nenabled = false\n")
+
+    def inspect():
+        return api("/api/workspace", {"scope": "personal"})[1]
+
+    old = inspect()["items"][0]
+    fresh = inspect()["items"][0]
+    assert api("/api/toggle", {"id": old["id"]})[0] == 409
+    edited = config.read_bytes() + b"# external change\n"
+    config.write_bytes(edited)
+    assert api("/api/toggle", {"id": fresh["id"]})[0] == 409
+    assert config.read_bytes() == edited
+    assert api("/api/toggle", {"id": inspect()["items"][0]["id"]})[0] == 200
+    undo = inspect()["undo"]
+    edited = config.read_bytes() + b"# keep this too\n"
+    config.write_bytes(edited)
+    assert api("/api/undo", {"id": undo["id"]})[0] == 409
+    assert config.read_bytes() == edited
+
+
+def test_read_only_mcp_and_malformed_settings_never_expose_secrets(api, tmp_path):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (project / ".claude/settings.json").write_text('{"token":"private-value",')
+    config = project / ".mcp.json"
+    original = b'{"mcpServers":{"docs":{"url":"https://private-host","headers":{"Authorization":"private-key"}}}}'
+    config.write_bytes(original)
+    status, view = api("/api/workspace", {"scope": "project", "root": str(project)})
+    assert status == 200 and view["warnings"] and "private-" not in json.dumps(view)
+    item, = view["items"]
+    assert item["name"] == "docs" and item["enabled"] is None and item["id"] is None
+    for key in (item["id"], item["name"], item["source"]):
+        assert api("/api/toggle", {"id": key})[0] == 409
+    assert config.read_bytes() == original
+
+
+def test_read_only_file_and_cleanup_tokens_are_protected(api, tmp_path):
+    config = tmp_path / "home/.codex/config.toml"
+    original = b"[mcp_servers.docs]\nenabled = true\n"
+    config.write_bytes(original)
+    config.chmod(0o400)
+    try:
+        rows = api("/api/scan?agent=codex")[1]["findings"]
+        cache = next(row for row in rows if row["category"] == "cache")
+        view = api("/api/workspace", {"scope": "personal"})[1]
+        item, = view["items"]
+        assert api("/api/toggle", {"id": cache["id"]})[0] == 409
+        assert api("/api/clean", {"ids": [item["id"]]})[0] == 400
+        assert api("/api/toggle", {"id": item["id"]})[0] == 409
+        assert config.read_bytes() == original and (config.parent / "cache/file").is_file()
+    finally:
+        config.chmod(0o600)

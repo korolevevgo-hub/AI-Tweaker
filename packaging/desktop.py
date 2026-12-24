@@ -1,9 +1,11 @@
 """Windowed entry point for the packaged app."""
 
 from importlib import import_module
+import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import threading
 import time
 
@@ -13,7 +15,18 @@ from ai_agent_cleaner.server import create_server
 
 
 def check_window(window, ready):
-    """Wait for the real UI to populate from the API, without running a scan."""
+    """Exercise the packaged client on disposable project files only."""
+    def wait(expression):
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if window.run_js("Boolean(" + expression + ")"):
+                return
+            time.sleep(0.1)
+        raise TimeoutError(expression)
+
+    def click(selector):
+        window.run_js(f"document.querySelector({json.dumps(selector)}).click()")
+
     try:
         # Trash backends are otherwise loaded only after user confirmation.
         if sys.platform == "win32":
@@ -23,14 +36,34 @@ def check_window(window, ready):
             import_module("send2trash")
         if not window.events.loaded.wait(30):
             return
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            if window.run_js(
-                "Boolean(document.querySelector('#scan:enabled') && document.querySelector('#agents button'))"
-            ):
-                ready.set()
-                return
-            time.sleep(0.1)
+        wait("document.querySelector('#scan:enabled') && document.querySelector('#overview .mcp')")
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory).resolve()
+            config = project / ".codex/config.toml"
+            config.parent.mkdir()
+            original = b'[mcp_servers.docs]\nenabled = true\n[plugins."sample@local"]\nenabled = false\n'
+            config.write_bytes(original)
+            rule = project / "AGENTS.md"
+            rule.write_bytes(b"Example")
+            window.run_js(f"document.getElementById('projectPath').value={json.dumps(str(project))}")
+            click("#inspect")
+            wait("document.querySelector('#overview .mcp .number').textContent === '1'")
+            for kind in ("mcp", "extensions", "rules"):
+                click(f'nav [data-view="{kind}"]')
+                wait("document.querySelector('#entries .switch')")
+                click("#entries .switch")
+                click("#confirmChange")
+                wait("!document.getElementById('undo').hidden && !document.getElementById('settings').inert")
+                if kind == "rules" and rule.exists():
+                    raise RuntimeError("Rule did not switch")
+                if kind != "rules" and config.read_bytes() == original:
+                    raise RuntimeError("Config did not switch")
+                click("#undo")
+                click("#confirmChange")
+                wait("document.getElementById('undo').hidden && !document.getElementById('settings').inert")
+                if rule.read_bytes() != b"Example" or config.read_bytes() != original:
+                    raise RuntimeError("Undo failed")
+            ready.set()
     finally:
         window.destroy()
 
@@ -47,14 +80,19 @@ def main():
     with create_server(port=0) as server:
         host, port = server.server_address
         window = webview.create_window(
-            "AI Agent Cleaner",
+            "AI Tweaker",
             f"http://{host}:{port}/",
             width=1080,
             height=790,
             min_size=(720, 500),
-            background_color="#0A0D10",
+            background_color="#FBFBFD",
             text_select=True,
         )
+        def choose_folder():
+            selected = window.create_file_dialog(webview.FileDialog.FOLDER)
+            return selected[0] if selected else None
+
+        server.choose_folder = choose_folder
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
