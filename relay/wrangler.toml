@@ -1,0 +1,16 @@
+name = "ai-tweaker-metrics"
+main = "worker.mjs"
+compatibility_date = "2026-03-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+GA4_MEASUREMENT_ID = "G-6LPX85RT52"
+
+[observability]
+enabled = false
+
+[[ratelimits]]
+name = "EVENT_RATE_LIMIT"
+namespace_id = "8620417"
+simple = { limit = 60, period = 60 }

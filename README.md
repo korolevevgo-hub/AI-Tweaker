@@ -4,7 +4,7 @@
 
 <h1 align="center">AI Tweaker</h1>
 
-Manage MCP servers, plugins and instruction files for AI coding agents on
+Manage permissions, MCP servers, plugins and instruction files for AI coding agents on
 **macOS, Windows and Linux**. Choose a project or your personal settings,
 review one change at a time and undo the last change during the session.
 The original AI Agent Cleaner is now the **Cleanup** section.
@@ -35,14 +35,85 @@ Restart the affected agent to pick up changes. The app shows file settings.
 Other configuration layers and organization policies can affect what actually runs.
 
 **Undo last change** restores the exact previous file contents or rule filename.
-The app keeps one undo step in memory for the current session. A later change
+The workspace keeps one undo step in memory for the current session. A later change
 replaces it, and stopping the app or local server ends the session. If a file changed since
 inspection, inspect it again before editing. Use Git or your own backups for
 longer-term recovery.
 
+## Permissions
+
+Open **Permissions** and choose your operating system, **Codex** or **Claude Code**.
+The agent tabs always use personal settings, even when a project is selected.
+
+| Tab | What you can do |
+|---|---|
+| macOS | Open Privacy & Security panels for files and folders, full disk access, automation, accessibility, screen recording, camera and microphone. |
+| Windows | Open privacy settings for files, documents, downloads, screen capture, camera and microphone. Some desktop apps share a switch. |
+| Linux | Open GNOME or KDE settings when available. Other desktops show manual instructions. Available controls depend on how the app was installed. |
+| [Codex](https://developers.openai.com/codex/config-reference/) | Set the default sandbox to read-only, restrict shell network access in workspace-write mode, or disable built-in web search in `~/.codex/config.toml`. |
+| [Claude Code](https://code.claude.com/docs/en/permissions) | Add individual deny rules for Bash, PowerShell, Edit, WebFetch, WebSearch or MCP tools in `~/.claude/settings.json`. |
+
+Review and change system permissions in the panel that opens. For command-line
+agents, check the terminal or editor that started the agent. AI Tweaker cannot
+verify system switches or undo changes made in system settings.
+
+For an existing, readable agent configuration, select **Restrict**, review the
+exact change and confirm. Restart the agent to apply it. **Undo last restriction**
+restores the previous file. You can undo changes in reverse order for each agent
+during the current session, provided the file has not changed elsewhere.
+Permissions actions and settings are excluded from usage statistics.
+
+The agent tabs show explicit restrictions in those files. Launch options,
+project settings and managed policies can affect effective access. Restricting
+a single tool leaves other tools available. For example, a Claude Code shell
+command can still write files when Edit is denied, and the Codex shell network
+setting does not cover MCP servers or web search.
+
+## Security audit
+
+Open **Security audit** to run a read-only check. Choose **Personal** to inspect
+the default Codex and Claude Code settings, or **Project** for the folder open
+in Overview. The project check includes shared and local Claude Code settings,
+Codex configuration and the shared `.mcp.json` file. **Run again** reads the
+files again without changing them, executing commands or connecting to servers.
+
+The report flags full access in Codex, shell network access, permission bypass,
+broad shell approvals, automatic approval of project MCP servers, and remote
+MCP URLs using plain HTTP. It also reports skipped files, custom profiles that
+need review and, on POSIX systems, files writable by other users. Follow the
+advice on each finding or use **Review permissions** to inspect a personal setting.
+
+The report covers explicit settings in the chosen location. It cannot determine
+effective OS permissions or combine every profile, launch argument and policy.
+See the [Codex configuration guide](https://learn.chatgpt.com/docs/config-file/config-basic)
+and [Claude Code settings reference](https://code.claude.com/docs/en/settings-reference).
+
+## Local logs
+
+On first launch, AI Tweaker creates a hidden `.Tweaker` folder next to the
+executable or alongside the macOS app bundle when the location is private and
+writable. For shared or read-only installations such as Applications or a mounted
+DMG, the app uses `~/.Tweaker` in your home folder. Windows uses adjacent storage
+only inside your user profile. Running from source uses the home folder.
+
+Choose **Activity → Open folder** to see the actual location. If neither location
+works, Activity shows a warning and the app continues without persistent logs.
+
+| File | Recorded events |
+|---|---|
+| `errors.log` | Failed requests, incomplete checks, application and webview errors, error classes and source locations when available |
+| `security.log` | Audit rule codes and severity, changed or restored settings, rejected requests and sharing preference changes |
+| `activity.log` | Startup, shutdown, inspections, scans and cleanup counts |
+
+Each line is JSON with a UTC timestamp, application version and platform.
+Each log rotates at 1 MiB and retains two previous files. Local logs persist
+across launches independently of optional statistics. AI Tweaker never uploads
+these files. The **This session** list may display names and paths in the window.
+Those details are omitted from persistent logs.
+
 ## Desktop downloads
 
-These are the build targets for **AI Tweaker 0.3.0**. Check
+The current development version is **0.4.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -59,6 +130,21 @@ signature and has not been notarized by Apple. Gatekeeper may prompt on first
 launch. See [Apple's instructions](https://support.apple.com/en-us/102445).
 The Windows build is unsigned. The Linux build targets Ubuntu 24.04 x86-64
 with Qt's system display libraries. Other distributions may need additional libraries.
+
+## Optional usage statistics
+
+Sharing is off by default. In **Privacy**, preview counts for the last complete
+Personal or Project inspection. You can use every feature without sharing.
+Builds with a configured relay offer an opt-in to help measure MCP configuration
+counts, feature use and cleanup. The relay forwards fixed events to Google
+Analytics 4. The app keeps names, paths, commands, credentials and file contents
+on your computer. Turning sharing off deletes the installation ID locally.
+
+Website analytics have a separate opt-in. If you allow analytics, the site
+reports page views and clicks, including clicks on text and images. It uses
+fixed section and item names and excludes the analytics controls. The local
+app never loads Google Tag Manager. See the [website clicks report](docs/metrics/setup.md#build-the-clicks-report)
+and [MCP reporting guide](docs/metrics/README.md) for details.
 
 ## Cleanup
 
@@ -147,6 +233,10 @@ AI-Tweaker/
 ├── src/ai_agent_cleaner/
 │   ├── agents.json                # known agent catalog
 │   ├── config_formats.py          # MCP and plugin settings
+│   ├── permissions.py             # personal restrictions and session undo
+│   ├── system_permissions.py      # operating system settings shortcuts
+│   ├── security_audit.py          # read-only checks of agent settings
+│   ├── local_logs.py              # private local files and rotation
 │   ├── rules.py                   # project rule switches
 │   ├── scanner.py                 # discovery and size calculation
 │   ├── cleaner.py                 # safe move to Trash
@@ -160,13 +250,22 @@ AI-Tweaker/
 Use Python 3.12 for desktop builds. Build on each target operating system from an
 activated virtual environment. The build script opens the packaged window, checks
 the catalog, then toggles and undoes an MCP, plugin and rule change in a temporary project.
+It also applies and undoes a restriction for each agent in a temporary home directory.
+The packaged test checks that a risky fixture is reported and the local logs
+contain the expected events.
 
 ```bash
 python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/workspace.js
+node --check src/ai_agent_cleaner/static/metrics.js
+node --check src/ai_agent_cleaner/static/permissions.js
+node --check src/ai_agent_cleaner/static/security.js
 node --check site/app.js
+python scripts/check-site.py
+node scripts/test-site-metrics.cjs
+node --test relay/worker.test.mjs
 python scripts/build-desktop.py
 ```
 
@@ -179,6 +278,13 @@ The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86
 and Linux x86-64. Pull requests touching the app and manual runs produce test
 artifacts. Pushing a version tag such as `v0.3.0` publishes a GitHub Release after
 every target passes and the checksums are verified.
+
+The website links directly to the four published packages. When updating the
+website for a release, change the version badge, the download URLs in both
+sections and the release notes URL in [the page](site/index.html). Run
+`python scripts/check-site.py --check-release` with an authenticated GitHub
+CLI to verify the tag, assets and checksum files before publishing. The default
+check runs offline. Visitors can download packages without analytics or JavaScript.
 
 ## Limitations
 

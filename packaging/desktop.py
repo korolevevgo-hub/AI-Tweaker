@@ -1,21 +1,23 @@
 """Windowed entry point for the packaged app."""
 
+from contextlib import ExitStack
 from importlib import import_module
 import json
 import os
 from pathlib import Path
+import ssl
 import sys
 import tempfile
 import threading
 import time
 
-import webview
-
-from ai_agent_cleaner.server import create_server
+from ai_agent_cleaner.diagnostics import logged_run
 
 
-def check_window(window, ready):
-    """Exercise the packaged client on disposable project files only."""
+def check_window(window, ready, test_home):
+    """Exercise the packaged client on disposable personal and project files only."""
+    import certifi
+
     def wait(expression):
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:
@@ -28,6 +30,7 @@ def check_window(window, ready):
         window.run_js(f"document.querySelector({json.dumps(selector)}).click()")
 
     try:
+        ssl.create_default_context(cafile=certifi.where())
         # Trash backends are otherwise loaded only after user confirmation.
         if sys.platform == "win32":
             import_module("send2trash.win.IFileOperationProgressSink")
@@ -48,6 +51,10 @@ def check_window(window, ready):
             window.run_js(f"document.getElementById('projectPath').value={json.dumps(str(project))}")
             click("#inspect")
             wait("document.querySelector('#overview .mcp .number').textContent === '1'")
+            click('nav [data-view="privacy"]')
+            wait("document.querySelector('#sharingState').textContent === 'Off' && "
+                 "document.querySelector('#changeSharing').disabled && "
+                 "JSON.parse(document.querySelector('#previewFields').textContent || '{}').mcp_total === 1")
             for kind in ("mcp", "extensions", "rules"):
                 click(f'nav [data-view="{kind}"]')
                 wait("document.querySelector('#entries .switch')")
@@ -63,6 +70,42 @@ def check_window(window, ready):
                 wait("document.getElementById('undo').hidden && !document.getElementById('settings').inert")
                 if rule.read_bytes() != b"Example" or config.read_bytes() != original:
                     raise RuntimeError("Undo failed")
+            # The smoke server has its own temporary home. Never launch an OS panel.
+            codex = test_home / ".codex/config.toml"
+            claude = test_home / ".claude/settings.json"
+            for path, content in ((codex, b'sandbox_mode = "danger-full-access"\n'), (claude, b'{}')):
+                path.parent.mkdir()
+                path.write_bytes(content)
+            click('nav [data-view="audit"]')
+            wait("document.querySelector('#auditReport .stats')")
+            click("#auditPersonal")
+            wait("document.querySelector('.audit-finding .risk.high')")
+            click('nav [data-view="permissions"]')
+            wait("document.querySelectorAll('#permissionTabs button').length === 3")
+            for tab, path, restriction in ((2, codex, b'read-only'), (3, claude, b'Bash')):
+                before = path.read_bytes()
+                click(f"#permissionTabs button:nth-child({tab})")
+                click(".permission-row button")
+                wait("document.querySelector('#permissionDialog[open]')")
+                click("#confirmPermission")
+                wait("document.querySelector('.permissions-heading button') && !document.getElementById('permissions').inert")
+                if restriction not in path.read_bytes():
+                    raise RuntimeError("Restriction was not saved")
+                click(".permissions-heading button")
+                click("#confirmPermission")
+                wait("!document.querySelector('.permissions-heading button') && !document.getElementById('permissions').inert")
+                if path.read_bytes() != before:
+                    raise RuntimeError("Could not undo restriction")
+            click('nav [data-view="activity"]')
+            wait("document.querySelector('#openLogs:enabled')")
+            folder = test_home / ".Tweaker"
+            for channel, event in (("activity", "app.started"), ("security", "permission.restored"),
+                                   ("security", "audit.finding")):
+                entries = (folder / f"{channel}.log").read_text(encoding="utf-8").splitlines()
+                if not any(json.loads(line)["event"] == event for line in entries):
+                    raise RuntimeError("Missing local diagnostic event")
+            if (folder / "errors.log").read_bytes():
+                raise RuntimeError("The test session recorded an unexpected error")
             ready.set()
     finally:
         window.destroy()
@@ -76,8 +119,14 @@ def main():
 
     smoke_test = "--smoke-test" in sys.argv
     ready = threading.Event()
-    webview.settings["ALLOW_FILE_URLS"] = False
-    with create_server(port=0) as server:
+    with ExitStack() as stack:
+        test_home = Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve() if smoke_test else None
+        logs = stack.enter_context(logged_run(test_home or Path.home(), portable=not smoke_test))
+        import webview
+        from ai_agent_cleaner.server import create_server
+
+        webview.settings["ALLOW_FILE_URLS"] = False
+        server = stack.enter_context(create_server(port=0, home=test_home, disable_metrics=smoke_test, logs=logs))
         host, port = server.server_address
         window = webview.create_window(
             "AI Tweaker",
@@ -101,7 +150,7 @@ def main():
                 options["gui"] = "qt"
                 options["icon"] = str(Path(__file__).with_name("icon.png"))
             if smoke_test:
-                options.update(func=check_window, args=(window, ready))
+                options.update(func=check_window, args=(window, ready, test_home))
             webview.start(**options)
         finally:
             server.shutdown()

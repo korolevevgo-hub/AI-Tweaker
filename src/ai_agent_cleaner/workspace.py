@@ -124,6 +124,8 @@ class Workspace:
         self.actions = {}
         self.current = None
         self.undo = None
+        self.last_change_kind = None
+        self.last_change_action = None
 
     def inspect(self, scope, value=None):
         self.actions.clear()
@@ -181,8 +183,11 @@ class Workspace:
             raise Conflict("Could not safely update the file. Check for changes, links or permissions and refresh.") from None
         if undo:
             self.undo = None
+            self.last_change_action = "restore"
         else:
             entry = action.entry if isinstance(action, Setting) else action
+            self.last_change_kind = entry.kind if isinstance(action, Setting) else "rules"
+            self.last_change_action = "disable" if entry.enabled else "enable"
             details = dict(id=secrets.token_hex(16), name=entry.name, source=action.source)
             self.undo = self.current, details, inverse
         return {"changed": True}

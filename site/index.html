@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Control MCP servers, plugins and project rules for AI coding agents. Explore AI Tweaker for macOS, Windows and Linux with a local, interactive demo.">
+  <meta name="description" content="Control MCP servers, plugins and project rules for AI coding agents. Download AI Tweaker for macOS, Windows and Linux or try the interactive demo.">
   <meta name="theme-color" content="#f9faff">
   <title>AI Tweaker — Local settings for AI coding agents</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
+  <script defer src="metrics.js"></script>
 </head>
 <body id="top">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12Z" fill="currentColor"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
     <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.3 7"/></symbol>
@@ -25,42 +26,82 @@
     <symbol id="linux" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
   </svg>
 
-  <header class="shell nav">
-    <a class="brand" href="#top"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
+  <header class="shell nav" data-click-section="header">
+    <a class="brand" href="#top" data-click="brand"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
     <nav aria-label="Main">
-      <a href="#demo">Demo</a>
-      <a href="#support">Supported tools</a>
-      <a href="#platforms">Platforms</a>
-      <a href="#faq">FAQ</a>
+      <a href="#demo" data-click="demo">Demo</a>
+      <a href="#support" data-click="support">Supported tools</a>
+      <a href="#platforms" data-click="platforms">Downloads</a>
+      <a href="#faq" data-click="faq">FAQ</a>
     </nav>
     <span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
   </header>
 
   <main>
-    <section class="hero shell">
+    <section class="hero shell" data-click-section="hero">
       <div class="intro">
-        <p class="badge" id="version">Desktop preview <span>v0.3.0</span></p>
+        <p class="badge" id="version">Desktop app <span id="release-version">v0.3.0</span></p>
         <h1>Fine-tune your<br><em>AI agents.</em></h1>
         <p class="lead">Manage MCP servers, plugins and project rules in one place. See which file will change and undo your last edit.</p>
-        <div class="actions">
-          <a class="button primary" href="#demo"><svg><use href="#play"/></svg>Try the demo</a>
-          <a class="button secondary" href="#platforms" id="platform-link">View platforms<svg><use href="#arrow"/></svg></a>
+        <div class="downloads">
+          <div class="download-heading">
+            <h2 id="download-title">Download AI Tweaker</h2>
+            <a href="#demo" data-click="try_demo"><svg aria-hidden="true"><use href="#play"/></svg>Try the demo</a>
+          </div>
+          <div class="download-grid" role="group" aria-labelledby="download-title">
+            <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-arm64.dmg"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Apple silicon (DMG)">
+              <svg aria-hidden="true"><use href="#apple"/></svg>
+              <span><b>macOS</b><small>Apple silicon · DMG</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-x86_64.dmg"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Intel (DMG)">
+              <svg aria-hidden="true"><use href="#apple"/></svg>
+              <span><b>macOS</b><small>Intel · DMG</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-windows-x86_64.exe"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Windows, x64 (EXE)">
+              <svg aria-hidden="true"><use href="#windows"/></svg>
+              <span><b>Windows</b><small>x64 · EXE</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz"
+               href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-linux-x86_64.tar.gz"
+               download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Linux, x64 (TAR.GZ)">
+              <svg aria-hidden="true"><use href="#linux"/></svg>
+              <span><b>Linux</b><small>x64 · TAR.GZ</small></span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+          </div>
         </div>
-        <p class="systems">
-          <span><svg><use href="#apple"/></svg>macOS</span>
-          <span><svg><use href="#windows"/></svg>Windows</span>
-          <span><svg><use href="#linux"/></svg>Linux</span>
-        </p>
       </div>
       <div class="art">
-        <a id="open-shot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
+        <a id="open-shot" data-click="open_screenshot" class="window" href="overview.png" aria-label="Enlarge the AI Tweaker app screenshot">
           <span class="bar" aria-hidden="true"><i></i><i></i><i></i><b>AI Tweaker</b><svg><use href="#expand"/></svg></span>
           <img width="2080" height="1544" src="overview.png" alt="AI Tweaker showing the project folder picker, MCP servers, extensions and project rules.">
         </a>
       </div>
     </section>
 
-    <section class="demo band" id="demo">
+    <aside id="site-consent" aria-labelledby="site-consent-title" tabindex="-1" hidden>
+      <div class="shell">
+        <div>
+          <strong id="site-consent-title">Optional website analytics</strong>
+          <p>Allow Google Analytics to count page views and clicks, including on text and images? We share the section and item clicked. We exclude analytics controls, page text and coordinates. Google Tag Manager loads after consent and Google may set cookies. Change your choice in the footer.</p>
+        </div>
+        <div class="consent-actions">
+          <button type="button" class="button secondary" id="site-decline">Keep off</button>
+          <button type="button" class="button secondary" id="site-allow">Allow</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="demo band" id="demo" data-click-section="demo">
       <div class="shell pair">
         <div>
           <p class="eyebrow">Interactive demo</p>
@@ -71,26 +112,26 @@
         <div class="sample">
           <div class="sample-head">
             <strong>Sample project</strong>
-            <button type="button" class="reset" id="undo-demo" disabled><svg><use href="#reset"/></svg>Undo</button>
+            <button type="button" class="reset" id="undo-demo" data-click="undo" disabled><svg><use href="#reset"/></svg>Undo</button>
           </div>
           <div class="sample-body">
-            <label>
+            <label data-click="mcp">
               <span class="mark blue"><svg><use href="#mcp"/></svg></span>
               <span><b>Documentation</b><small>Codex · MCP server</small></span>
               <input type="checkbox" role="switch" id="server" checked>
             </label>
-            <label>
+            <label data-click="extension">
               <span class="mark violet"><svg><use href="#plugin"/></svg></span>
               <span><b>Code review</b><small>Claude Code · Plugin</small></span>
               <input type="checkbox" role="switch" id="extension">
             </label>
-            <label>
+            <label data-click="rule">
               <span class="mark mint"><svg><use href="#rule"/></svg></span>
               <span><b>AGENTS.md</b><small>Shared · Project rule</small></span>
               <input type="checkbox" role="switch" id="instruction" checked>
             </label>
           </div>
-          <div class="diff" aria-live="polite" aria-atomic="true">
+          <div class="diff" data-click="preview" aria-live="polite" aria-atomic="true">
             <span id="file">.codex/config.toml</span>
             <code id="change">[mcp_servers.docs]&#10;enabled = true</code>
           </div>
@@ -99,51 +140,81 @@
       </div>
     </section>
 
-    <section class="shell section" id="support">
+    <section class="shell section" id="support" data-click-section="support">
       <p class="eyebrow">Supported tools</p>
       <h2>What you can manage</h2>
       <div class="tools">
-        <div><h3>Codex</h3><p>Switch individual MCP servers and configured plugins on or off. Pause shared AGENTS.md rules or Codex overrides.</p></div>
-        <div><h3>Claude Code</h3><p>Toggle configured plugins, pause CLAUDE.md or individual rules, and inspect shared MCP server names.</p></div>
-        <div><h3>Gemini CLI</h3><p>Add or remove MCP server exclusions and pause GEMINI.md. Other allowlists and policies still apply.</p></div>
-        <div><h3>Cursor</h3><p>Pause individual .mdc rule files and review the names of configured MCP servers. Manage connections in Cursor.</p></div>
-        <div><h3>VS Code &amp; Copilot</h3><p>Inspect MCP entries in the project and pause Copilot instruction files. Manage servers in the editor.</p></div>
-        <div><h3>Local cleanup</h3><p>Review disk usage across ten agent groups. Move selected caches and logs to the system Trash. Profiles and project files stay protected.</p></div>
+        <div data-click="codex"><h3>Codex</h3><p>Switch individual MCP servers and configured plugins on or off. Pause shared AGENTS.md rules or Codex overrides.</p></div>
+        <div data-click="claude_code"><h3>Claude Code</h3><p>Toggle configured plugins, pause CLAUDE.md or individual rules, and inspect shared MCP server names.</p></div>
+        <div data-click="gemini_cli"><h3>Gemini CLI</h3><p>Add or remove MCP server exclusions and pause GEMINI.md. Other allowlists and policies still apply.</p></div>
+        <div data-click="cursor"><h3>Cursor</h3><p>Pause individual .mdc rule files and review the names of configured MCP servers. Manage connections in Cursor.</p></div>
+        <div data-click="vscode"><h3>VS Code &amp; Copilot</h3><p>Inspect MCP entries in the project and pause Copilot instruction files. Manage servers in the editor.</p></div>
+        <div data-click="cleanup"><h3>Local cleanup</h3><p>Review disk usage across ten agent groups. Move selected caches and logs to the system Trash. Profiles and project files stay protected.</p></div>
       </div>
     </section>
 
-    <section class="band" id="platforms">
+    <section class="band" id="platforms" data-click-section="platforms">
       <div class="shell pair">
         <div>
-          <p class="eyebrow">Desktop app</p>
-          <h2>Choose your platform</h2>
-          <p id="release-status" role="status">Version 0.3.0 is in preview. Public downloads are not available yet.</p>
+          <p class="eyebrow">Downloads</p>
+          <h2>Install AI Tweaker</h2>
+          <p>Choose your build to download the app. On a Mac, check Apple menu → About This Mac for an Apple chip or an Intel processor.</p>
           <p class="fine">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
+          <p class="fine" id="release-status"><a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v0.3.0" referrerpolicy="no-referrer">Release notes and SHA-256 checksums</a></p>
         </div>
         <div class="platform-list">
-          <div data-asset="ai-tweaker-macos-arm64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Apple Silicon · M-series</small></span><strong>DMG</strong></div>
-          <div data-asset="ai-tweaker-macos-x86_64.dmg"><svg><use href="#apple"/></svg><span><b>macOS</b><small>Intel · x86-64</small></span><strong>DMG</strong></div>
-          <div data-asset="ai-tweaker-windows-x86_64.exe"><svg><use href="#windows"/></svg><span><b>Windows</b><small>x86-64 · Requires WebView2</small></span><strong>EXE</strong></div>
-          <div data-asset="ai-tweaker-linux-x86_64.tar.gz"><svg><use href="#linux"/></svg><span><b>Linux</b><small>Ubuntu 24.04 · x86-64</small></span><strong>TAR.GZ</strong></div>
+          <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-arm64.dmg"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Apple silicon (DMG)">
+            <svg aria-hidden="true"><use href="#apple"/></svg>
+            <span><b>Mac · Apple silicon</b><small>Open the DMG and drag AI Tweaker to Applications.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>DMG</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-macos-x86_64.dmg"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for macOS, Intel (DMG)">
+            <svg aria-hidden="true"><use href="#apple"/></svg>
+            <span><b>Mac · Intel</b><small>Open the DMG and drag AI Tweaker to Applications.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>DMG</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-windows-x86_64.exe"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Windows, x64 (EXE)">
+            <svg aria-hidden="true"><use href="#windows"/></svg>
+            <span><b>Windows · x64</b><small>Run the EXE. Microsoft Edge WebView2 is required.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>EXE</strong>
+          </a>
+          <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz"
+             href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v0.3.0/ai-tweaker-linux-x86_64.tar.gz"
+             download referrerpolicy="no-referrer" aria-label="Download AI Tweaker for Linux, x64 (TAR.GZ)">
+            <svg aria-hidden="true"><use href="#linux"/></svg>
+            <span><b>Linux · x64</b><small>Extract the archive and run ai-tweaker on Ubuntu 24.04.</small></span>
+            <strong><svg aria-hidden="true"><use href="#arrow"/></svg>TAR.GZ</strong>
+          </a>
         </div>
       </div>
     </section>
 
-    <section class="shell pair section" id="faq">
+    <section class="shell pair section" id="faq" data-click-section="faq">
       <div><p class="eyebrow">FAQ</p><h2>Before you start</h2></div>
       <div class="questions">
-        <details><summary>What’s the difference between Project and Personal?</summary><p>Project reads one folder you choose. Personal reads supported settings in your home directory and can affect multiple projects. AI Tweaker only lists existing entries.</p></details>
-        <details><summary>Can I undo a change?</summary><p>Use Undo last change before your next edit or before closing the app. AI Tweaker checks for newer edits before restoring a file. Restore cleaned items separately from your Trash or Recycle Bin.</p></details>
-        <details><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
-        <details><summary>Does AI Tweaker start servers or run plugins?</summary><p>No. It reads local settings and asks you to confirm each edit. Your agent may execute code when it restarts, so only enable sources you trust.</p></details>
+        <details data-click="project_personal"><summary>What’s the difference between Project and Personal?</summary><p>Project reads one folder you choose. Personal reads supported settings in your home directory and can affect multiple projects. AI Tweaker only lists existing entries.</p></details>
+        <details data-click="undo_change"><summary>Can I undo a change?</summary><p>Use Undo last change before your next edit or before closing the app. AI Tweaker checks for newer edits before restoring a file. Restore cleaned items separately from your Trash or Recycle Bin.</p></details>
+        <details data-click="paused_rule"><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
+        <details data-click="server_execution"><summary>Does AI Tweaker start servers or run plugins?</summary><p>No. It reads local settings and asks you to confirm each edit. Your agent may execute code when it restarts, so only enable sources you trust.</p></details>
       </div>
     </section>
   </main>
 
-  <footer class="shell"><a class="brand" href="#top"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a><span>MIT License</span><a href="#top">Back to top ↑</a></footer>
-  <dialog id="screenshot" aria-label="AI Tweaker desktop preview">
-    <form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
-    <img alt="AI Tweaker desktop overview with the Project tab selected" src="overview.png" width="2080" height="1544">
+  <footer class="shell" data-click-section="footer">
+    <a class="brand" href="#top" data-click="brand"><img src="favicon.svg" alt="" width="27" height="27">AI Tweaker</a>
+    <span>MIT License</span>
+    <button type="button" id="site-preferences" aria-controls="site-consent" hidden>Site analytics</button>
+    <a href="#top" data-click="back_to_top">Back to top ↑</a>
+  </footer>
+  <dialog id="screenshot" data-click-section="screenshot" aria-label="AI Tweaker desktop preview">
+    <form method="dialog"><button type="submit" data-click="close_button" autofocus>Close <span aria-hidden="true">×</span></button></form>
+    <img alt="AI Tweaker desktop overview with the Project tab selected" data-click="image" src="overview.png" width="2080" height="1544">
   </dialog>
 </body>
 </html>

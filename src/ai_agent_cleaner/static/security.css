@@ -1,0 +1,28 @@
+.audit-tools, .audit-heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#auditContext, .audit-agent, #logLocation { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+#auditReport .high, #activity .security-error, .security-error, #logError { color: var(--red); }
+#auditReport .warning { color: #93540e; }
+.audit-finding { padding: 18px 20px; }
+.audit-finding + .audit-finding { border-top: 1px solid var(--line); }
+.risk { border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 640; }
+.risk.high { background: #fee9ea; }
+.risk.warning { background: #fff0d6; }
+.risk.info { background: var(--rail); color: var(--muted); }
+.audit-finding h3 { margin: 8px 0 2px; padding: 0; background: none; font-size: 15px; }
+.audit-finding p { margin: 3px 0; color: var(--muted); font-size: 13px; }
+.audit-finding .advice { color: var(--text); }
+.audit-finding .link { margin-top: 8px; font-size: 13px; font-weight: 570; }
+.log-details { padding: 16px 18px; }
+#logDirectory { display: block; font: 13px/1.5 monospace; overflow-wrap: anywhere; }
+.log-details dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; font-size: 13px; }
+.log-details dt { font-family: monospace; }
+.log-details dd { margin: 0; color: var(--muted); }
+#activity .log { margin-top: 20px; }
+#activity .note { margin-top: 6px; }
+#log { margin-top: 14px; font-size: 13px; overflow-wrap: anywhere; }
+#log div { padding: 9px 0; border-top: 1px solid var(--line); }

@@ -6,7 +6,10 @@ const sections = {
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
   rules: ['Project rules', 'Pause or restore instruction files in this project.'],
   cleanup: ['Cleanup', 'Review local data and move selected caches and logs to the Trash.'],
-  activity: ['Activity', 'Operations in this session. This log is cleared when you close the app.']
+  permissions: ['Permissions', 'Review system access and restrict what your agents can do.'],
+  audit: ['Security audit', 'Review risky settings for Codex, Claude Code and MCP. No changes are made.'],
+  activity: ['Activity', 'Find diagnostic files and review what happened in this session.'],
+  privacy: ['Privacy', 'Decide whether to share usage statistics from this installation.']
 };
 const kinds = ['mcp', 'extensions', 'rules'];
 let view = 'overview';
@@ -44,6 +47,11 @@ function go(next) {
   $('filter').value = '';
   notice();
   renderWorkspace();
+  if (view === 'privacy') window.updateMetrics?.();
+  if (view === 'permissions') window.loadPermissions?.();
+  if (view === 'audit') window.loadAudit?.();
+  if (view === 'activity') window.loadLogStatus?.();
+  if (workspace?.needsRefresh && !$('settings').hidden) inspect(currentLocation());
   window.scrollTo(0, 0);
 }
 
@@ -122,7 +130,7 @@ function renderInventory() {
 }
 
 function renderWorkspace() {
-  const config = view !== 'cleanup' && view !== 'activity';
+  const config = view === 'overview' || kinds.includes(view);
   const personal = workspace?.scope === 'personal';
   for (const button of document.querySelectorAll('nav button')) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
@@ -137,6 +145,9 @@ function renderWorkspace() {
   $('settings').hidden = !config;
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';
+  $('privacy').hidden = view !== 'privacy';
+  $('permissions').hidden = view !== 'permissions';
+  $('audit').hidden = view !== 'audit';
   document.querySelector('.toolbar').hidden = !config;
   $('personal').setAttribute('aria-pressed', String(Boolean(personal)));
   $('project').setAttribute('aria-pressed', String(!personal));

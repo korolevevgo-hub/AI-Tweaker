@@ -10,11 +10,45 @@ and moves selected caches and logs to the system Trash or Recycle Bin.
 - Only enable trusted servers and plugins. An agent can run their commands or
   connect to external services when it starts. Inspect unfamiliar projects before
   loading their rules or using their tools.
-- Confirm each setting or rule change separately. The app keeps the previous
+- Confirm each setting or rule change separately. The workspace keeps the previous
   configuration bytes in memory for one undo during the current session.
   If the file has changed, inspect it again. Keep independent backups.
 - Cleanup protects agent settings and rules. Restore cleaned items from the
   system Trash or Recycle Bin before it is emptied.
+
+## Permissions
+
+The system tab opens a fixed list of settings panels. Check the affected
+application, terminal or editor before changing a switch. The operating system
+controls which applications share a permission and how to restore it.
+
+The agent tabs can restrict tools in existing personal Codex and Claude Code
+configurations. These settings apply across projects. Review the proposed rule
+before confirming. A tool restriction alone cannot isolate a process or prevent
+other tools from accessing the same resource.
+
+Each agent has a separate undo history in memory. Undo restores the previous
+file and may grant access again. Changes outside this panel invalidate that
+file's history. Closing the app or stopping the local server clears both histories.
+
+## Security audit and diagnostic files
+
+The audit reads supported files on demand. A clean report only describes the
+checks that ran. Verify skipped files, active profiles and system grants separately.
+Opening a system panel records the request to open it. The app cannot observe
+changes made in that panel or other agent activity outside AI Tweaker.
+
+The local [diagnostic logs](README.md#local-logs) contain fixed event codes,
+counts and technical error details. They omit request bodies, secrets, names
+of projects and servers, command lines, exception messages and raw tracebacks.
+Log files can still reveal when you used AI Tweaker and which risks it detected.
+Keep them private, especially if the application directory is synced or shared.
+Review any excerpt before including it in a vulnerability report.
+
+The app checks log locations for links and rejects files with multiple hard
+links. On POSIX, the directory requires mode `0700` and files require `0600`.
+On Windows, the app restricts storage to the user profile. The logs are local
+diagnostic records. Anyone with sufficient access to the account can modify them.
 
 ## Reporting a vulnerability
 
@@ -44,6 +78,12 @@ We welcome reports of issues such as the following.
 - Bypassing confirmation or CSRF protection
 - Exposing credentials, configuration contents or private paths to unauthorized clients
 - Running commands from an inspected configuration
+- Sending usage statistics without explicit consent or including unapproved fields
+- Exposing the relay's Measurement Protocol secret in logs, builds or responses
 
 The application binds to `127.0.0.1`. Treat the local interface as sensitive and
 stop the server when you finish using it.
+
+The desktop app has no Google scripts or Analytics secret. An optional HTTPS
+relay accepts a fixed set of [usage counters](docs/metrics/setup.md). Treat
+reports as untrusted input. Never enable raw request logs on the relay.

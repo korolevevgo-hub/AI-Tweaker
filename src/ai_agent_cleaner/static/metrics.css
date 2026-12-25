@@ -1,0 +1,31 @@
+#sharingOffer, #privacy .panel { padding: 18px 20px; margin-top: 18px; }
+#overview[hidden] ~ #sharingOffer { display: none; }
+#sharingOffer, .sharing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+#sharingOffer > div:first-child { flex: 1 1 290px; }
+#sharingOffer h2 { font-size: 15px; }
+#sharingOffer p, #lastSent { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.sharing-actions { gap: 9px; }
+#privacy .sharing-actions { margin-top: 15px; }
+#privacy h2 { display: flex; align-items: center; gap: 10px; }
+#sharingDestination { overflow-wrap: anywhere; }
+#sharingState { font-size: 12px; color: var(--primary); background: var(--tint); padding: 3px 9px; border-radius: 12px; }
+#privacy ul { padding-left: 20px; }
+#privacy li + li { margin-top: 8px; }
+#privacy p:last-child { margin-bottom: 0; }
+#sharingOffer #offerError, #sharingError { color: var(--red); }
+#previewHint { color: var(--muted); }
+#previewDetails summary { cursor: pointer; color: var(--primary); font-weight: 550; }
+#previewFields {
+  background: var(--rail);
+  border-radius: 8px;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+  font: 13px/1.6 monospace;
+}
