@@ -1,0 +1,100 @@
+"""Offline tests for the two release channels on GitHub Pages."""
+
+import json
+import runpy
+import tempfile
+import unittest
+from pathlib import Path
+
+
+checker = runpy.run_path(str(Path(__file__).with_name("check-site.py")))
+RELEASES = checker["RELEASES"]
+DESKTOP = checker["DESKTOP"]
+RC = "v1.0.0-rc.2"
+STABLE = "v0.6.0"
+
+
+def markup(version, candidate=False):
+    label = "Release candidate" if candidate else "Desktop app"
+    html = f'<p id="version">{label} <span id="release-version">{version}</span></p>'
+    if candidate:
+        html += (f'<a id="stable-release" data-click="content" data-stable-version="{STABLE}" '
+                 f'href="{RELEASES}/tag/{STABLE}" referrerpolicy="no-referrer">Get {STABLE}</a>')
+    for section in ("hero", "platforms"):
+        html += f'<section data-click-section="{section}">'
+        for name in sorted(DESKTOP):
+            html += (f'<a data-click="download" data-asset="{name}" download="{name}" '
+                     f'href="{RELEASES}/download/{version}/{name}" referrerpolicy="no-referrer">Get</a>')
+        if section == "platforms":
+            html += (f'<a data-click="release_notes" href="{RELEASES}/tag/{version}" '
+                     'referrerpolicy="no-referrer">Notes</a>')
+        html += "</section>"
+    return html
+
+
+def validate(html):
+    page = checker["Website"]()
+    page.feed(html)
+    page.close()
+    page.check_downloads()
+
+
+def metadata(version, candidate):
+    return {
+        "tag_name": version, "html_url": f"{RELEASES}/tag/{version}",
+        "draft": False, "prerelease": candidate, "published_at": "2026-12-28T00:00:00Z",
+        "assets": [
+            {"name": name, "size": 42, "state": "uploaded",
+             "browser_download_url": f"{RELEASES}/download/{version}/{name}"}
+            for name in sorted(DESKTOP | {pkg + ".sha256" for pkg in DESKTOP})
+        ],
+    }
+
+
+def verify(data):
+    with tempfile.TemporaryDirectory() as directory:
+        source = Path(directory) / "release.json"
+        source.write_text(json.dumps(data), encoding="utf-8")
+        checker["check_release"](data["tag_name"], source)
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_both_channels(self):
+        for tag, candidate in ((STABLE, False), (RC, True)):
+            validate(markup(tag, candidate))
+            verify(metadata(tag, candidate))
+
+    def test_bad_tag_or_label(self):
+        for tag in ("v1.0.0-rc", "v1.0.0-rc.0", "v1.0.0-beta.1", "v1.0.0-rc.2/other"):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                validate(markup(tag, True))
+        with self.assertRaises(ValueError):
+            validate(markup(RC, True).replace("Release candidate", "Desktop app"))
+
+    def test_missing_or_incorrect_fallback_and_mixed_downloads(self):
+        html = markup(RC, True)
+        for old, new in (("data-stable-version", "data-ignore"), (STABLE, RC),
+                         (f"/tag/{STABLE}", "/tag/v0.1.0"), (f"Get {STABLE}", "Get v0.1.0"),
+                         (f"/download/{RC}", f"/download/{STABLE}")):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                validate(html.replace(old, new))
+
+    def test_unpublished_or_wrong_channel(self):
+        for tag, candidate in ((STABLE, False), (RC, True)):
+            for change in ({"draft": True}, {"published_at": None}, {"prerelease": not candidate}):
+                with self.subTest(tag=tag, change=change), self.assertRaises(ValueError):
+                    verify({**metadata(tag, candidate), **change})
+
+    def test_missing_checksum_or_incomplete_upload(self):
+        data = metadata(RC, True)
+        data["assets"] = [asset for asset in data["assets"] if not asset["name"].endswith(".sha256")]
+        with self.assertRaises(ValueError):
+            verify(data)
+        data = metadata(RC, True)
+        data["assets"][0]["state"] = "new"
+        with self.assertRaises(ValueError):
+            verify(data)
+
+
+if __name__ == "__main__":
+    unittest.main()

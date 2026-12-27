@@ -244,10 +244,9 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **1.0.0rc2**. Check
-[GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
-for published versions. Earlier releases use the AI Agent Cleaner name.
-Release packages include matching SHA-256 checksums.
+Download [AI Tweaker 1.0 RC2](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0-rc.2)
+to try the release candidate, or choose [stable v0.6.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v0.6.0).
+Each package includes a matching SHA-256 checksum on the release page.
 
 | Platform | Package | How to launch |
 |---|---|---|
@@ -403,6 +402,7 @@ node --check src/ai_agent_cleaner/static/permissions.js
 node --check src/ai_agent_cleaner/static/security.js
 node --check site/app.js
 python scripts/check-site.py
+python scripts/test-site-release.py
 node scripts/test-site-metrics.cjs
 node --test relay/worker.test.mjs
 python scripts/build-desktop.py
@@ -415,14 +415,17 @@ listed in [the workflow](.github/workflows/release.yml) and run
 
 The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86-64
 and Linux x86-64. Pull requests touching the app and manual runs produce test
-artifacts. Pushing a version tag such as `v0.3.0` publishes a GitHub Release after
-every target passes and the checksums are verified.
+artifacts. A tag such as `v0.6.0` publishes a stable GitHub Release after every
+target passes and the checksums are verified. A tag such as `v1.0.0-rc.2`
+publishes a prerelease and keeps the stable version marked as Latest.
 
 The website links directly to the four published packages. When updating the
 website for a release, change the version badge, the download URLs in both
-sections and the release notes URL in [the page](site/index.html). Run
+sections and the release notes URL in [the page](site/index.html). For release
+candidates, include the “Release candidate” label and a link to the current
+stable version. Remove that fallback when featuring a stable version. Run
 `python scripts/check-site.py --check-release` with an authenticated GitHub
-CLI to verify the tag, assets and checksum files before publishing. The default
+CLI to verify both release channels, assets and checksum files before publishing. The default
 check runs offline. Visitors can download packages without analytics or JavaScript.
 
 ## Limitations
