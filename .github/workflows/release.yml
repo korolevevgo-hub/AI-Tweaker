@@ -151,5 +151,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: artifacts
         run: |
+          # A release candidate must never replace the stable "Latest" download.
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          for name in ai-tweaker-macos-{arm64,x86_64}.dmg ai-tweaker-windows-x86_64.exe \
+                      ai-tweaker-linux-x86_64.tar.gz ai-agent-cleaner-macos-{arm64,x86_64}.tar.gz; do
+            test -s "$name" && test -s "$name.sha256" || exit 1
+          done
+          test "$(find . -type f | wc -l)" -eq 12
           sha256sum --check *.sha256
-          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --generate-notes --title "AI Tweaker $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh release create "$GITHUB_REF_NAME" ./* --verify-tag "${flags[@]}" --generate-notes \
+            --title "AI Tweaker $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
