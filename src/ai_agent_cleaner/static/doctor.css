@@ -1,0 +1,52 @@
+#doctor { margin-top: 16px; }
+.doctor-toolbar, .doctor-toolbar strong, .doctor-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.doctor-toolbar, #doctor > .doctor-header { justify-content: space-between; margin-bottom: 12px; }
+.doctor-toolbar strong { font-weight: 530; }
+.doctor-toolbar button { font-size: 13px; }
+.doctor-summary {
+  display: grid;
+  grid-template-columns: minmax(128px, 30%) 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(17px, 2.2vw, 30px);
+  background: linear-gradient(120deg, var(--rail), var(--blue-bg, #eaf0ff));
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.doctor-score { color: var(--muted); font-size: 14px; }
+.doctor-score strong {
+  display: block;
+  line-height: 1.12;
+  color: var(--primary);
+  font-size: 42px;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.doctor-score small { color: var(--muted); font-size: 18px; font-weight: 480; }
+.doctor-summary > div + div { border-left: 1px solid var(--stat-line, #bbc4d7); padding-left: 24px; }
+.doctor-summary > div + div strong { font-size: 16px; letter-spacing: -.015em; }
+#doctor summary { cursor: pointer; color: var(--primary); font-weight: 530; }
+.doctor-summary summary { font-size: 13px; margin-top: 8px; }
+.doctor-counts { margin-top: 5px; display: flex; gap: 5px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.doctor-files { margin: 18px 0 0; }
+#doctor code { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; margin-top: 5px; }
+#doctor .note { margin-top: 8px; }
+#doctor > .doctor-header { margin-top: 24px; }
+.doctor-findings { padding: 0; list-style: none; margin: 0; }
+.doctor-finding { padding: 16px 18px; }
+.doctor-finding + .doctor-finding { border-top: 1px solid var(--line); }
+.doctor-finding strong { font-size: 15px; }
+.doctor-finding p, .doctor-summary p { color: var(--muted); margin: 6px 0; }
+.doctor-level { font-size: 12px; font-weight: 630; padding: 2px 7px; border-radius: 6px; background: var(--rail); }
+.doctor-level.high { color: var(--red); }
+.doctor-level.incomplete, .doctor-level.warning { color: var(--amber, #91500c); background: var(--warm, #fff5e3); }
+.doctor-level.info { color: var(--muted); }
+@media (max-width: 525px) {
+  .doctor-summary { grid-template-columns: 1fr; gap: 14px; }
+  .doctor-summary > div + div { border: 0; padding: 0; }
+}

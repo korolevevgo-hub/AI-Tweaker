@@ -110,6 +110,20 @@ a single tool leaves other tools available. For example, a Claude Code shell
 command can still write files when Edit is denied, and the Codex shell network
 setting does not cover MCP servers or web search.
 
+## MCP Doctor
+
+Open **MCP Doctor** to inspect the personal or project location selected in
+Overview. Diagnostics check MCP configuration syntax, repeated destinations,
+conflicting names, invalid transports, possible URL credentials, unencrypted
+remote connections, unsafe file permissions and broad approvals. Findings use
+relative file names and entry positions. The check never launches a server,
+contacts an endpoint or reads operating system permission switches.
+
+The score starts at 100 and subtracts 25 for each high risk and 10 for each
+warning, with a minimum of zero. Informational comparisons do not affect it.
+Incomplete checks and locations without MCP entries receive no score. A high
+score only describes these checks and cannot establish that a server is safe.
+
 ## Security audit
 
 Open **Security audit** to run a read-only check. Choose **Personal** to inspect
@@ -166,7 +180,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **0.6.0**. Check
+The current development version is **0.7.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -311,6 +325,7 @@ contain the expected events.
 python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
+node --check src/ai_agent_cleaner/static/doctor.js
 node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js

@@ -13,6 +13,7 @@ from . import __version__, language, system_permissions, usage
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .diagnostics import failure, logged_run, reveal_logs
+from .doctor import diagnose
 from .feedback import save_report
 from .local_logs import LocalLogs
 from .metrics import Metrics
@@ -25,6 +26,8 @@ from .workspace import Conflict, Workspace
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/doctor.js": ("doctor.js", "text/javascript"),
+    "/doctor.css": ("doctor.css", "text/css"),
     "/usage.js": ("usage.js", "text/javascript"),
     "/usage.css": ("usage.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
@@ -56,6 +59,7 @@ OPERATIONS = {
     "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
     "/api/feedback/save": "feedback",
     "/api/cache-preview": "scan",
+    "/api/doctor": "doctor",
     "/api/usage": "usage", "/api/usage/rates": "usage",
     "/api/language": "language",
 }
@@ -263,12 +267,12 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}
             raise ValueError("Unsupported log action.")
-        if self.path == "/api/audit":
+        if self.path in ("/api/audit", "/api/doctor"):
             if payload.keys() != {"scope"} or payload["scope"] not in ("personal", "project"):
                 raise ValueError("Choose Personal or the current project.")
             project = None
@@ -277,6 +281,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not current or current[0] != "project":
                     raise ValueError("Open a project in Overview first.")
                 project = current[1]
+            if self.path == "/api/doctor":
+                result = diagnose(self.server.home, project)
+                logs.record("security", "doctor.checked", scope=result["scope"], count=result["entries"],
+                            findings=sum(result["counts"].values()))
+                return result
             report = audit(self.server.home, project)
             scope = report["scope"]
             logs.record("activity", "audit.completed", scope=scope, checked=report["checked"],

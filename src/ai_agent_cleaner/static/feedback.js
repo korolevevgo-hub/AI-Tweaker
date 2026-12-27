@@ -56,7 +56,7 @@
     kind.append(bug, idea);
     const category = element('select');
     const active = document.querySelector('nav [data-view][aria-current]')?.dataset.view;
-    const areas = {overview: 'General', usage: 'Usage', mcp: 'MCP servers', extensions: 'Extensions', rules: 'Project rules',
+    const areas = {overview: 'General', doctor: 'MCP Doctor', usage: 'Usage', mcp: 'MCP servers', extensions: 'Extensions', rules: 'Project rules',
       permissions: 'Permissions', audit: 'Security audit', cleanup: 'Cleanup', activity: 'Activity', privacy: 'Privacy'};
     for (const [view, name] of Object.entries(areas)) {
       category.append(new Option(t(name), name, false, active === view));

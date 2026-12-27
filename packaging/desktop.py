@@ -79,6 +79,8 @@ def check_window(window, ready, test_home):
             click("#inspect")
             wait("document.querySelector('#overview .mcp .number')?.textContent === '1' && "
                  "!document.getElementById('settings').inert")
+            click('nav [data-view="doctor"]')
+            wait("document.querySelector('#doctor .doctor-score')")
             click('nav [data-view="privacy"]')
             wait("document.querySelector('#sharingState').textContent === 'Off' && "
                  "document.querySelector('#changeSharing').disabled && "

@@ -15,12 +15,14 @@
   <link rel="stylesheet" href="/feedback.css">
   <link rel="stylesheet" href="/overview.css">
   <link rel="stylesheet" href="/usage.css">
+  <link rel="stylesheet" href="/doctor.css">
   <link rel="stylesheet" href="/i18n.css">
   <script defer src="/i18n.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/overview.js"></script>
   <script defer src="/workspace.js"></script>
   <script defer src="/usage.js"></script>
+  <script defer src="/doctor.js"></script>
   <script defer src="/metrics.js"></script>
   <script defer src="/permissions.js"></script>
   <script defer src="/security.js"></script>
@@ -34,6 +36,7 @@
     <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
     <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
     <symbol id="i-usage" viewBox="0 0 24 24"><path d="M3 3v17h18M8 15v-4m5 4V5m5 10V8"/></symbol>
+    <symbol id="i-doctor" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 11h2l1-3 1 5 1-2h2"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4.5 18 2.8-9H22"/></symbol>
     <symbol id="i-permissions" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4v5.5c0 5.3 4.1 9.1 8.2 11.1 4.1-2 8.2-5.8 8.2-11.1V5.4z"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
@@ -73,6 +76,7 @@
       <button data-view="permissions"><svg><use href="#i-permissions"/></svg>Permissions</button>
       <h2>Tools</h2>
       <button data-view="audit"><svg><use href="#i-audit"/></svg>Security audit</button>
+      <button data-view="doctor"><svg><use href="#i-doctor"/></svg>MCP Doctor</button>
       <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
       <button data-view="privacy"><svg><use href="#i-privacy"/></svg>Privacy</button>
@@ -141,6 +145,7 @@
         </section>
       </div>
       <section id="usage" hidden></section>
+      <section id="doctor" hidden></section>
       <section id="permissions" hidden>
         <div class="permissions-bar">
           <div class="segmented" id="permissionTabs" role="group" aria-label="Permission settings"></div>

@@ -532,3 +532,27 @@ def test_usage_is_on_demand_local_and_read_only(api, tmp_path):
     assert api.metrics.preview is None
     for log in (tmp_path / "home/.Tweaker").glob("*.log"):
         assert not any(word in log.read_text() for word in ("private-", "demo", "claude-sonnet-4-6"))
+
+
+def test_mcp_doctor_uses_scope_and_preserves_pending_edits(api, tmp_path):
+    file = tmp_path / "home/.codex/config.toml"
+    original = b'[mcp_servers.docs]\nurl = "http://example.org/mcp?token=private-value"\n'
+    file.write_bytes(original)
+    personal = {"scope": "personal"}
+    project = tmp_path / "demo"
+    project.mkdir()
+    (project / ".mcp.json").write_text('{"mcpServers":{"test":{"command":"private-value"}}}')
+    endpoint = "/api/doctor"
+    assert api(endpoint, personal, token=False)[0] == 403
+    assert api(endpoint, {"scope": "project"})[0] == 400
+    assert api(endpoint, {**personal, "root": str(project)})[0] == 400
+    item, = api("/api/workspace", personal)[1]["items"]
+    status, data = api(endpoint, personal)
+    assert status == 200 and data["score"] < 100 and data["entries"] == 1
+    assert all(value not in json.dumps(data) for value in ("example.org", "private-value", "docs"))
+    assert file.read_bytes() == original
+    assert api("/api/toggle", {"id": item["id"]})[0] == 200
+    assert api("/api/workspace", {"scope": "project", "root": str(project)})[0] == 200
+    status, data = api(endpoint, {"scope": "project"})
+    assert status == 200 and data["score"] == 100
+    assert "private-value" not in json.dumps(data)
