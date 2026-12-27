@@ -111,6 +111,7 @@ input[role=switch]:checked::before { transform: translateX(18px); }
 .diff { background: #19213b; padding: 17px 24px 21px; font: .865rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .diff span { color: #b2bffb; }
 .diff code { display: block; white-space: pre-wrap; font: inherit; color: #eef4ff; margin-top: 7px; }
+.usage-note { max-width: 76ch; margin-top: 20px; font-size: 1.075rem; }
 .tools { margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 34px 50px; }
 .tools > div { padding-top: 23px; border-top: 1px solid var(--line); }
 h3 { font-weight: 640; font-size: 1.35rem; letter-spacing: -.03em; margin-bottom: 10px; }
