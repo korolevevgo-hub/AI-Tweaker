@@ -72,7 +72,11 @@ jobs:
           CLEANER_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           node --check src/ai_agent_cleaner/static/app.js
+          node --check src/ai_agent_cleaner/static/usage.js
+          node --check src/ai_agent_cleaner/static/i18n.js
           node --check src/ai_agent_cleaner/static/workspace.js
+          node --check src/ai_agent_cleaner/static/overview.js
+          node --check src/ai_agent_cleaner/static/feedback.js
           node --check src/ai_agent_cleaner/static/metrics.js
           node --check src/ai_agent_cleaner/static/permissions.js
           node --check src/ai_agent_cleaner/static/security.js

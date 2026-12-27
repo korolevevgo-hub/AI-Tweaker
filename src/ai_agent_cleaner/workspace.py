@@ -14,6 +14,13 @@ from .scanner import has_link
 
 
 PERSONAL = (".codex/config.toml", ".claude/settings.json", ".gemini/settings.json", ".cursor/mcp.json")
+CONFIG_OWNERS = {
+    config_formats.CODEX: "Codex",
+    **dict.fromkeys(config_formats.CLAUDE, "Claude Code"),
+    config_formats.GEMINI: "Gemini CLI",
+    ".cursor/mcp.json": "Cursor",
+    ".vscode/mcp.json": "VS Code",
+}
 MAX_BYTES = 1024 * 1024
 
 
@@ -132,6 +139,10 @@ class Workspace:
         self.current = None
         root = _root(self.home, scope, value)
         items, warnings = [], []
+        # A valid config with no MCP entries still identifies a client. Shared
+        # files alone do not tell us which client owns them.
+        agents = {}
+        versions = {}
         for source in PERSONAL if scope == "personal" else config_formats.CONFIGS:
             path = root / source
             try:
@@ -142,6 +153,9 @@ class Workspace:
             except (ValueError, OSError, RecursionError, OverflowError):
                 warnings.append(f"Skipped {source}. Check its format, permissions, size and links.")
                 continue
+            if source in CONFIG_OWNERS:
+                agents[CONFIG_OWNERS[source]] = None
+            versions[path] = stamp
             for entry in entries:
                 key = None
                 if entry.enabled is not None:
@@ -153,6 +167,8 @@ class Workspace:
             found, notes = rules.discover(root)
             warnings.extend(notes)
             for rule in found:
+                if rule.agent != "Shared":
+                    agents[rule.agent] = None
                 key = secrets.token_hex(16)
                 self.actions[key] = rule
                 target = rule.source + rules.SUFFIX if rule.enabled else rule.source.removesuffix(rules.SUFFIX)
@@ -160,8 +176,14 @@ class Workspace:
                                   kind="rules", enabled=rule.enabled, target=target,
                                   hint="Renames the file in place. Git will see the change."))
         self.current = (scope, root)
-        previous = self.undo[1] if self.undo and self.undo[0] == self.current else None
-        return dict(scope=scope, root=str(root), items=items, warnings=warnings, undo=previous)
+        previous = None
+        if self.undo and self.undo[0] == self.current:
+            _, previous, inverse = self.undo
+            if isinstance(inverse, Setting) and versions.get(inverse.path) != inverse.version:
+                # Another editor or the Permissions panel replaced this file.
+                self.undo = previous = None
+        return dict(scope=scope, root=str(root), items=items, warnings=warnings,
+                    agents=list(agents), undo=previous)
 
     def apply(self, key, undo=False):
         if not isinstance(key, str) or not key or self.current is None:
@@ -188,6 +210,7 @@ class Workspace:
             entry = action.entry if isinstance(action, Setting) else action
             self.last_change_kind = entry.kind if isinstance(action, Setting) else "rules"
             self.last_change_action = "disable" if entry.enabled else "enable"
-            details = dict(id=secrets.token_hex(16), name=entry.name, source=action.source)
+            details = dict(id=secrets.token_hex(16), name=entry.name, source=action.source,
+                           kind=self.last_change_kind)
             self.undo = self.current, details, inverse
         return {"changed": True}

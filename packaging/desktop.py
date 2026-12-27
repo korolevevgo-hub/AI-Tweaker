@@ -39,7 +39,34 @@ def check_window(window, ready, test_home):
             import_module("send2trash")
         if not window.events.loaded.wait(30):
             return
-        wait("document.querySelector('#scan:enabled') && document.querySelector('#overview .mcp')")
+        wait("document.querySelector('#scan:enabled') && document.querySelector('#overview .mcp') && "
+             "!document.getElementById('settings').inert")
+        for language, title in (("ru", "Обзор"), ("zh", "概览"), ("es", "Resumen"), ("pt", "Visão geral"),
+                                ("fr", "Vue d’ensemble"), ("de", "Übersicht"), ("en", "Overview")):
+            window.run_js(f"document.getElementById('language').value = '{language}';"
+                          "document.getElementById('language').dispatchEvent(new Event('change'))")
+            wait("document.querySelector('#language:enabled') && document.getElementById('languageError').hidden && "
+                 "document.getElementById('pageTitle').textContent === " + json.dumps(title))
+            if (test_home / ".ai-tweaker/language").read_text(encoding="ascii") != language:
+                raise RuntimeError("The chosen language was not saved")
+        click("#feedback")
+        wait("document.querySelector('#feedbackDialog[open]')")
+        click(".feedback-close")
+        # Exercise the packaged parser and cost view only on synthetic events.
+        from datetime import datetime, timezone
+        history = test_home / ".claude/projects/demo/session.jsonl"
+        history.parent.mkdir(parents=True)
+        history.write_text(json.dumps({
+            "type": "assistant", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "message": {"id": "test", "model": "claude-sonnet-4-6",
+                        "usage": {"input_tokens": 40, "cache_read_input_tokens": 50, "output_tokens": 10}},
+        }) + "\n", encoding="utf-8")
+        click('nav [data-view="usage"]')
+        wait("document.querySelector('#usage .usage-totals strong')?.textContent === '100'")
+        click("#usage .usage-name")
+        click('nav [data-view="overview"]')
+        wait("!document.getElementById('settings').inert")
+        click("#project")
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory).resolve()
             config = project / ".codex/config.toml"
@@ -50,7 +77,8 @@ def check_window(window, ready, test_home):
             rule.write_bytes(b"Example")
             window.run_js(f"document.getElementById('projectPath').value={json.dumps(str(project))}")
             click("#inspect")
-            wait("document.querySelector('#overview .mcp .number').textContent === '1'")
+            wait("document.querySelector('#overview .mcp .number')?.textContent === '1' && "
+                 "!document.getElementById('settings').inert")
             click('nav [data-view="privacy"]')
             wait("document.querySelector('#sharingState').textContent === 'Off' && "
                  "document.querySelector('#changeSharing').disabled && "
@@ -74,12 +102,23 @@ def check_window(window, ready, test_home):
             codex = test_home / ".codex/config.toml"
             claude = test_home / ".claude/settings.json"
             for path, content in ((codex, b'sandbox_mode = "danger-full-access"\n'), (claude, b'{}')):
-                path.parent.mkdir()
+                path.parent.mkdir(exist_ok=True)
                 path.write_bytes(content)
             click('nav [data-view="audit"]')
             wait("document.querySelector('#auditReport .stats')")
             click("#auditPersonal")
             wait("document.querySelector('.audit-finding .risk.high')")
+            click('nav [data-view="overview"]')
+            wait("!document.getElementById('settings').inert")
+            click("#personal")
+            wait("document.querySelector('#overview .risk button') && !document.getElementById('settings').inert")
+            click("#overview .risk button")
+            wait("document.querySelector('#permissionDialog.sandbox-review[open] details')")
+            click("#permissionDialog summary")
+            click('#permissionDialog button[value="cancel"]')
+            wait("!document.querySelector('#permissionDialog[open]')")
+            if codex.read_bytes() != b'sandbox_mode = "danger-full-access"\n':
+                raise RuntimeError("Cancel changed the personal configuration")
             click('nav [data-view="permissions"]')
             wait("document.querySelectorAll('#permissionTabs button').length === 3")
             for tab, path, restriction in ((2, codex, b'read-only'), (3, claude, b'Bash')):
@@ -141,7 +180,19 @@ def main():
             selected = window.create_file_dialog(webview.FileDialog.FOLDER)
             return selected[0] if selected else None
 
+        def choose_report():
+            selected = window.create_file_dialog(
+                webview.FileDialog.SAVE,
+                save_filename="AI-Tweaker-feedback.md",
+                file_types=("Markdown (*.md)",),
+            )
+            # Cocoa returns a string for Save, Qt and Windows return a tuple.
+            if isinstance(selected, str):
+                return selected
+            return selected[0] if selected else None
+
         server.choose_folder = choose_folder
+        server.choose_report = choose_report
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:

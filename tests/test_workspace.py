@@ -31,6 +31,35 @@ def _link(path, target):
         pytest.skip(f"Symlinks unavailable: {exc}")
 
 
+def test_overview_detects_valid_empty_configs_and_rules_once_per_owner(project):
+    workspace, root, config = project
+    config.write_text("{}")
+    (root / ".claude/settings.local.json").write_text("{}")
+    (root / "CLAUDE.md").write_text("Private instruction")
+    (root / "GEMINI.md").write_text("Private instruction")
+    (root / "AGENTS.md").write_text("Private instruction")
+    (root / ".mcp.json").write_text('{"mcpServers":{"local":{}}}')
+    (root / ".cursor").mkdir()
+    (root / ".cursor/mcp.json").write_text("{")
+    view = workspace.inspect("project", str(root))
+    assert view["agents"] == ["Claude Code", "Gemini CLI"]
+    assert len(view["warnings"]) == 1
+    assert workspace.inspect("personal")["agents"] == []
+    assert "Private instruction" not in repr(view)
+
+
+def test_overview_drops_stale_undo_after_permission_edit(project):
+    workspace, root, config = project
+    view = workspace.inspect("project", str(root))
+    workspace.apply(view["items"][0]["id"])
+    undo = workspace.inspect("project", str(root))["undo"]
+    assert undo["kind"] == "extensions"
+    config.write_text('{"permissions":{"deny":["Bash"]}}')
+    assert workspace.inspect("project", str(root))["undo"] is None
+    with pytest.raises(Conflict):
+        workspace.apply(undo["id"], undo=True)
+
+
 def test_toggle_and_undo_restore_bytes_and_mode(project):
     workspace, root, config = project
     if os.name != "nt":

@@ -55,9 +55,11 @@ def _check_codex(config, report):
     if (mode is not None and not isinstance(mode, str)) or (profile is not None and not isinstance(profile, str)):
         raise ValueError
     if mode == "danger-full-access" or profile == ":danger-full-access":
+        _, _, custom = codex_permissions.sandbox_profile(config)
         report("full_access", "high", "Full access requested",
                "The selected mode removes filesystem and network sandbox limits for commands.",
-               "Choose a read-only or workspace sandbox unless you have separate isolation.", "codex")
+               "Choose a read-only or workspace sandbox unless you have separate isolation.",
+               "manual" if custom else "codex")
     if mode in (None, "workspace-write") and config.get("sandbox_workspace_write", {}).get("network_access"):
         report("network", "warning", "Shell network access enabled",
                "In workspace-write mode, commands can send project data over the network.",

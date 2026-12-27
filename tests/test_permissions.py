@@ -65,16 +65,46 @@ def test_codex_without_overrides_and_builtin_profiles():
         codex.restrict(b"", "allow-all")
 
 
+@pytest.mark.parametrize("data,mode", [
+    (b"", "default"),
+    (ORIGINAL, "workspace-write"),
+    (b'default_permissions = ":workspace"', "workspace-write"),
+    (b'default_permissions = ":read-only"', "read-only"),
+    (b'sandbox_mode = "read-only"', "read-only"),
+    (b'sandbox_mode = "danger-full-access"', "danger-full-access"),
+    (b'default_permissions = ":danger-full-access"', "danger-full-access"),
+])
+def test_readonly_preview_uses_only_the_supported_personal_default(tmp_path, data, mode):
+    config = _config(tmp_path)
+    config.write_bytes(data)
+    permissions = Permissions(tmp_path)
+    row = _row(_inspect(permissions), "readonly")
+    assert row["current"] == mode
+    assert config.read_bytes() == data
+    if mode == "read-only":
+        assert "key" not in row
+        return
+    permissions.apply(row["key"])
+    restricted = _inspect(permissions)
+    assert _row(restricted, "readonly")["current"] == "read-only"
+    assert row["change"].encode() in config.read_bytes()
+    permissions.apply(restricted["undo"]["key"])
+    assert config.read_bytes() == data
+
+
 @pytest.mark.parametrize("data", [
     b'default_permissions = "private-profile"\n', b'[permissions.private]\n',
     b'profile = "private"\n', b'sandbox_mode = "unknown"\n',
     b'default_permissions = ":workspace"\n[sandbox_workspace_write]\nnetwork_access = true\n',
+    b'sandbox_mode = "danger-full-access"\nprofile = "private"\n',
+    b'default_permissions = ":danger-full-access"\nsandbox_mode = "workspace-write"\n',
 ])
 def test_never_replace_custom_or_conflicting_permission_profiles(data):
     for control in ("readonly", "network"):
         with pytest.raises(ValueError):
             codex.restrict(data, control)
     assert "private" not in repr(codex.controls(data))
+    assert codex.controls(data)[0]["current"] is None
 
 
 def test_independent_undo_by_agent_and_one_shot_edits(tmp_path):

@@ -23,6 +23,13 @@ def _ids(result):
     return [f["id"] for f in result["findings"]]
 
 
+@pytest.mark.parametrize("extra", [b'profile="work"', b'[permissions]', b'default_permissions=":workspace"'])
+def test_full_access_with_a_custom_profile_only_offers_manual_review(home, extra):
+    _file(home, ".codex/config.toml", b'sandbox_mode="danger-full-access"\n' + extra)
+    finding = audit(home)["findings"][0]
+    assert finding["id"] == "codex_full_access" and finding["tab"] == "manual"
+
+
 def test_missing_agents_are_not_created(home):
     assert audit(home) == {"scope": "personal", "checked": 0, "missing": 2, "findings": []}
     assert not list(home.iterdir())
@@ -44,6 +51,7 @@ url = "http://example.invalid"
     b = _file(home, ".claude/settings.json", claude)
     report = audit(home)
     assert report["checked"] == 2 and not report["missing"]
+    assert report["findings"][0]["tab"] == "codex"
     assert _ids(report) == ["codex_full_access", "claude_bypass", "claude_auto_mcp",
                             "codex_http", "claude_bash", "claude_powershell"]
     assert [row["severity"] for row in report["findings"]] == ["high"] * 3 + ["warning"] * 3

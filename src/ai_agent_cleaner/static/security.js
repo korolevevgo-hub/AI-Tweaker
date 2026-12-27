@@ -7,9 +7,29 @@
   const report = $('auditReport');
   let generation = 0;
   let scope = 'personal';
+  let auditData, auditError;
+
+  // security_audit.py composes its messages from a fixed set of file labels,
+  // tool names and optional project contexts. Never run this on user file data.
+  const sources = ['Codex settings', 'Claude Code settings', 'Local Claude Code overrides', 'Shared MCP settings'];
+  function translateFindingText(text) {
+    const [main, context] = text.split(' · ');
+    const source = sources.find(label => main.startsWith(label + ' '));
+    const tool = main.match(/\b(Bash|PowerShell)\b/)?.[0];
+    let translated;
+    if (source) {
+      translated = t('{source}' + main.slice(source.length), {source: t(source)});
+    } else if (tool) {
+      translated = t(main.replace(tool, '{tool}'), {tool});
+    } else {
+      translated = t(main);
+    }
+    return context ? translated + ' · ' + t(context) : translated;
+  }
+  window.translateFindingText = translateFindingText;
 
   function action(label, callback) {
-    const button = element('button', label, 'link');
+    const button = element('button', t(label), 'link');
     button.onclick = callback;
     return button;
   }
@@ -18,10 +38,10 @@
     const card = element('div', undefined, 'audit-finding');
     const heading = element('div', undefined, 'audit-heading');
     const levels = {high: 'High risk', warning: 'Warning', info: 'Review'};
-    heading.append(element('span', levels[item.severity], 'risk ' + item.severity),
+    heading.append(element('span', t(levels[item.severity]), 'risk ' + item.severity),
       element('span', item.agent, 'audit-agent'));
-    card.append(heading, element('h3', item.title), element('p', item.description),
-      element('p', item.advice, 'advice'));
+    card.append(heading, element('h3', translateFindingText(item.title)),
+      element('p', translateFindingText(item.description)), element('p', translateFindingText(item.advice), 'advice'));
     if (item.tab === 'codex' || item.tab === 'claude') {
       card.append(action('Review permissions →', () => window.reviewRestrictions(item.tab)));
     } else if (item.tab === 'mcp') {
@@ -40,7 +60,7 @@
       ['High risk', findings.filter(item => item.severity === 'high').length, 'high'],
       ['Warnings', findings.filter(item => item.severity === 'warning').length, 'warning']
     ]) {
-      const cell = element('div', label);
+      const cell = element('div', t(label));
       cell.append(element('strong', String(count), count ? level : ''));
       stats.append(cell);
     }
@@ -51,11 +71,30 @@
       report.append(list);
     } else {
       const text = checked ? 'No flagged settings in the files checked.' : 'No supported settings files found here.';
-      report.append(element('div', text, 'no-items'));
+      report.append(element('div', t(text), 'no-items'));
     }
     if (missing) {
-      const note = missing === 1 ? 'One optional file was absent.' : missing + ' optional files were absent.';
+      const note = missing === 1 ? t('One optional file was absent.') : t('{count} optional files were absent.', {count: missing});
       report.append(element('p', note, 'note'));
+    }
+  }
+
+  function needsProject() {
+    return scope === 'project' && workspace?.scope !== 'project';
+  }
+
+  function renderAudit() {
+    $('auditContext').textContent = scope === 'project'
+      ? (needsProject() ? t('Select a project to check its configuration.') : workspace.root)
+      : t('Personal settings apply across projects.');
+    if (needsProject()) {
+      report.replaceChildren(action('Choose project in Overview →', openProject));
+    } else if (auditError) {
+      report.replaceChildren(element('p', auditError(), 'security-error'));
+    } else if (auditData) {
+      render(auditData);
+    } else {
+      report.textContent = t('Checking local files…');
     }
   }
 
@@ -63,27 +102,24 @@
     const current = ++generation;
     scope = next;
     const isProject = scope === 'project';
-    const needsProject = isProject && workspace?.scope !== 'project';
     project.setAttribute('aria-pressed', String(isProject));
     personal.setAttribute('aria-pressed', String(!isProject));
     run.disabled = true;
-    $('auditContext').textContent = isProject
-      ? (needsProject ? 'Select a project to check its configuration.' : workspace.root)
-      : 'Personal settings apply across projects.';
-    report.replaceChildren();
-    if (needsProject) {
-      report.append(action('Choose project in Overview →', () => { go('overview'); openProject(); }));
-      return;
-    }
-    report.textContent = 'Checking local files…';
+    auditData = auditError = null;
+    renderAudit();
+    if (needsProject()) return;
     try {
       const data = await requestJson('/api/audit', {scope});
       if (current !== generation) return;
-      render(data);
-      log('Security audit · ' + (isProject ? 'Project' : 'Personal') + ' · Files checked ' +
-        data.checked + ' · Findings ' + data.findings.length);
+      auditData = data;
+      renderAudit();
+      log(() => t('Security audit · {scope} · Files checked {checked} · Findings {findings}', {
+        scope: t(isProject ? 'Project' : 'Personal'), checked: data.checked, findings: data.findings.length
+      }));
     } catch (error) {
-      if (current === generation) report.replaceChildren(element('p', error.message, 'security-error'));
+      if (current !== generation) return;
+      auditError = error.describe || (() => error.message);
+      renderAudit();
     } finally {
       if (current === generation) run.disabled = false;
     }
@@ -98,28 +134,43 @@
   const error = $('logError');
   const path = $('logDirectory');
   const location = $('logLocation');
+  let storage, logError;
+
+  function renderLogs() {
+    path.hidden = !storage?.available;
+    path.textContent = storage?.directory || '';
+    if (storage) {
+      location.textContent = storage.available
+        ? t(storage.location === 'adjacent' ? 'Saved beside the application' : 'Saved in your home folder')
+        : t('Logging unavailable. Check storage space and folder permissions, then restart.');
+    } else {
+      location.textContent = t(logError ? 'Could not check local storage.' : 'Checking storage…');
+    }
+    location.classList.toggle('security-error', storage ? !storage.available : Boolean(logError));
+    error.hidden = !logError;
+    error.textContent = logError ? logError() : '';
+  }
 
   async function showLogs(reveal) {
     open.disabled = true;
-    error.hidden = true;
+    logError = null;
+    if (!reveal) storage = null;
+    renderLogs();
     try {
-      const data = await requestJson('/api/logs', {});
-      path.hidden = !data.available;
-      path.textContent = data.directory || '';
-      location.textContent = data.available
-        ? (data.location === 'adjacent' ? 'Saved beside the application' : 'Saved in your home folder')
-        : 'Logging unavailable. Check storage space and folder permissions, then restart.';
-      location.classList.toggle('security-error', !data.available);
-      if (data.available && reveal) await requestJson('/api/logs', {open: true});
+      storage = await requestJson('/api/logs', {});
+      if (storage.available && reveal) await requestJson('/api/logs', {open: true});
     } catch (exception) {
-      if (!reveal) location.textContent = 'Could not check local storage.';
-      error.textContent = exception.message;
-      error.hidden = false;
+      logError = exception.describe || (() => exception.message);
     } finally {
+      renderLogs();
       open.disabled = path.hidden;
     }
   }
 
   open.onclick = () => showLogs(true);
   window.loadLogStatus = () => showLogs(false);
+  document.addEventListener('languagechange', () => {
+    if (!$('audit').hidden) renderAudit();
+    if (!$('activity').hidden) renderLogs();
+  });
 })();

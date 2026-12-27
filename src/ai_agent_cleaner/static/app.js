@@ -9,7 +9,7 @@ let busy = false;
 for (const [name, client] of [['error', 'error'], ['unhandledrejection', 'rejection']]) {
   window.addEventListener(name, event => {
     const payload = {client};
-    for (const source of ['app', 'workspace', 'permissions', 'security', 'metrics']) {
+    for (const source of ['app', 'i18n', 'usage', 'workspace', 'overview', 'permissions', 'security', 'metrics', 'feedback']) {
       if (event.filename === location.origin + '/' + source + '.js' && event.lineno > 0) {
         Object.assign(payload, {source, line: event.lineno});
         break;
@@ -26,7 +26,10 @@ function size(bytes) {
     bytes /= 1024;
     unit++;
   }
-  return bytes.toFixed(unit ? 1 : 0) + ' ' + units[unit];
+  const digits = unit ? 1 : 0;
+  return bytes.toLocaleString(document.documentElement.lang, {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  }) + ' ' + t(units[unit]);
 }
 
 function total(items) {
@@ -43,7 +46,10 @@ function element(tag, text, className) {
 
 function log(message) {
   if (!$('log').childElementCount) $('log').replaceChildren();
-  $('log').prepend(element('div', message));
+  const item = element('div');
+  item.localize = () => { item.textContent = typeof message === 'function' ? message() : message; };
+  item.localize();
+  $('log').prepend(item);
 }
 
 async function requestJson(url, payload) {
@@ -54,13 +60,40 @@ async function requestJson(url, payload) {
     options.method = 'POST';
     options.body = JSON.stringify(payload);
   }
-  const response = await fetch(url, options);
-  const data = await response.json();
+  let response, data;
+  try {
+    response = await fetch(url, options);
+    data = await response.json();
+  } catch {
+    const describe = () => t('Could not reach AI Tweaker. Reopen the app and try again.');
+    throw Object.assign(new Error(describe()), {describe});
+  }
   if (!response.ok) {
-    const moved = data.moved ? 'Moved ' + data.moved + ' to ' + (data.trash || 'the Trash') + '. ' : '';
-    throw new Error(moved + (data.error || 'Request failed.'));
+    const describe = () => {
+      const moved = data.moved ? movedMessage(data) + ' ' : '';
+      if (url === '/api/clean' && data.moved !== undefined) {
+        return moved + t('Could not move an item to the Trash. Check the file and its permissions.');
+      }
+      const message = data.error || 'Request failed.';
+      const split = url === '/api/clean' ? message.indexOf(': ') : -1;
+      return moved + (split < 0 ? t(message) : t(message.slice(0, split)) + message.slice(split));
+    };
+    const error = new Error(describe());
+    error.describe = describe;
+    throw error;
   }
   return data;
+}
+
+function movedMessage(result) {
+  return t('Moved {count} to {destination}.', {count: result.moved, destination: result.trash || t('the system Trash')});
+}
+
+let cleanupStatus = null;
+let scanned = false;
+function setStatus(message) {
+  cleanupStatus = message;
+  $('status').textContent = typeof message === 'function' ? message() : t(message);
 }
 
 async function loadAgents() {
@@ -81,7 +114,7 @@ async function loadAgents() {
     }
     $('scan').disabled = false;
   } catch (error) {
-    $('status').textContent = error.message;
+    setStatus(error.describe || error.message);
   }
 }
 
@@ -95,11 +128,12 @@ function setBusy(value) {
 }
 
 function resetResults() {
+  scanned = false;
   rows = [];
   $('count').textContent = $('size').textContent = $('eligible').textContent = '—';
   $('results').className = 'empty';
-  $('results').textContent = 'Run a scan to review local data.';
-  $('status').textContent = 'Ready to scan.';
+  $('results').textContent = t('Run a scan to review local data.');
+  setStatus('Ready to scan.');
   updateSelection();
 }
 
@@ -112,8 +146,8 @@ $('root').oninput = resetResults;
 async function scan() {
   resetResults();
   setBusy(true);
-  $('scan').textContent = 'Scanning…';
-  $('status').textContent = 'Scanning…';
+  $('scan').textContent = t('Scanning…');
+  setStatus('Scanning…');
   const query = new URLSearchParams();
   if ($('projects').checked) {
     query.set('projects', '1');
@@ -123,13 +157,17 @@ async function scan() {
   try {
     const result = await requestJson('/api/scan?' + query);
     rows = result.findings;
+    scanned = true;
     render();
-    log('Scan complete. ' + rows.length + ' items, ' + total(rows) + '.');
+    const count = rows.length;
+    const bytes = rows.reduce((sum, item) => sum + item.size, 0);
+    const prefix = rows.some(item => !item.size_complete) ? '≥ ' : '';
+    log(() => t('Scan complete. Items found: {count} · {size}', {count, size: prefix + size(bytes)}));
   } catch (error) {
-    $('status').textContent = error.message;
-    log('Scan failed. ' + error.message);
+    setStatus(error.describe || error.message);
+    log(() => t('Scan failed.') + ' ' + (error.describe?.() || error.message));
   } finally {
-    $('scan').textContent = 'Scan';
+    $('scan').textContent = t('Scan');
     setBusy(false);
   }
 }
@@ -144,11 +182,11 @@ function rowFor(item) {
   } else {
     box.disabled = true;
   }
-  const label = element('i', item.category);
+  const label = element('i', t(item.category));
   const path = element('code', item.path);
   path.title = item.path;
   if (!item.cleanable) {
-    path.append(element('small', item.size_complete ? 'Protected' : 'Protected · incomplete size'));
+    path.append(element('small', t(item.size_complete ? 'Protected' : 'Protected · incomplete size')));
   }
   row.append(box, label, path, element('span', total([item])));
   return row;
@@ -168,12 +206,12 @@ function render() {
   $('count').textContent = rows.length;
   $('size').textContent = total(rows);
   $('eligible').textContent = total(rows.filter(item => item.cleanable));
-  $('status').textContent = rows.length
+  setStatus(rows.length
     ? 'Protected items are for review only. Each file counts toward one row.'
-    : 'No matching data found.';
+    : 'No matching data found.');
   $('results').className = rows.length ? '' : 'empty';
   $('results').replaceChildren();
-  if (!rows.length) $('results').textContent = 'No results';
+  if (!rows.length) $('results').textContent = t('No results');
   for (const group of groups.values()) {
     const article = element('article');
     const heading = element('h3');
@@ -181,9 +219,9 @@ function render() {
     const box = element('input');
     box.type = 'checkbox';
     box.onchange = () => selectWithin(article, box.checked);
-    const name = element('span', group[0].agent_name);
+    const name = element('span', group[0].agent_id === 'shared' ? t(group[0].agent_name) : group[0].agent_name);
     const count = group.filter(item => item.cleanable).length;
-    name.append(element('small', count + ' eligible · ' + total(group)));
+    name.append(element('small', t('{count} eligible · {size}', {count, size: total(group)})));
     label.append(box, name);
     heading.append(label);
     article.append(heading);
@@ -207,8 +245,8 @@ function selectedRows() {
 function updateSelection() {
   const selected = selectedRows();
   $('selected').textContent = selected.length
-    ? selected.length + ' selected · ' + total(selected)
-    : 'Nothing selected';
+    ? t('{count} selected · {size}', {count: selected.length, size: total(selected)})
+    : t('Nothing selected');
   $('clean').disabled = busy || !selected.length;
   syncCheckbox($('all'), [...document.querySelectorAll('.row input[data-id]')]);
   for (const group of document.querySelectorAll('#results article')) {
@@ -221,7 +259,7 @@ $('all').onchange = () => selectWithin($('results'), $('all').checked);
 $('clean').onclick = () => {
   pending = selectedRows();
   if (busy || !pending.length) return;
-  $('confirmText').textContent = 'Move these items to the Trash? Total size ' + total(pending) + '.';
+  $('confirmText').textContent = t('Move these items to the Trash? Total size {size}.', {size: total(pending)});
   $('confirmPaths').replaceChildren(...pending.map(item => element('li', item.path)));
   $('dialog').returnValue = 'cancel';
   $('dialog').showModal();
@@ -232,18 +270,36 @@ $('dialog').onclose = async () => {
   pending = [];
   if ($('dialog').returnValue !== 'ok' || !items.length || busy) return;
   setBusy(true);
-  $('status').textContent = 'Moving selected items…';
+  setStatus('Moving selected items…');
   try {
     const result = await requestJson('/api/clean', { ids: items.map(item => item.id) });
-    log('Moved ' + result.moved + ' to ' + (result.trash || 'the system Trash') + '.');
+    log(() => movedMessage(result));
   } catch (error) {
     resetResults();
-    $('status').textContent = error.message + ' Scan again before retrying.';
-    log(error.message);
+    setStatus(() => (error.describe?.() || error.message) + ' ' + t('Scan again before retrying.'));
+    log(error.describe || error.message);
     setBusy(false);
     return;
   }
   await scan();
 };
+
+document.addEventListener('languagechange', () => {
+  for (const item of $('log').children) item.localize?.();
+  const status = cleanupStatus;
+  if (scanned) {
+    const selected = new Set(selectedRows().map(item => item.id));
+    render();
+    for (const box of $('results').querySelectorAll('input[data-id]')) {
+      box.checked = selected.has(box.dataset.id);
+      box.disabled = busy;
+    }
+  } else if (status) {
+    $('results').textContent = t('Run a scan to review local data.');
+  }
+  if (status) setStatus(status);
+  $('scan').textContent = t(busy && !scanned ? 'Scanning…' : 'Scan');
+  updateSelection();
+});
 
 loadAgents();

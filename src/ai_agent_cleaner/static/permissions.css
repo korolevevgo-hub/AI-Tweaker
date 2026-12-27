@@ -25,3 +25,76 @@
   background: #e0f6ee;
 }
 #permissionMessage.error, .permission-notice { color: #835011; background: #fff1d9; }
+
+.sandbox-review {
+  width: min(550px, calc(100vw - 28px));
+  padding: clamp(18px, 3vw, 27px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px #10192f26, 0 2px 6px #10192f14;
+}
+.sandbox-review::backdrop { background: #16213a38; }
+.sandbox-heading, .sandbox-review summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sandbox-heading { font-size: 16px; }
+.sandbox-heading > svg { width: 28px; height: 28px; margin-right: 3px; }
+.sandbox-heading > span { color: var(--muted); }
+.sandbox-heading button {
+  margin-left: auto;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rail);
+  padding: 0 0 2px;
+  width: 27px;
+  height: 27px;
+  color: var(--muted);
+  font-size: 23px;
+  line-height: 1;
+}
+.sandbox-heading button:hover:enabled { color: var(--text); background: var(--line); }
+.sandbox-review #permissionTitle {
+  margin: 22px 0 7px;
+  font-size: clamp(22px, 4vw, 26px);
+  line-height: 1.22;
+  letter-spacing: -.025em;
+}
+.sandbox-review #permissionEffect { margin: 0 0 19px; font-size: 16px; color: var(--muted); }
+.sandbox-review #permissionChange {
+  background: transparent;
+  font: inherit;
+  white-space: normal;
+  padding: 0;
+}
+.sandbox-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8%;
+  color: var(--muted);
+  border-radius: 10px;
+  background: var(--rail);
+  padding: 13px 22px;
+}
+.sandbox-comparison strong { display: block; color: var(--text); font-size: 19px; letter-spacing: -.02em; }
+.sandbox-comparison > div:last-child strong { color: var(--primary); }
+.sandbox-comparison span { font-size: 25px; line-height: 1; }
+.sandbox-review details { border-bottom: 1px solid var(--line); }
+.sandbox-review summary { cursor: pointer; padding: 16px 0; font-size: 15px; font-weight: 600; }
+.sandbox-review summary::-webkit-details-marker { display: none; }
+.sandbox-review details[open] summary svg { transform: rotate(90deg); }
+.sandbox-review summary code { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.sandbox-review pre { margin: 0 0 15px; }
+.sandbox-review #permissionCaution { font-size: 14px; margin: 14px 0 0; }
+.sandbox-review form button { padding: 7px 16px; font-size: 15px; min-width: 90px; }
+@media (max-width: 500px) {
+  .sandbox-heading, .sandbox-review #permissionEffect { font-size: 14px; }
+  .sandbox-comparison { padding: 12px; gap: 6px; font-size: 13px; }
+  .sandbox-comparison strong { font-size: 16px; }
+  .sandbox-review summary { flex-wrap: wrap; }
+  .sandbox-review summary code { flex-basis: 100%; padding-left: 26px; }
+  .sandbox-review form button { padding-inline: 10px; min-width: 0; }
+}

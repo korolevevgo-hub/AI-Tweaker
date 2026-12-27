@@ -1,0 +1,73 @@
+.language-picker {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  align-items: center;
+  font-weight: 460;
+}
+.language-picker:hover { background: var(--line); }
+.language-picker:focus-within { outline: 2px solid var(--primary); }
+.language-picker svg { color: var(--muted); width: 20px; height: 20px; }
+.language-picker svg:last-of-type { margin-left: auto; width: 15px; }
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
+#languageError { font-size: 13px; padding: 4px 12px; color: var(--red); }
+nav button { text-align: start; line-height: 1.35; overflow-wrap: anywhere; }
+nav { min-height: min-content; }
+#lastChecked { text-align: right; }
+.summary-count { white-space: normal; overflow-wrap: anywhere; }
+.summary-count span { max-width: 13em; }
+#scopes { flex-shrink: 0; }
+.recommendation button { max-width: 36%; }
+.recommendation > div { min-width: 0; overflow-wrap: anywhere; }
+.row i, .stats div, .feedback-actions > *, .entry small { overflow-wrap: anywhere; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#permissionTabs, .permissions-bar, .permissions-heading { flex-wrap: wrap; }
+#permissionTabs button { white-space: normal; }
+#scopes button, #permissionTabs button { line-height: 1.4; }
+@media (min-width: 651px) {
+  :root:not(:lang(en)):not(:lang(zh)) { --side: clamp(216px, 22.5vw, 276px); }
+  :root:not(:lang(en)) .summary-count + .summary-count { padding-left: 1.7vw; margin-left: 1.7vw; }
+  :root:not(:lang(en)) .workspace-summary { background-size: 45% auto, auto, auto; }
+}
+@media (max-width: 960px) {
+  .toolbar { flex-wrap: wrap; }
+  nav button, .language-picker { font-size: 14px; gap: 8px; padding-inline: 8px; }
+  .summary-count span { max-width: 8.5em; }
+  .summary-count + .summary-count { padding-left: 12px; margin-left: 12px; }
+  .recommendation button { min-width: 0; }
+}
+@media (max-height: 690px) and (min-width: 651px) {
+  aside { padding-block: 13px 10px; }
+  .brand { margin-bottom: 12px; }
+  nav h2 { margin-top: 8px; }
+  nav button, .language-picker { padding-block: 5px; }
+  nav [data-view="activity"] { margin-bottom: 8px; }
+  .local { padding-top: 8px; margin-top: 6px; }
+}
+@media (max-width: 650px) {
+  aside { position: relative; }
+  .language-picker { position: absolute; right: 12px; top: 10px; padding: 7px; }
+  nav button { overflow-wrap: normal; }
+  .recommendation button { max-width: 100%; }
+  .stats div { padding: 10px; }
+  #lastChecked { display: none; }
+}
+@media (max-width: 440px) {
+  .summary-count span { max-width: 7.5em; }
+  .summary-count + .summary-count { padding-left: 8px; margin-left: 8px; }
+  .stats { grid-template-columns: 1fr; }
+  .language-picker { gap: 5px; }
+  #scopes button { padding-inline: 7px; }
+  .feedback-body .segmented { flex-wrap: wrap; }
+}

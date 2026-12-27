@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-language="__LANGUAGE__">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,68 +12,112 @@
   <link rel="stylesheet" href="/metrics.css">
   <link rel="stylesheet" href="/permissions.css">
   <link rel="stylesheet" href="/security.css">
+  <link rel="stylesheet" href="/feedback.css">
+  <link rel="stylesheet" href="/overview.css">
+  <link rel="stylesheet" href="/usage.css">
+  <link rel="stylesheet" href="/i18n.css">
+  <script defer src="/i18n.js"></script>
   <script defer src="/app.js"></script>
+  <script defer src="/overview.js"></script>
   <script defer src="/workspace.js"></script>
+  <script defer src="/usage.js"></script>
   <script defer src="/metrics.js"></script>
   <script defer src="/permissions.js"></script>
   <script defer src="/security.js"></script>
+  <script defer src="/feedback.js"></script>
 </head>
 <body>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
-    <symbol id="i-mcp" viewBox="0 0 24 24"><path d="M7 8v5a3 3 0 0 0 3 3h7M7 13v6M7 3v1"/><circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="19" r="2.5"/><circle cx="18" cy="16" r="2.5"/><path d="M7 11h7a4 4 0 0 0 4-4"/><circle cx="18" cy="5" r="2.5"/></symbol>
+    <symbol id="i-mcp" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.8"/><rect x="3" y="14" width="18" height="6" rx="1.8"/><path d="M6.5 7h.1M6.5 17h.1M10 7h.1M10 17h.1"/></symbol>
     <symbol id="i-extensions" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></symbol>
     <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
     <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
-    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
-    <symbol id="i-permissions" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 14v3"/></symbol>
+    <symbol id="i-usage" viewBox="0 0 24 24"><path d="M3 3v17h18M8 15v-4m5 4V5m5 10V8"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4.5 18 2.8-9H22"/></symbol>
+    <symbol id="i-permissions" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4v5.5c0 5.3 4.1 9.1 8.2 11.1 4.1-2 8.2-5.8 8.2-11.1V5.4z"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
-    <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5"/></symbol>
-    <symbol id="i-audit" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v5m0 2v.1"/></symbol>
+    <symbol id="i-privacy" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
+    <symbol id="i-audit" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4v5.5c0 5.3 4.1 9.1 8.2 11.1 4.1-2 8.2-5.8 8.2-11.1V5.4zM8.7 11.1l2.4 2.4 4.4-4.4"/></symbol>
     <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
     <symbol id="i-personal" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-feedback" viewBox="0 0 24 24"><path d="M6 4h12a3.5 3.5 0 0 1 3.5 3.5v7A3.5 3.5 0 0 1 18 18h-6l-5 4v-4H6a3.5 3.5 0 0 1-3.5-3.5v-7A3.5 3.5 0 0 1 6 4Z"/></symbol>
+    <symbol id="i-risk" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4v5.5c0 5.3 4.1 9.1 8.2 11.1 4.1-2 8.2-5.8 8.2-11.1V5.4zM12 7v5m0 3v.2"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M2 15 5.4 5.7A1.8 1.8 0 0 1 7 4.5h10a1.8 1.8 0 0 1 1.6 1.2L22 15"/><rect x="2" y="13" width="20" height="7" rx="3"/><path d="M17.5 16.5h.3"/></symbol>
+    <symbol id="agent-codex" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+        <path id="knot" d="M8.7 13.91V6.55l4.85-2.8a5.63 5.63 0 0 1 8.21 6.32"/>
+        <use href="#knot" transform="rotate(60 12 12)"/><use href="#knot" transform="rotate(120 12 12)"/>
+        <use href="#knot" transform="rotate(180 12 12)"/><use href="#knot" transform="rotate(240 12 12)"/><use href="#knot" transform="rotate(300 12 12)"/>
+      </g>
+    </symbol>
+    <symbol id="agent-claude" viewBox="0 0 24 24">
+      <path fill="#d97756" stroke="none" d="m10.5 10-.7-8.6 2-.3.8 8.2L16.2.9l1.9.9-3.7 8.4 6.7-5.3 1.4 1.7-7.1 5 7.6.1-.1 2.2-8.2-.6 7.1 5.1-1.6 1.9-6.3-5.6 2.3 7.8-2.3.6-1.7-8-3.6 7.8-2.1-1.2 4.1-7.1-7.2 4.9-1.4-2 7.1-4.1-8 .3L1 11.5l8.4.4-7.5-4 1.2-2 7.1 4.5-4.8-7.3 2-1.1z"/>
+    </symbol>
+    <linearGradient id="gemini" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d472bf"/><stop offset=".48" stop-color="#866ffc"/><stop offset="1" stop-color="#1b85fc"/></linearGradient>
+    <symbol id="agent-gemini" viewBox="0 0 24 24"><path fill="url(#gemini)" stroke="none" d="M12 0C11.3 7.3 7.3 11.3 0 12c7.3.7 11.3 4.7 12 12 .7-7.3 4.7-11.3 12-12C16.7 11.3 12.7 7.3 12 0Z"/></symbol>
+    <symbol id="agent-cursor" viewBox="0 0 24 24"><path d="M12 1 22 6.5v11L12 23 2 17.5v-11z"/><path fill="currentColor" stroke="none" d="m2 6.5 10 5.6 10-5.6-10 16.4-10-5.4z"/><path d="M12 12v10m-9-15 9 5 9-5"/></symbol>
   </svg>
   <aside>
     <div class="brand"><img src="/favicon.svg" alt="" width="34" height="34">AI Tweaker</div>
     <nav aria-label="Main">
       <button data-view="overview" aria-current="page"><svg><use href="#i-overview"/></svg>Overview</button>
+      <button data-view="usage"><svg><use href="#i-usage"/></svg>Usage</button>
       <h2>Configuration</h2>
-      <button data-view="mcp"><svg><use href="#i-mcp"/></svg>MCP servers<span></span></button>
-      <button data-view="extensions"><svg><use href="#i-extensions"/></svg>Extensions<span></span></button>
-      <button data-view="rules"><svg><use href="#i-rules"/></svg>Project rules<span></span></button>
+      <button data-view="mcp"><svg><use href="#i-mcp"/></svg>MCP servers</button>
+      <button data-view="extensions"><svg><use href="#i-extensions"/></svg>Extensions</button>
+      <button data-view="rules"><svg><use href="#i-rules"/></svg>Project rules</button>
       <button data-view="permissions"><svg><use href="#i-permissions"/></svg>Permissions</button>
-      <h2>Utilities</h2>
+      <h2>Tools</h2>
       <button data-view="audit"><svg><use href="#i-audit"/></svg>Security audit</button>
       <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
       <button data-view="privacy"><svg><use href="#i-privacy"/></svg>Privacy</button>
+      <button id="feedback" aria-haspopup="dialog"><svg><use href="#i-feedback"/></svg>Feedback</button>
     </nav>
+    <label class="language-picker">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <span id="languageName"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>
+      <select id="language" aria-label="Interface language">
+        <option value="system">System language</option>
+        <option value="en" lang="en">English</option>
+        <option value="ru" lang="ru">Русский</option>
+        <option value="zh" lang="zh-Hans">简体中文</option>
+        <option value="es" lang="es">Español</option>
+        <option value="pt" lang="pt-BR">Português (Brasil)</option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+    </label>
+    <div id="languageError" role="alert" hidden></div>
     <div class="local"><i></i><span id="sharingLabel">AI Tweaker</span><small>__VERSION__</small></div>
   </aside>
   <main>
     <div class="toolbar">
       <div id="scopes" class="segmented" aria-label="Settings location">
-        <button id="project" aria-pressed="true"><svg><use href="#i-project"/></svg>Project</button>
-        <button id="personal" aria-pressed="false"><svg><use href="#i-personal"/></svg>Personal</button>
+        <button id="personal" aria-pressed="true"><svg><use href="#i-personal"/></svg>Personal</button>
+        <button id="project" aria-pressed="false"><svg><use href="#i-project"/></svg>Project</button>
       </div>
-      <button id="undo" hidden><svg><use href="#i-undo"/></svg>Undo last change</button>
+      <button id="undo" hidden><svg><use href="#i-undo"/></svg><span id="undoLabel"></span></button>
+      <time id="lastChecked" hidden></time>
       <button id="refresh" aria-label="Refresh settings" title="Refresh settings" hidden><svg><use href="#i-refresh"/></svg></button>
     </div>
     <div class="content">
       <h1 id="pageTitle" tabindex="-1">Overview</h1>
       <p class="subtitle" id="subtitle"></p>
       <div id="settings">
-        <form id="openProject" class="folder">
+        <form id="openProject" class="folder" hidden>
           <label for="projectPath">Project folder</label>
           <div class="input-line">
             <input id="projectPath" type="text" spellcheck="false" placeholder="Enter the full path to a project" autocomplete="off">
             <button type="button" id="browse" hidden>Browse…</button>
             <button id="inspect" class="primary" type="submit">Open project</button>
           </div>
-          <p>Use <button class="link" id="openPersonal" type="button">Personal settings</button> to manage your user configuration across projects.</p>
+          <p><button class="link" id="openPersonal" type="button">Personal settings</button> · <span>Manage settings across all projects.</span></p>
         </form>
         <div id="location" hidden><svg><use href="#i-project"/></svg><bdi id="activeRoot"></bdi><button id="changeFolder" class="link">Change</button></div>
         <div id="notice" role="status" hidden></div>
@@ -96,6 +140,7 @@
           <p id="offerError" role="alert" hidden>Could not save your choice. Try again in Privacy.</p>
         </section>
       </div>
+      <section id="usage" hidden></section>
       <section id="permissions" hidden>
         <div class="permissions-bar">
           <div class="segmented" id="permissionTabs" role="group" aria-label="Permission settings"></div>
