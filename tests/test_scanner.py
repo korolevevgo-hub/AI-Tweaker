@@ -77,6 +77,17 @@ def test_project_directory_rejects_unsafe_components_before_metadata_checks(tmp_
         follows_links.assert_not_called()
 
 
+def test_project_directory_uses_only_no_follow_metadata(tmp_path):
+    root = tmp_path.resolve()
+    file = root / "regular.txt"
+    file.write_text("test")
+    with patch.object(Path, "is_dir", side_effect=AssertionError("unexpected follow")):
+        assert scanner.project_directory(str(root)) == root
+        for path in (file, root / "missing"):
+            with pytest.raises(ValueError, match="existing project folder"):
+                scanner.project_directory(str(path))
+
+
 def test_scan_rechecks_linked_project_parent_before_following_directory(tmp_path):
     home = tmp_path.resolve()
     folder = home / "original" / "project"

@@ -53,23 +53,30 @@ def _is_link(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def has_link(path: Path, home: Path) -> bool:
-    """Check each component without resolving or following the link target."""
+def _inspect_components(path: Path, home: Path) -> Tuple[bool, Optional[os.stat_result]]:
+    """Return whether the path is unsafe and the last no-follow metadata, if present."""
     if not path.is_relative_to(home) or ".." in path.parts:
-        return True
+        return True, None
     current = home
     try:
-        if _is_link(home.lstat()):
-            return True
+        info = current.lstat()
+        if _is_link(info):
+            return True, None
         for part in path.relative_to(home).parts:
             current = current / part
-            if _is_link(current.lstat()):
-                return True
+            info = current.lstat()
+            if _is_link(info):
+                return True, None
     except FileNotFoundError:
-        return False
+        return False, None
     except OSError:
-        return True
-    return False
+        return True, None
+    return False, info
+
+
+def has_link(path: Path, home: Path) -> bool:
+    """Check each component without resolving or following the link target."""
+    return _inspect_components(path, home)[0]
 
 
 def _drive_type(root: str) -> int:
@@ -78,13 +85,19 @@ def _drive_type(root: str) -> int:
     return ctypes.windll.kernel32.GetDriveTypeW(root)
 
 
+def windows_reserved(value: str) -> bool:
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(value)
+    return PureWindowsPath(value).is_reserved()  # Python 3.9–3.12
+
+
 def _windows_volume(path: PureWindowsPath) -> str:
     # Only query an OS drive letter. Never probe a supplied share or device.
     if not path.is_absolute() or len(path.parts) < 2:
         raise ValueError(_INVALID_PROJECT)
     for part in path.parts[1:]:
         if (part.endswith((" ", ".")) or any(c in part for c in ':*?"<>|')
-                or (ntpath.isreserved(part) if hasattr(ntpath, "isreserved") else PureWindowsPath(part).is_reserved())):
+                or windows_reserved(part)):
             raise ValueError(_INVALID_PROJECT)
     for letter in string.ascii_uppercase:
         if path.drive.upper() == letter + ":":
@@ -115,9 +128,12 @@ def project_directory(value: str, home: Optional[Path] = None) -> Path:
     if os.path.commonpath([volume, normalized]) != volume or Path(normalized) == Path(volume):
         raise ValueError(_INVALID_PROJECT)
     folder = Path(normalized)
-    if has_link(folder, Path(volume)):
+    unsafe, info = _inspect_components(folder, Path(volume))
+    if unsafe:
         raise ValueError("Enter the original project folder instead of a link or junction.")
-    if not folder.is_dir():
+    # Use the same no-follow result that passed the link check. A separate
+    # is_dir() could follow a replacement link between the two system calls.
+    if info is None or not stat.S_ISDIR(info.st_mode):
         raise ValueError(_INVALID_PROJECT)
     return folder
 

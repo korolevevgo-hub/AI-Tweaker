@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from .scanner import has_link
+from .scanner import has_link, windows_reserved
 
 
 def save_report(payload, choose_file, home):
@@ -20,7 +20,7 @@ def save_report(payload, choose_file, home):
     path = Path(selected)
     if (not path.is_absolute() or path.suffix.lower() != ".md" or ".." in path.parts
             or path.drive.startswith("\\") or ":" in path.name or has_link(path, Path(path.anchor))
-            or (os.name == "nt" and (path.is_reserved() or not path.is_relative_to(home)))):
+            or (os.name == "nt" and (windows_reserved(str(path)) or not path.is_relative_to(home)))):
         raise ValueError("Choose a new Markdown file in a private folder.")
 
     # Never overwrite existing files, including hard links. On Windows rely on the

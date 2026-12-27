@@ -1,16 +1,15 @@
 """Exclusive publication of reviewed files. Only callers select allowed sources."""
 
 import ctypes
-import ntpath
 import os
 import secrets
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
-from .scanner import _is_link, has_link
+from .scanner import _is_link, has_link, windows_reserved
 
 
 _CHANGED = "The file or its folders changed. Review again."
@@ -34,9 +33,7 @@ def _identity(info):
 def _invalid_part(part):
     if not part or part.endswith((".", " ")) or not part.isprintable() or any(c in part for c in '\\:*?"<>|'):
         return True
-    if hasattr(ntpath, "isreserved"):
-        return ntpath.isreserved(part)
-    return PureWindowsPath(part).is_reserved()  # Python 3.9–3.12
+    return windows_reserved(part)
 
 
 def _absent(path, directory):
