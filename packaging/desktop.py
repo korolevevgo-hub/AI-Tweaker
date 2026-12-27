@@ -81,6 +81,8 @@ def check_window(window, ready, test_home):
                  "!document.getElementById('settings').inert")
             click('nav [data-view="profiles"]')
             wait("document.querySelector('#profiles .profile-summary')")
+            click('nav [data-view="sync"]')
+            wait("document.querySelector('#sync .sync-folder')")
             click('nav [data-view="doctor"]')
             wait("document.querySelector('#doctor .doctor-score')")
             click('nav [data-view="privacy"]')

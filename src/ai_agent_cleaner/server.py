@@ -18,6 +18,7 @@ from .feedback import save_report
 from .local_logs import LocalLogs
 from .metrics import Metrics
 from .permissions import Permissions
+from .profile_sync import ProfileSync
 from .profiles import Profiles
 from .scanner import cache_preview, has_link, scan
 from .security_audit import audit
@@ -31,6 +32,8 @@ ASSETS = {
     "/doctor.css": ("doctor.css", "text/css"),
     "/profiles.js": ("profiles.js", "text/javascript"),
     "/profiles.css": ("profiles.css", "text/css"),
+    "/sync.js": ("sync.js", "text/javascript"),
+    "/sync.css": ("sync.css", "text/css"),
     "/usage.js": ("usage.js", "text/javascript"),
     "/usage.css": ("usage.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
@@ -64,6 +67,7 @@ OPERATIONS = {
     "/api/cache-preview": "scan",
     "/api/doctor": "doctor",
     "/api/profiles": "profiles",
+    "/api/sync": "sync", "/api/sync/select": "sync",
     "/api/usage": "usage", "/api/usage/rates": "usage",
     "/api/language": "language",
 }
@@ -79,6 +83,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.usage_models = set()
         self.workspace = Workspace(home)
         self.profiles = Profiles(home, self.workspace)
+        self.profile_sync = ProfileSync(self.profiles)
         self.permissions = Permissions(home, logs=self.logs)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
@@ -98,6 +103,7 @@ class CleanerServer(ThreadingHTTPServer):
                 self.logs.record("activity", "app.stopped")
             self.metrics.close()
             self.findings.clear()
+            self.profile_sync = None
             self.profiles = None
             self.workspace = None
             self.permissions = None
@@ -225,6 +231,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/browse" and self.server.choose_folder and not payload:
                 # Do not keep the filesystem lock while the native dialog is open.
                 result = {"root": self.server.choose_folder()}
+            elif self.path == "/api/sync/select" and self.server.choose_folder and not payload:
+                selected = self.server.choose_folder()
+                with self.server.operation:
+                    result = self.server.profile_sync.select(selected)
             elif self.path == "/api/feedback/save":
                 result = save_report(payload, self.server.choose_report, self.server.home)
             else:
@@ -255,6 +265,11 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/sync":
+            result = self.server.profile_sync.dispatch(payload)
+            if payload.get("action") == "confirm":
+                logs.record("security", "sync.confirmed")
+            return result
         if self.path == "/api/profiles":
             result = self.server.profiles.dispatch(payload)
             if payload.get("action") == "apply":
@@ -281,7 +296,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}

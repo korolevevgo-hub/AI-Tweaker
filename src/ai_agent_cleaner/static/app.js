@@ -9,7 +9,7 @@ let busy = false;
 for (const [name, client] of [['error', 'error'], ['unhandledrejection', 'rejection']]) {
   window.addEventListener(name, event => {
     const payload = {client};
-    for (const source of ['app', 'i18n', 'profiles', 'doctor', 'usage', 'workspace', 'overview', 'permissions', 'security', 'metrics', 'feedback']) {
+    for (const source of ['app', 'i18n', 'sync', 'profiles', 'doctor', 'usage', 'workspace', 'overview', 'permissions', 'security', 'metrics', 'feedback']) {
       if (event.filename === location.origin + '/' + source + '.js' && event.lineno > 0) {
         Object.assign(payload, {source, line: event.lineno});
         break;

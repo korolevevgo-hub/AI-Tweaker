@@ -4,6 +4,7 @@ const sections = {
   overview: ['Overview', ''],
   doctor: ['MCP Doctor', ''],
   profiles: ['Profiles', ''],
+  sync: ['Sync', ''],
   usage: ['Usage', ''],
   mcp: ['MCP servers', 'Inspect connections and control which servers an agent may load.'],
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
@@ -58,6 +59,7 @@ function go(next) {
   renderWorkspace();
   if (view === 'doctor') window.loadDoctor();
   if (view === 'profiles') window.loadProfiles();
+  if (view === 'sync') window.loadSync();
   if (view === 'usage') window.loadUsage();
   if (view === 'privacy') window.updateMetrics?.();
   if (view === 'permissions') window.loadPermissions?.();
@@ -161,6 +163,7 @@ function renderWorkspace() {
   $('settings').hidden = !config;
   $('doctor').hidden = view !== 'doctor';
   $('profiles').hidden = view !== 'profiles';
+  $('sync').hidden = view !== 'sync';
   $('usage').hidden = view !== 'usage';
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';

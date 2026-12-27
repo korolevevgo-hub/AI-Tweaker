@@ -44,6 +44,7 @@ def api(tmp_path, monkeypatch, request):
             finally:
                 conn.close()
 
+        call.server = httpd
         call.metrics = httpd.metrics
         call.token = httpd.token
         try:
@@ -589,3 +590,34 @@ def test_profiles_require_review_and_preserve_undo(api, tmp_path):
     assert api("/api/undo", {"id": changed["undo"]["id"]})[0] == 200
     assert file.read_bytes() == original
     assert "private-cmd" not in (tmp_path / "home/.ai-tweaker/profiles.json").read_text()
+
+
+def test_sync_picker_rejects_paths_and_uses_a_native_selection(api, tmp_path):
+    endpoint = "/api/sync/select"
+    folder = tmp_path / "chosen"
+    folder.mkdir()
+    assert api("/api/workspace", {"scope": "personal"})[0] == 200
+    assert api(endpoint, {})[0] == 400
+    assert api("/api/sync", {}, token=False)[0] == 403
+    assert api("/api/sync", {})[1]["folder"] is None
+    opened = []
+
+    def picker():
+        assert not api.server.operation.locked()
+        opened.append(True)
+        return str(folder)
+
+    api.server.choose_folder = picker
+    assert api(endpoint, {}, token=False)[0] == 403
+    assert api(endpoint, {"folder": str(tmp_path)})[0] == 400
+    assert not opened
+    status, selection = api(endpoint, {})
+    assert status == 200 and selection["folder"] == str(folder / "AI-Tweaker") and len(opened) == 1
+    api.server.choose_folder = lambda: None
+    status, canceled = api(endpoint, {})
+    assert status == 200 and canceled["canceled"] and canceled["folder"] == str(folder / "AI-Tweaker")
+    assert not list(folder.iterdir())
+    assert api("/api/sync", {"action": "disconnect", "context": selection["context"]})[0] == 409
+    status, closed = api("/api/sync", {"action": "disconnect", "context": canceled["context"]})
+    assert status == 200 and closed["folder"] is None
+    assert not list(folder.iterdir())

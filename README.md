@@ -124,6 +124,25 @@ project paths. Names and relative file names can still be sensitive. Inspect the
 JSON before sharing it. Import creates a new local profile without changing
 agent settings. Only import snapshots from people you trust.
 
+## Transfer profiles between devices
+
+1. Save a profile, open **Sync** in the desktop app and choose a folder that
+   your own file sync service keeps on both devices. Keep it outside shared
+   repositories. AI Tweaker remembers the choice only until you quit.
+2. Select a profile and review its contents before confirming publication.
+   The app creates a new JSON file in an **AI-Tweaker** subfolder. Anyone with
+   access can read the profile name, scope, timestamp, names, relative locations
+   and states. These snapshots are not encrypted by AI Tweaker.
+3. On the other device, select the matching Personal or Project location, then
+   open the synced folder and review the snapshot. Import under a new name.
+   Review the differences in **Profiles** and approve each edit separately.
+
+Use a locally available folder without symlinks, junctions or Windows reparse
+points. Some cloud providers use these for placeholders, which are rejected.
+Transfer is manual. There is no account, background upload, automatic merge or
+deletion. Disconnect forgets the folder and leaves its files in place. The
+browser interface supports portable profile JSON without a native folder picker.
+
 ## MCP Doctor
 
 Open **MCP Doctor** to inspect the personal or project location selected in
@@ -194,7 +213,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **0.8.0**. Check
+The current development version is **0.9.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -341,6 +360,7 @@ python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/doctor.js
 node --check src/ai_agent_cleaner/static/profiles.js
+node --check src/ai_agent_cleaner/static/sync.js
 node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js
