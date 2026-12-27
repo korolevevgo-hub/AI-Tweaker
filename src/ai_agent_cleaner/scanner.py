@@ -1,10 +1,12 @@
 import glob
 import hashlib
+import ntpath
 import os
 import shutil
 import stat
+import string
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from .catalog import load_catalog
@@ -28,6 +30,7 @@ SYSTEM_FOLDERS = {
     "$XDG_CONFIG_HOME": ".config",
 }
 SHARED = Agent("shared", "Shared project instructions", (), (), (), ())
+_INVALID_PROJECT = "Choose an existing project folder using its full path."
 
 
 def _expand(raw: str, home: Path) -> Path:
@@ -67,6 +70,56 @@ def has_link(path: Path, home: Path) -> bool:
     except OSError:
         return True
     return False
+
+
+def _drive_type(root: str) -> int:
+    import ctypes
+
+    return ctypes.windll.kernel32.GetDriveTypeW(root)
+
+
+def _windows_volume(path: PureWindowsPath) -> str:
+    # Only query an OS drive letter. Never probe a supplied share or device.
+    if not path.is_absolute() or len(path.parts) < 2:
+        raise ValueError(_INVALID_PROJECT)
+    for part in path.parts[1:]:
+        if (part.endswith((" ", ".")) or any(c in part for c in ':*?"<>|')
+                or (ntpath.isreserved(part) if hasattr(ntpath, "isreserved") else PureWindowsPath(part).is_reserved())):
+            raise ValueError(_INVALID_PROJECT)
+    for letter in string.ascii_uppercase:
+        if path.drive.upper() == letter + ":":
+            root = letter + ":\\"
+            if _drive_type(root) in (2, 3):  # DRIVE_REMOVABLE, DRIVE_FIXED
+                return root
+            break
+    raise ValueError(_INVALID_PROJECT)
+
+
+def project_directory(value: str, home: Optional[Path] = None) -> Path:
+    """Validate a local scan root without resolving a link or changing volume."""
+    if not isinstance(value, str) or any(ord(char) < 32 for char in value):
+        raise ValueError(_INVALID_PROJECT)
+    value = value.strip()
+    if value.startswith(("//", "\\\\")):
+        raise ValueError(_INVALID_PROJECT)
+    if home is not None and (value == "~" or value.startswith("~/") or
+                             (os.name == "nt" and value.startswith("~\\"))):
+        value = str(home) + value[1:]
+    path = Path(value)
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError(_INVALID_PROJECT)
+    volume = _windows_volume(path) if os.name == "nt" else "/"
+    # Perform lexical normalization only after rejecting parent components.
+    # Projects can live outside the user's home, but never at a volume root.
+    normalized = os.path.abspath(value)
+    if os.path.commonpath([volume, normalized]) != volume or Path(normalized) == Path(volume):
+        raise ValueError(_INVALID_PROJECT)
+    folder = Path(normalized)
+    if has_link(folder, Path(volume)):
+        raise ValueError("Enter the original project folder instead of a link or junction.")
+    if not folder.is_dir():
+        raise ValueError(_INVALID_PROJECT)
+    return folder
 
 
 def is_cleanup_path(finding: Finding, home: Path) -> bool:
@@ -175,7 +228,10 @@ def _project_matches(agents: Sequence[Agent], roots: Sequence[Path]):
             markers[Path(marker)] = owner
 
     for root in dict.fromkeys(roots):
-        if not root.is_dir() or has_link(root, root):
+        # Recheck the whole path just before walking, including for direct callers.
+        try:
+            root = project_directory(str(root))
+        except (ValueError, OSError):
             continue
         for current, dirs, files in os.walk(root, followlinks=False):
             base = Path(current)

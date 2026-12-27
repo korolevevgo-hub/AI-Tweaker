@@ -21,7 +21,7 @@ from .metrics import Metrics
 from .permissions import Permissions
 from .profile_sync import ProfileSync
 from .profiles import Profiles
-from .scanner import cache_preview, has_link, scan
+from .scanner import cache_preview, project_directory, scan
 from .security_audit import audit
 from .workspace import Conflict, Workspace
 
@@ -122,18 +122,7 @@ def project_roots(home, query):
         return []
     if "root" not in query:
         raise ValueError("Choose a project folder first.")
-    roots = []
-    for value in query["root"]:
-        path = Path(value.strip())
-        if path.parts and path.parts[0] == "~":
-            path = home.joinpath(*path.parts[1:])
-        if (not path.is_absolute() or path == Path(path.anchor) or ".." in path.parts
-                or path.drive.startswith("\\") or not path.is_dir()):
-            raise ValueError("Choose an existing project folder using its full path.")
-        if has_link(path, Path(path.anchor)):
-            raise ValueError("Enter the original project folder instead of a link or junction.")
-        roots.append(path)
-    return roots
+    return [project_directory(value, home) for value in query["root"]]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -141,13 +130,20 @@ class Handler(BaseHTTPRequestHandler):
         # The request line may contain a private project path.
         pass
 
+    def end_headers(self):
+        # Cover built-in HTTP errors as well as assets and JSON responses.
+        # Forms close native dialogs or use JS with same-origin fetch.
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
+                         "base-uri 'none'; object-src 'none'; form-action 'none'")
+        super().end_headers()
+
     def send_body(self, body, content_type, status=200):
         self.send_response(status)
         self.send_header("Content-Type", content_type + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(body)
 

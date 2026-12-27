@@ -1,11 +1,12 @@
 import json
 import os
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest.mock import patch
 
 import pytest
 
+from ai_agent_cleaner import scanner
 from ai_agent_cleaner.catalog import load_catalog
 from ai_agent_cleaner.scanner import cache_preview, has_link, path_snapshot, scan
 
@@ -60,6 +61,61 @@ def test_scan_known_and_project_paths(tmp_path):
     assert {(item.category, item.path) for item in findings} == {
         ("data", data), ("project", marker)
     }
+
+
+def test_project_directory_rejects_unsafe_components_before_metadata_checks(tmp_path):
+    root = tmp_path.resolve()
+    with patch.object(Path, "lstat") as metadata, patch.object(Path, "is_dir") as follows_links:
+        for value in (str(root / ".." / root.name), root.anchor, "relative", "~/../other",
+                      "//host.invalid/share", r"\\?\C:\project", str(root) + "\0"):
+            with pytest.raises(ValueError):
+                scanner.project_directory(value, root)
+        with patch.object(os.path, "commonpath", return_value="outside"):
+            with pytest.raises(ValueError):
+                scanner.project_directory(str(root))
+        metadata.assert_not_called()
+        follows_links.assert_not_called()
+
+
+def test_scan_rechecks_linked_project_parent_before_following_directory(tmp_path):
+    home = tmp_path.resolve()
+    folder = home / "original" / "project"
+    folder.mkdir(parents=True)
+    selected = scanner.project_directory(str(folder))
+    folder.parent.rename(home / "moved")
+    try:
+        folder.parent.symlink_to(home / "moved", target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(str(exc))
+    with patch.object(Path, "is_dir") as follows_links, patch.object(os, "walk") as walk:
+        with pytest.raises(ValueError, match="original project folder"):
+            scanner.project_directory(str(selected))
+        assert scan([], home, [selected], include_projects=True) == []
+        follows_links.assert_not_called()
+        walk.assert_not_called()
+
+
+@pytest.mark.parametrize("value", [
+    "C:\\", r"C:relative", r"\project", r"\\host.invalid\share\project", r"\\?\C:\project",
+    r"\\.\C:\project", r"C:\NUL\project", r"C:\project:stream", r"C:\project.\sub", r"C:\..\project",
+])
+def test_windows_rejects_nonlocal_syntax_and_device_names_without_probing(value):
+    with patch.object(scanner, "_drive_type") as drive_type:
+        with pytest.raises(ValueError):
+            scanner._windows_volume(PureWindowsPath(value))
+        drive_type.assert_not_called()
+
+
+@pytest.mark.parametrize("kind", [0, 1, 2, 3, 4, 5, 6])
+def test_windows_allows_only_local_fixed_or_removable_volumes(kind):
+    with patch.object(scanner, "_drive_type", return_value=kind) as drive_type:
+        path = PureWindowsPath(r"d:\Work projects\example")
+        if kind in (2, 3):
+            assert scanner._windows_volume(path) == "D:\\"
+        else:
+            with pytest.raises(ValueError):
+                scanner._windows_volume(path)
+        drive_type.assert_called_once_with("D:\\")
 
 
 def test_project_scan_is_opt_in(tmp_path):

@@ -377,15 +377,23 @@ AI-Tweaker/
 
 ## Development and tests
 
-Use Python 3.12 for desktop builds. Build on each target operating system from an
-activated virtual environment. The build script opens the packaged window, checks
+Use uv 0.14.0 with its managed CPython 3.14.11. Build on the target operating system.
+Choose the matching lock directory in the commands below. On Windows, use Git Bash
+and activate `.venv/Scripts/activate`. The build script opens the packaged window, checks
 the catalog, then toggles and undoes an MCP, plugin and rule change in a temporary project.
 It also applies and undoes a restriction for each agent in a temporary home directory.
 The packaged test checks that a risky fixture is reported and the local logs
 contain the expected events.
 
 ```bash
-python -m pip install -e ".[desktop]" pytest
+target=macos-arm64  # or macos-x86_64, windows-x86_64, linux-x86_64
+uv venv --managed-python --python 3.14.11
+source .venv/bin/activate
+uv pip install --require-hashes --only-binary=:all: -r requirements/bootstrap/requirements.txt
+uv pip install --require-hashes --no-build-isolation --only-binary=:all: --no-binary=proxy-tools -r "requirements/$target/requirements.txt"
+uv pip check
+export PYTHONPATH=src
+python -I scripts/check-runtime.py
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/doctor.js
@@ -407,6 +415,13 @@ node scripts/test-site-metrics.cjs
 node --test relay/worker.test.mjs
 python scripts/build-desktop.py
 ```
+
+Regenerate all lock files with `python scripts/lock-desktop.py` when updating
+dependencies. Review the resolved versions and hashes in the pull request.
+The only permitted source distribution is proxy-tools. Its builder uses the
+hash-checked bootstrap packages. A tag must match the package version and the
+current main commit from a merged pull request. Checks run on every pull request,
+weekly, and again before publication.
 
 The output is in `dist/desktop/`. On macOS, `./scripts/build-binary.sh` also builds
 the standalone browser launcher. On a headless Linux builder, install the libraries
