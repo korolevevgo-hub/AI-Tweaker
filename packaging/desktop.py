@@ -79,6 +79,8 @@ def check_window(window, ready, test_home):
             click("#inspect")
             wait("document.querySelector('#overview .mcp .number')?.textContent === '1' && "
                  "!document.getElementById('settings').inert")
+            click('nav [data-view="profiles"]')
+            wait("document.querySelector('#profiles .profile-summary')")
             click('nav [data-view="doctor"]')
             wait("document.querySelector('#doctor .doctor-score')")
             click('nav [data-view="privacy"]')
@@ -87,7 +89,7 @@ def check_window(window, ready, test_home):
                  "JSON.parse(document.querySelector('#previewFields').textContent || '{}').mcp_total === 1")
             for kind in ("mcp", "extensions", "rules"):
                 click(f'nav [data-view="{kind}"]')
-                wait("document.querySelector('#entries .switch')")
+                wait("document.querySelector('#entries .switch') && !document.getElementById('settings').inert")
                 click("#entries .switch")
                 click("#confirmChange")
                 wait("!document.getElementById('undo').hidden && !document.getElementById('settings').inert")

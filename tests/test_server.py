@@ -556,3 +556,36 @@ def test_mcp_doctor_uses_scope_and_preserves_pending_edits(api, tmp_path):
     status, data = api(endpoint, {"scope": "project"})
     assert status == 200 and data["score"] == 100
     assert "private-value" not in json.dumps(data)
+
+
+def test_profiles_require_review_and_preserve_undo(api, tmp_path):
+    file = tmp_path / "home/.codex/config.toml"
+    original = b'[mcp_servers.docs]\ncommand = "private-cmd"\n'
+    file.write_bytes(original)
+    endpoint = "/api/profiles"
+    assert api(endpoint, {}, token=False)[0] == 403
+    assert api("/api/workspace", {"scope": "personal"})[0] == 200
+    status, initial = api(endpoint, {})
+    assert status == 200 and initial["count"] == 1
+    save = {"action": "save", "name": "Work", "context": initial["context"]}
+    status, saved = api(endpoint, save)
+    assert status == 200 and len(saved["profiles"]) == 1
+    assert api(endpoint, save)[0] == 409
+    status, preview = api(endpoint, {"context": saved["context"], "action": "review", "id": "safe"})
+    assert status == 200 and "private-cmd" not in json.dumps(preview)
+    assert file.read_bytes() == original
+    change, = preview["review"]["changes"]
+    apply = {"action": "apply", "context": preview["context"], "key": change["key"]}
+    # Going back to the list invalidates the previously issued action.
+    status, reset = api(endpoint, {})
+    assert status == 200 and reset["review"] is None
+    assert api(endpoint, apply)[0] == 409
+    assert file.read_bytes() == original
+    status, preview = api(endpoint, {"context": reset["context"], "action": "review", "id": "safe"})
+    apply = {"action": "apply", "context": preview["context"], "key": preview["review"]["changes"][0]["key"]}
+    status, changed = api(endpoint, apply)
+    assert status == 200 and file.read_bytes() != original
+    assert api(endpoint, apply)[0] == 409
+    assert api("/api/undo", {"id": changed["undo"]["id"]})[0] == 200
+    assert file.read_bytes() == original
+    assert "private-cmd" not in (tmp_path / "home/.ai-tweaker/profiles.json").read_text()

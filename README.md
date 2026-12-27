@@ -110,6 +110,20 @@ a single tool leaves other tools available. For example, a Claude Code shell
 command can still write files when Edit is denied, and the Codex shell network
 setting does not cover MCP servers or web search.
 
+## Profiles
+
+Save the current editable switches in **Profiles**. Personal and project profiles
+are stored separately in `~/.ai-tweaker/profiles.json`. The built-in preset
+proposes turning off editable MCP servers and extensions while keeping rules.
+Review differences, apply one change at a time and use Undo to restore the last
+edit. The app checks for stale files before writing. Missing items are skipped.
+
+A portable profile contains names, relative configuration locations and enabled
+states. It omits server commands, URLs, credentials, rule contents and absolute
+project paths. Names and relative file names can still be sensitive. Inspect the
+JSON before sharing it. Import creates a new local profile without changing
+agent settings. Only import snapshots from people you trust.
+
 ## MCP Doctor
 
 Open **MCP Doctor** to inspect the personal or project location selected in
@@ -180,7 +194,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **0.7.0**. Check
+The current development version is **0.8.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -326,6 +340,7 @@ python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
 node --check src/ai_agent_cleaner/static/doctor.js
+node --check src/ai_agent_cleaner/static/profiles.js
 node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js

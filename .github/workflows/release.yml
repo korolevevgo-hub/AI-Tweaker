@@ -73,6 +73,7 @@ jobs:
         run: |
           node --check src/ai_agent_cleaner/static/app.js
           node --check src/ai_agent_cleaner/static/doctor.js
+          node --check src/ai_agent_cleaner/static/profiles.js
           node --check src/ai_agent_cleaner/static/usage.js
           node --check src/ai_agent_cleaner/static/i18n.js
           node --check src/ai_agent_cleaner/static/workspace.js

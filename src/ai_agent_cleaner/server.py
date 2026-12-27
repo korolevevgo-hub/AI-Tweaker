@@ -18,6 +18,7 @@ from .feedback import save_report
 from .local_logs import LocalLogs
 from .metrics import Metrics
 from .permissions import Permissions
+from .profiles import Profiles
 from .scanner import cache_preview, has_link, scan
 from .security_audit import audit
 from .workspace import Conflict, Workspace
@@ -28,6 +29,8 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/doctor.js": ("doctor.js", "text/javascript"),
     "/doctor.css": ("doctor.css", "text/css"),
+    "/profiles.js": ("profiles.js", "text/javascript"),
+    "/profiles.css": ("profiles.css", "text/css"),
     "/usage.js": ("usage.js", "text/javascript"),
     "/usage.css": ("usage.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
@@ -60,6 +63,7 @@ OPERATIONS = {
     "/api/feedback/save": "feedback",
     "/api/cache-preview": "scan",
     "/api/doctor": "doctor",
+    "/api/profiles": "profiles",
     "/api/usage": "usage", "/api/usage/rates": "usage",
     "/api/language": "language",
 }
@@ -74,6 +78,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.findings = {}
         self.usage_models = set()
         self.workspace = Workspace(home)
+        self.profiles = Profiles(home, self.workspace)
         self.permissions = Permissions(home, logs=self.logs)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
@@ -93,6 +98,7 @@ class CleanerServer(ThreadingHTTPServer):
                 self.logs.record("activity", "app.stopped")
             self.metrics.close()
             self.findings.clear()
+            self.profiles = None
             self.workspace = None
             self.permissions = None
 
@@ -249,6 +255,14 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/profiles":
+            result = self.server.profiles.dispatch(payload)
+            if payload.get("action") == "apply":
+                metrics.preview = None
+                workspace = self.server.workspace
+                logs.record("security", "profile.applied", scope=result["scope"],
+                            kind=workspace.last_change_kind, action=workspace.last_change_action)
+            return result
         if self.path == "/api/usage" and payload.keys() == {"days"}:
             result = usage.report(self.server.home, payload["days"])
             self.server.usage_models = {(row["agent"], row["model"]) for row in result["rates"]}
@@ -267,7 +281,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}
