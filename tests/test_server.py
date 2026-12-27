@@ -53,6 +53,35 @@ def api(tmp_path, monkeypatch, request):
             worker.join()
 
 
+def test_language_setting_is_local_validated_and_independent_of_actions(api, tmp_path):
+    profile = tmp_path / "home/.ai-tweaker"
+    endpoint = "/api/language"
+    assert api(endpoint, {"language": "ru"}, token=False)[0] == 403
+    for payload in ({}, {"language": None}, {"language": ["es"]}, {"language": "../de"},
+                    {"language": "ru", "target": "other"}):
+        assert api(endpoint, payload)[0] == 400
+    assert not profile.exists()
+    config = tmp_path / "home/.codex/config.toml"
+    config.write_bytes(b"[mcp_servers.docs]\nenabled = false\n")
+    item, = api("/api/workspace", {"scope": "personal"})[1]["items"]
+    for code in ("ru", "zh", "es", "pt", "fr", "de", "en", "system"):
+        assert api(endpoint, {"language": code}) == (200, {"language": code})
+        assert (profile / "language").read_text(encoding="ascii") == code
+    assert [entry.name for entry in profile.iterdir()] == ["language"]
+    assert api("/api/toggle", {"id": item["id"]}) == (200, {"changed": True})
+
+
+def test_cache_preview_is_read_only_and_preserves_a_cleanup_selection(api, tmp_path):
+    rows = api("/api/scan?agent=codex")[1]["findings"]
+    cache_id = next(item["id"] for item in rows if item["category"] == "cache")
+    assert api("/api/cache-preview", {}, token=False)[0] == 403
+    assert api("/api/cache-preview", {"root": str(tmp_path)})[0] == 400
+    assert api("/api/cache-preview", {}) == (200, {"bytes": 4})
+    assert (tmp_path / "home/.codex/cache/file").read_bytes() == b"data"
+    assert api("/api/clean", {"ids": [cache_id]})[0] == 200
+    assert api("/api/cache-preview", {}) == (200, {"bytes": 0})
+
+
 def test_only_current_eligible_selection_can_move(api, tmp_path):
     assert api("/api/scan", token=False)[0] == 403
     rows = api("/api/scan?agent=codex")[1]["findings"]

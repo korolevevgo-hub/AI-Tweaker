@@ -3,6 +3,7 @@ import hashlib
 import os
 import shutil
 import stat
+import time
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
 
@@ -126,6 +127,44 @@ def path_size(path: Path) -> int:
 
 def path_snapshot(path: Path) -> Optional[str]:
     return _measure(path, check_cleanup=True)[2]
+
+
+def cache_preview(agents: Iterable[Agent], home: Path) -> Optional[int]:
+    """Bound the startup check to cache metadata. Only a full scan grants cleanup IDs."""
+    deadline = time.monotonic() + 0.35
+    pending = [_expand(raw, home) for agent in agents for raw in agent.cache_paths]
+    visited = set()
+    total = 0
+    remaining = 20_000
+    while pending:
+        path = pending.pop()
+        if time.monotonic() >= deadline:
+            return None
+        if has_link(path, home):
+            continue
+        try:
+            info = path.lstat()
+            identity = _identity(path, info)
+            if identity in visited or not stat.S_ISDIR(info.st_mode) or _is_link(info):
+                continue
+            visited.add(identity)
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    remaining -= 1
+                    if remaining < 0 or time.monotonic() >= deadline:
+                        return None
+                    info = entry.stat(follow_symlinks=False)
+                    if _is_link(info) or entry.name.casefold() in PROTECTED_NAMES:
+                        continue
+                    if stat.S_ISDIR(info.st_mode):
+                        pending.append(Path(entry.path))
+                    elif stat.S_ISREG(info.st_mode):
+                        total += info.st_size
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return None
+    return total
 
 
 def _project_matches(agents: Sequence[Agent], roots: Sequence[Path]):

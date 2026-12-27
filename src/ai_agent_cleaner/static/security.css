@@ -9,7 +9,7 @@
 #auditReport .warning { color: #93540e; }
 .audit-finding { padding: 18px 20px; }
 .audit-finding + .audit-finding { border-top: 1px solid var(--line); }
-.risk { border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 640; }
+.audit-heading .risk { border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 640; }
 .risk.high { background: #fee9ea; }
 .risk.warning { background: #fff0d6; }
 .risk.info { background: var(--rail); color: var(--muted); }

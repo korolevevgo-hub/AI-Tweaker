@@ -9,6 +9,37 @@ Manage permissions, MCP servers, plugins and instruction files for AI coding age
 review one change at a time and undo the last change during the session.
 The original AI Agent Cleaner is now the **Cleanup** section.
 
+## Interface language
+
+Use the globe at the bottom of the sidebar to choose English, Русский,
+简体中文, Español, Português (Brasil), Français or Deutsch. **System language**
+follows the system or browser language preferences and falls back to English.
+Switching languages keeps your current project, filters and cleanup selection.
+AI Tweaker loads translations locally and saves your choice in
+`~/.ai-tweaker/language`. If it cannot save the preference, it shows a warning
+and uses your choice for the current session.
+
+Names, paths, code and your feedback text stay as written. The exported
+Markdown report uses English section headings.
+
+## Overview
+
+AI Tweaker opens **Personal** and reads supported settings on this device.
+The overview counts configured MCP servers and extensions, including disabled
+entries. Detected agents are identified from valid configuration files and
+project rules. These counts do not indicate which processes are running.
+Choose **Project** to see counts for one folder, including its project rules.
+
+The overview runs a read-only security audit and highlights the first finding.
+For a supported Codex full-access setting, **Review access** shows the proposed
+line before you can confirm a change. Restart Codex to pick up the new default.
+Use **Permissions → Codex** to undo it while the file remains unchanged.
+Custom profiles and project overrides require manual review.
+
+The personal overview also estimates cache sizes from local file metadata.
+If the quick check reaches its time or entry limit, use **Review files** for
+a full scan. Moving anything to the Trash requires a selection and confirmation.
+
 ## Manage agent settings
 
 Choose **Project** and enter the full path to one project folder, or choose
@@ -34,7 +65,7 @@ servers you trust. Your agent may execute their code the next time it starts.
 Restart the affected agent to pick up changes. The app shows file settings.
 Other configuration layers and organization policies can affect what actually runs.
 
-**Undo last change** restores the exact previous file contents or rule filename.
+The toolbar **Undo** action restores the exact previous file contents or rule filename.
 The workspace keeps one undo step in memory for the current session. A later change
 replaces it, and stopping the app or local server ends the session. If a file changed since
 inspection, inspect it again before editing. Use Git or your own backups for
@@ -111,9 +142,21 @@ across launches independently of optional statistics. AI Tweaker never uploads
 these files. The **This session** list may display names and paths in the window.
 Those details are omitted from persistent logs.
 
+## Feedback
+
+Choose **Feedback** to draft a bug report or feature request. Review the
+Markdown before copying it or saving it to a new file. You can omit the app
+version and operating system. The app attaches no logs or configuration files.
+The draft is discarded when you close the dialog.
+
+The local check can flag some credentials, links and paths. Review the text
+yourself before sharing. **Open GitHub** opens a blank public issue form.
+Paste and submit only the information you want to make public. Follow
+[the security policy](SECURITY.md) for suspected vulnerabilities.
+
 ## Desktop downloads
 
-The current development version is **0.4.0**. Check
+The current development version is **0.5.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -258,7 +301,10 @@ contain the expected events.
 python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
+node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js
+node --check src/ai_agent_cleaner/static/overview.js
+node --check src/ai_agent_cleaner/static/feedback.js
 node --check src/ai_agent_cleaner/static/metrics.js
 node --check src/ai_agent_cleaner/static/permissions.js
 node --check src/ai_agent_cleaner/static/security.js

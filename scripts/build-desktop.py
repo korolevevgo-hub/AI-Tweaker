@@ -78,6 +78,7 @@ def macos():
     properties.update(
         CFBundleShortVersionString=version,
         CFBundleVersion=version,
+        CFBundleLocalizations=["en", "ru", "zh-Hans", "es", "pt-BR", "fr", "de"],
         NSDesktopFolderUsageDescription="Check the project folders you choose on your Desktop.",
         NSDocumentsFolderUsageDescription="Check the project folders you choose in Documents.",
         NSAppTransportSecurity={"NSAllowsLocalNetworking": True},

@@ -1,0 +1,67 @@
+#feedbackDialog {
+  width: min(550px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  border-radius: 17px;
+  padding: clamp(18px, 3vw, 28px);
+  font-size: 15px;
+}
+.feedback-heading, .feedback-actions, .feedback-context, #feedbackDialog a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feedback-heading { justify-content: space-between; margin-bottom: 18px; }
+.feedback-heading h2 { font-size: 24px; letter-spacing: -.5px; }
+.feedback-close {
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  font-size: 21px;
+  color: var(--muted);
+  background: var(--rail);
+}
+.feedback-body { display: grid; gap: 13px; }
+.feedback-body .segmented { width: 100%; }
+.feedback-body .segmented button { flex: 1; padding-inline: 5px; font-size: 14px; }
+.feedback-field { display: grid; gap: 5px; font-size: 14px; font-weight: 580; }
+#feedbackDialog textarea, #feedbackDialog select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+  font-size: 15px;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 8px 11px;
+  border-radius: 9px;
+  resize: vertical;
+}
+#feedbackDialog textarea[readonly] { font: 13px/1.5 ui-monospace, monospace; }
+#feedbackDialog p, #feedbackDialog details, .feedback-context { margin: 0; color: var(--muted); font-size: 14px; }
+#feedbackDialog input { margin: 0; }
+#feedbackDialog summary { cursor: pointer; color: var(--text); font-weight: 520; }
+#feedbackDialog details p { margin: 5px 0; }
+#feedbackDialog a { width: fit-content; color: var(--primary); text-decoration: none; }
+#feedbackDialog a:hover { text-decoration: underline; }
+#feedbackDialog a svg { width: 14px; height: 14px; }
+.feedback-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 3px;
+  font-size: 14px;
+}
+.feedback-actions button, #feedbackDialog .feedback-actions a { padding: 8px 12px; }
+#feedbackDialog .feedback-actions a {
+  background: var(--primary);
+  color: white;
+  font-weight: 550;
+  border-radius: 8px;
+}
+.feedback-actions button:first-child:nth-last-child(4) { margin-right: auto; }
+#feedbackDialog .feedback-status:not(:empty) { margin-top: 11px; color: var(--text); }

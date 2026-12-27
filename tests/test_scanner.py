@@ -2,11 +2,12 @@ import json
 import os
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from ai_agent_cleaner.catalog import load_catalog
-from ai_agent_cleaner.scanner import has_link, path_snapshot, scan
+from ai_agent_cleaner.scanner import cache_preview, has_link, path_snapshot, scan
 
 
 @pytest.fixture(autouse=True)
@@ -17,6 +18,29 @@ def isolate_commands(monkeypatch):
 def write_file(path, size=1):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"x" * size)
+
+
+def test_cache_preview_skips_sensitive_names_links_and_duplicate_roots(tmp_path):
+    home = tmp_path.resolve()
+    agent = load_catalog(platform="linux")["codex"]
+    folder = home / ".codex/cache"
+    write_file(folder / "temp/content", 15)
+    write_file(folder / "sessions/content", 100)
+    write_file(folder / "Auth.json", 10)
+    write_file(home / "other/content", 40)
+    assert cache_preview([agent, agent], home) == 15
+    try:
+        (folder / "shortcut").symlink_to(home / "other", target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(str(exc))
+    assert cache_preview([agent], home) == 15
+
+
+def test_cache_preview_never_reports_a_partial_total_on_timeout(tmp_path):
+    write_file(tmp_path / ".codex/cache/file")
+    with patch("ai_agent_cleaner.scanner.time") as clock:
+        clock.monotonic.side_effect = [1.0, 1.1, 1.6]
+        assert cache_preview([load_catalog(platform="linux")["codex"]], tmp_path) is None
 
 
 def test_scan_known_and_project_paths(tmp_path):

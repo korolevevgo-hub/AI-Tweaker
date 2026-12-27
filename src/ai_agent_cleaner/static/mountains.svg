@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="214" viewBox="0 0 600 214" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sun" x2=".28" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="214">
+      <rect width="600" height="214" fill="url(#mist)"/>
+    </mask>
+
+    <!-- Each crest doubles as a clipping edge for the more distant contours. -->
+    <path id="horizon" d="M-100 -120V133 C32 130 67 111 103 102 S139 108 163 103 S185 107 217 106 Q370 98 670 163V-120"/>
+    <path id="summits" d="M-100 -120V183 C60 174 111 138 166 119 S208 107 222 99 C233 93 237 100 252 94 S265 89 278 86 C296 81 304 69 311 68 S339 82 355 82 C364 82 367 79 375 81 S390 89 400 85 Q410 81 417 77 C425 72 430 75 440 71 Q450 65 457 63 C465 61 478 45 485 44 S502 51 515 55 C522 57 524 55 533 60 Q543 66 553 67 C563 67 574 80 622 86 L670 99V-120"/>
+    <path id="pass" d="M-100 -120V170 Q105 166 155 140 C178 136 196 128 211 120 C222 114 229 123 245 123 C267 123 279 131 293 130 Q308 130 329 122 C344 115 358 114 375 102 C389 92 390 95 404 101 C425 111 436 109 453 117 C471 124 491 123 505 133 Q555 149 670 152V-120"/>
+    <path id="hill" d="M-100 -120V211 C-20 174 35 174 67 154 C86 143 104 136 123 135 C143 134 156 145 171 148 S203 152 228 158 Q252 164 280 169 C312 174 429 198 670 230V-120"/>
+    <path id="slope" d="M-100 -120V238 Q25 218 74 210 C137 203 148 193 196 187 C247 181 246 176 284 169 C350 155 360 164 390 151 C430 134 440 145 475 126 C501 111 504 121 526 109 C553 94 565 103 592 109 Q623 117 670 128V-120"/>
+    <path id="foot" d="M-100 -120V292 C80 280 235 241 346 227 C404 220 419 212 455 194 C486 177 499 174 526 168 C569 158 584 175 670 173V-120"/>
+    <clipPath id="above-summits"><use href="#summits"/></clipPath>
+    <clipPath id="above-pass"><use href="#pass"/></clipPath>
+    <clipPath id="above-hill"><use href="#hill"/></clipPath>
+    <clipPath id="above-slope"><use href="#slope"/></clipPath>
+    <clipPath id="above-foot"><use href="#foot"/></clipPath>
+
+  </defs>
+
+  <circle cx="393" cy="48" r="23.5" fill="url(#sun)" stroke="#fff" stroke-opacity=".5"/>
+  <!-- The contour lines spread out and fade as the ridge falls away. -->
+  <g mask="url(#fade)" fill="none" stroke="#4b7df5" stroke-width=".92" stroke-linejoin="round">
+    <g clip-path="url(#above-foot)">
+      <g clip-path="url(#above-slope)">
+        <g clip-path="url(#above-hill)">
+          <g clip-path="url(#above-pass)">
+            <g clip-path="url(#above-summits)">
+              <use href="#horizon" opacity=".61"/>
+              <use href="#horizon" opacity=".547" transform="translate(-.35 3.8) scale(1 .982)"/>
+              <use href="#horizon" opacity=".485" transform="translate(-.7 7.6) scale(1 .964)"/>
+              <use href="#horizon" opacity=".426" transform="translate(-1.05 11.4) scale(1 .946)"/>
+              <use href="#horizon" opacity=".37" transform="translate(-1.4 15.2) scale(1 .928)"/>
+              <use href="#horizon" opacity=".316" transform="translate(-1.75 19) scale(1 .91)"/>
+              <use href="#horizon" opacity=".265" transform="translate(-2.1 22.8) scale(1 .892)"/>
+              <use href="#horizon" opacity=".216" transform="translate(-2.45 26.6) scale(1 .874)"/>
+              <use href="#horizon" opacity=".171" transform="translate(-2.8 30.4) scale(1 .856)"/>
+              <use href="#horizon" opacity=".129" transform="translate(-3.15 34.2) scale(1 .838)"/>
+              <use href="#horizon" opacity=".091" transform="translate(-3.5 38) scale(1 .82)"/>
+            </g>
+            <use href="#summits" opacity=".76"/>
+            <use href="#summits" opacity=".727" transform="translate(-.438 2.682) scale(1.003 .989)"/>
+            <use href="#summits" opacity=".694" transform="translate(-.852 5.388) scale(1.005 .978)"/>
+            <use href="#summits" opacity=".662" transform="translate(-1.242 8.118) scale(1.008 .967)"/>
+            <use href="#summits" opacity=".63" transform="translate(-1.608 10.872) scale(1.01 .956)"/>
+            <use href="#summits" opacity=".598" transform="translate(-1.95 13.65) scale(1.013 .945)"/>
+            <use href="#summits" opacity=".567" transform="translate(-2.268 16.452) scale(1.015 .934)"/>
+            <use href="#summits" opacity=".536" transform="translate(-2.562 19.278) scale(1.018 .923)"/>
+            <use href="#summits" opacity=".505" transform="translate(-2.832 22.128) scale(1.02 .912)"/>
+            <use href="#summits" opacity=".475" transform="translate(-3.078 25.002) scale(1.023 .901)"/>
+            <use href="#summits" opacity=".446" transform="translate(-3.3 27.9) scale(1.025 .89)"/>
+            <use href="#summits" opacity=".417" transform="translate(-3.498 30.822) scale(1.028 .879)"/>
+            <use href="#summits" opacity=".388" transform="translate(-3.672 33.768) scale(1.03 .868)"/>
+            <use href="#summits" opacity=".36" transform="translate(-3.822 36.738) scale(1.033 .857)"/>
+            <use href="#summits" opacity=".332" transform="translate(-3.948 39.732) scale(1.035 .846)"/>
+            <use href="#summits" opacity=".305" transform="translate(-4.05 42.75) scale(1.038 .835)"/>
+            <use href="#summits" opacity=".278" transform="translate(-4.128 45.792) scale(1.04 .824)"/>
+            <use href="#summits" opacity=".252" transform="translate(-4.182 48.858) scale(1.043 .813)"/>
+            <use href="#summits" opacity=".226" transform="translate(-4.212 51.948) scale(1.045 .802)"/>
+            <use href="#summits" opacity=".202" transform="translate(-4.218 55.062) scale(1.048 .791)"/>
+            <use href="#summits" opacity=".177" transform="translate(-4.2 58.2) scale(1.05 .78)"/>
+            <use href="#summits" opacity=".154" transform="translate(-4.158 61.362) scale(1.053 .769)"/>
+            <use href="#summits" opacity=".131" transform="translate(-4.092 64.548) scale(1.055 .758)"/>
+            <use href="#summits" opacity=".11" transform="translate(-4.002 67.758) scale(1.058 .747)"/>
+            <use href="#summits" opacity=".089" transform="translate(-3.888 70.992) scale(1.06 .736)"/>
+            <use href="#summits" opacity=".069" transform="translate(-3.75 74.25) scale(1.063 .725)"/>
+            <use href="#summits" opacity=".051" transform="translate(-3.588 77.532) scale(1.065 .714)"/>
+          </g>
+          <use href="#pass" opacity=".85"/>
+          <use href="#pass" opacity=".791" transform="translate(-.67 4.243) scale(1.001 .978)"/>
+          <use href="#pass" opacity=".734" transform="translate(-1.28 8.532) scale(1.002 .956)"/>
+          <use href="#pass" opacity=".677" transform="translate(-1.83 12.867) scale(1.003 .934)"/>
+          <use href="#pass" opacity=".623" transform="translate(-2.32 17.248) scale(1.004 .912)"/>
+          <use href="#pass" opacity=".569" transform="translate(-2.75 21.675) scale(1.005 .89)"/>
+          <use href="#pass" opacity=".517" transform="translate(-3.12 26.148) scale(1.006 .868)"/>
+          <use href="#pass" opacity=".467" transform="translate(-3.43 30.667) scale(1.007 .846)"/>
+          <use href="#pass" opacity=".419" transform="translate(-3.68 35.232) scale(1.008 .824)"/>
+          <use href="#pass" opacity=".372" transform="translate(-3.87 39.843) scale(1.009 .802)"/>
+          <use href="#pass" opacity=".326" transform="translate(-4 44.5) scale(1.01 .78)"/>
+          <use href="#pass" opacity=".283" transform="translate(-4.07 49.203) scale(1.011 .758)"/>
+          <use href="#pass" opacity=".242" transform="translate(-4.08 53.952) scale(1.012 .736)"/>
+          <use href="#pass" opacity=".203" transform="translate(-4.03 58.747) scale(1.013 .714)"/>
+          <use href="#pass" opacity=".166" transform="translate(-3.92 63.588) scale(1.014 .692)"/>
+          <use href="#pass" opacity=".131" transform="translate(-3.75 68.475) scale(1.015 .67)"/>
+          <use href="#pass" opacity=".099" transform="translate(-3.52 73.408) scale(1.016 .648)"/>
+          <use href="#pass" opacity=".07" transform="translate(-3.23 78.387) scale(1.017 .626)"/>
+        </g>
+        <use href="#hill" opacity=".92"/>
+        <use href="#hill" opacity=".873" transform="translate(-.35 5.485) scale(1 .981)"/>
+        <use href="#hill" opacity=".827" transform="translate(-.7 11.04) scale(1 .961)"/>
+        <use href="#hill" opacity=".781" transform="translate(-1.05 16.665) scale(1 .942)"/>
+        <use href="#hill" opacity=".734" transform="translate(-1.4 22.36) scale(1 .922)"/>
+        <use href="#hill" opacity=".688" transform="translate(-1.75 28.125) scale(1 .903)"/>
+        <use href="#hill" opacity=".642" transform="translate(-2.1 33.96) scale(1 .883)"/>
+        <use href="#hill" opacity=".596" transform="translate(-2.45 39.865) scale(1 .863)"/>
+        <use href="#hill" opacity=".551" transform="translate(-2.8 45.84) scale(1 .844)"/>
+        <use href="#hill" opacity=".505" transform="translate(-3.15 51.885) scale(1 .825)"/>
+        <use href="#hill" opacity=".46" transform="translate(-3.5 58) scale(1 .805)"/>
+        <use href="#hill" opacity=".415" transform="translate(-3.85 64.185) scale(1 .786)"/>
+        <use href="#hill" opacity=".37" transform="translate(-4.2 70.44) scale(1 .766)"/>
+        <use href="#hill" opacity=".326" transform="translate(-4.55 76.765) scale(1 .746)"/>
+        <use href="#hill" opacity=".281" transform="translate(-4.9 83.16) scale(1 .727)"/>
+        <use href="#hill" opacity=".238" transform="translate(-5.25 89.625) scale(1 .708)"/>
+        <use href="#hill" opacity=".194" transform="translate(-5.6 96.16) scale(1 .688)"/>
+        <use href="#hill" opacity=".151" transform="translate(-5.95 102.765) scale(1 .669)"/>
+      </g>
+      <use href="#slope" opacity=".82"/>
+      <use href="#slope" opacity=".786" transform="translate(-.063 4.686) scale(1.005 .988)"/>
+      <use href="#slope" opacity=".753" transform="translate(-.092 9.444) scale(1.009 .976)"/>
+      <use href="#slope" opacity=".719" transform="translate(-.087 14.274) scale(1.014 .964)"/>
+      <use href="#slope" opacity=".685" transform="translate(-.048 19.176) scale(1.018 .952)"/>
+      <use href="#slope" opacity=".652" transform="translate(.025 24.15) scale(1.023 .94)"/>
+      <use href="#slope" opacity=".619" transform="translate(.132 29.196) scale(1.027 .928)"/>
+      <use href="#slope" opacity=".585" transform="translate(.273 34.314) scale(1.032 .916)"/>
+      <use href="#slope" opacity=".552" transform="translate(.448 39.504) scale(1.036 .904)"/>
+      <use href="#slope" opacity=".519" transform="translate(.657 44.766) scale(1.041 .892)"/>
+      <use href="#slope" opacity=".486" transform="translate(.9 50.1) scale(1.045 .88)"/>
+      <use href="#slope" opacity=".454" transform="translate(1.177 55.506) scale(1.05 .868)"/>
+      <use href="#slope" opacity=".421" transform="translate(1.488 60.984) scale(1.054 .856)"/>
+      <use href="#slope" opacity=".388" transform="translate(1.833 66.534) scale(1.059 .844)"/>
+      <use href="#slope" opacity=".356" transform="translate(2.212 72.156) scale(1.063 .832)"/>
+      <use href="#slope" opacity=".324" transform="translate(2.625 77.85) scale(1.068 .82)"/>
+      <use href="#slope" opacity=".292" transform="translate(3.072 83.616) scale(1.072 .808)"/>
+      <use href="#slope" opacity=".26" transform="translate(3.553 89.454) scale(1.077 .796)"/>
+      <use href="#slope" opacity=".229" transform="translate(4.068 95.364) scale(1.081 .784)"/>
+      <use href="#slope" opacity=".197" transform="translate(4.617 101.346) scale(1.086 .772)"/>
+      <use href="#slope" opacity=".166" transform="translate(5.2 107.4) scale(1.09 .76)"/>
+      <use href="#slope" opacity=".135" transform="translate(5.817 113.526) scale(1.095 .748)"/>
+      <use href="#slope" opacity=".105" transform="translate(6.468 119.724) scale(1.099 .736)"/>
+    </g>
+    <use href="#foot" opacity=".66"/>
+    <use href="#foot" opacity=".615" transform="translate(2.75 3.185)"/>
+    <use href="#foot" opacity=".57" transform="translate(5.6 6.54)"/>
+    <use href="#foot" opacity=".526" transform="translate(8.55 10.065)"/>
+    <use href="#foot" opacity=".482" transform="translate(11.6 13.76)"/>
+    <use href="#foot" opacity=".438" transform="translate(14.75 17.625)"/>
+    <use href="#foot" opacity=".396" transform="translate(18 21.66)"/>
+    <use href="#foot" opacity=".353" transform="translate(21.35 25.865)"/>
+    <use href="#foot" opacity=".312" transform="translate(24.8 30.24)"/>
+    <use href="#foot" opacity=".271" transform="translate(28.35 34.785)"/>
+    <use href="#foot" opacity=".231" transform="translate(32 39.5)"/>
+    <use href="#foot" opacity=".192" transform="translate(35.75 44.385)"/>
+    <use href="#foot" opacity=".154" transform="translate(39.6 49.44)"/>
+    <use href="#foot" opacity=".117" transform="translate(43.55 54.665)"/>
+  </g>
+</svg>

@@ -1,0 +1,167 @@
+#scopes button { padding: 6px 16px; font-size: 14px; color: var(--text); gap: 9px; }
+#lastChecked { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+#refresh { border: 1px solid var(--line); color: var(--muted); padding: 8px; }
+#refresh:hover:enabled { color: var(--text); background: var(--rail); }
+#subtitle[hidden] + #settings { margin-top: 18px; }
+
+.workspace-summary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  aspect-ratio: 5.3;
+  min-height: 122px;
+  max-height: 222px;
+  border-radius: 12px;
+  padding-inline: clamp(16px, 2.35vw, 36px);
+  background: url('/mountains.svg') right bottom / 54% auto no-repeat,
+    radial-gradient(ellipse at 63% 105%, var(--mist, #fcfdff) 8%, transparent 64%),
+    linear-gradient(135deg, var(--sky, #f8f9fd) 9%, var(--horizon, #cfddff));
+}
+.summary-count {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  white-space: nowrap;
+  text-align: left;
+  font-size: clamp(14px, 1.52vw, 21px);
+  color: var(--muted);
+  line-height: 1.22;
+  font-weight: 470;
+}
+.summary-count + .summary-count {
+  border-left: 1px solid var(--stat-line, #bbc4d7);
+  padding-left: clamp(15px, 2.5vw, 40px);
+  margin-left: clamp(15px, 2.5vw, 40px);
+}
+.summary-count strong {
+  font-size: clamp(33px, 3.65vw, 54px);
+  font-weight: 690;
+  letter-spacing: -.035em;
+  line-height: 1.02;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+button.summary-count:hover:enabled { background: transparent; color: var(--primary); }
+button.summary-count:hover strong { color: inherit; }
+#overview h2 {
+  margin: clamp(24px, 2.85vw, 42px) 0 8px;
+  font-size: clamp(22px, 2.2vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.recommendation {
+  display: flex;
+  align-items: center;
+  gap: clamp(13px, 1.55vw, 21px);
+  padding: clamp(15px, 1.65vw, 25px) 2px clamp(15px, 1.65vw, 25px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.recommendation .mark {
+  flex: none;
+  width: clamp(48px, 5.25vw, 74px);
+  aspect-ratio: 1;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--blue-bg, #e8efff);
+}
+.mark svg { width: 52%; height: 52%; stroke-width: 1.55; }
+.risk .mark { color: var(--amber, #cc7300); background: var(--warm, #fff5e3); }
+.recommendation.audit .mark { color: var(--green); background: var(--success-bg, #e5f6ef); }
+.recommendation strong { font-size: clamp(17px, 1.85vw, 25px); line-height: 1.25; letter-spacing: -.025em; font-weight: 620; }
+.recommendation p { font-size: clamp(14px, 1.48vw, 20px); margin: 3px 0 0; color: var(--muted); line-height: 1.36; }
+.recommendation button { flex: none; margin-left: auto; padding: 7px 17px; min-width: 124px; }
+.recommendations .more-findings { display: block; margin-top: 11px; }
+.detected ul {
+  padding: 0;
+  margin: 19px 0 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  row-gap: 18px;
+}
+.detected li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 3px 9px;
+  font-size: clamp(16px, 1.7vw, 24px);
+  letter-spacing: -.018em;
+  position: relative;
+}
+.detected li:first-child { justify-content: flex-start; }
+.detected li + li { border-left: 1px solid var(--line); }
+.detected strong { font-weight: 600; }
+.detected svg { width: clamp(30px, 3.28vw, 46px); height: auto; aspect-ratio: 1; }
+@media (max-width: 890px) {
+  .detected ul { grid-template-columns: 1fr 1fr; }
+  .detected li { justify-content: flex-start; }
+  .detected li:nth-child(odd) { border: 0; }
+  .summary-count + .summary-count { padding-left: 15px; margin-left: 15px; }
+  .recommendation button { min-width: 0; padding: 7px 12px; }
+  #lastChecked { font-size: 12px; }
+  #scopes button { padding: 5px 10px; gap: 6px; }
+}
+@media (max-width: 830px) {
+  nav button { font-size: 14px; gap: 9px; }
+  .toolbar { gap: 8px; }
+  .workspace-summary { background-size: 43% auto, auto, auto; }
+}
+@media (max-width: 540px) {
+  #lastChecked { display: none; }
+  .summary-count + .summary-count { padding-left: 12px; margin-left: 12px; }
+  .summary-count { font-size: 13px; }
+  .workspace-summary { padding: 18px 14px 45px; background-size: 52% auto, auto, auto; aspect-ratio: auto; }
+  .recommendation { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 11px; }
+  .recommendation .mark { width: 40px; }
+  .recommendation button { grid-column: 2; justify-self: start; margin: 0; }
+  .detected ul { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 0; }
+  .detected li { padding: 3px 5px; font-size: 14px; gap: 7px; }
+  .detected svg { width: 26px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #191b21;
+    --rail: #232631;
+    --side-end: #20232e;
+    --p: #20232c;
+    --text: #f4f6fb;
+    --line: #383d4b;
+    --muted: #b7bfce;
+    --primary: #a7b3ff;
+    --green: #67d5b8;
+    --red: #ff9398;
+    --tint: #383f61;
+    --sky: #252a3b;
+    --mist: #2b334f;
+    --horizon: #404e80;
+    --stat-line: #535c73;
+    --amber: #ffbd63;
+    --warm: #453522;
+    --blue-bg: #303b63;
+    --success-bg: #173d36;
+  }
+  button.primary, button.primary:hover:enabled, #scan, #feedbackDialog .feedback-actions a,
+  .switch[aria-checked=true], .switch[aria-checked=true]:hover:enabled { background: #4a5bcc; }
+  #notice:not(.error), #permissionMessage:not(.error) { background: var(--success-bg); }
+  #notice.error, #warnings, #permissionMessage.error, .permission-notice { background: var(--warm); color: var(--amber); }
+  #auditReport .warning, .permission-row .permission-hint { color: var(--amber); }
+  .risk.high { background: #552a35; }
+  .risk.warning { background: var(--warm); }
+  footer #clean, #dialog .danger { background: #aa354b; }
+  .segmented button[aria-pressed=true] { background: #434a60; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: color .12s, background-color .12s, box-shadow .12s; }
+  dialog[open] { animation: enter-sheet .15s ease-out; }
+  @keyframes enter-sheet { from { opacity: 0; transform: translateY(5px); } }
+}

@@ -1,7 +1,7 @@
 'use strict';
 
 const sections = {
-  overview: ['Overview', 'Choose where to manage your AI tools.'],
+  overview: ['Overview', ''],
   mcp: ['MCP servers', 'Inspect connections and control which servers an agent may load.'],
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
   rules: ['Project rules', 'Pause or restore instruction files in this project.'],
@@ -14,6 +14,7 @@ const sections = {
 const kinds = ['mcp', 'extensions', 'rules'];
 let view = 'overview';
 let workspace = null;
+let scope = 'personal';
 let working = false;
 let change = null;
 
@@ -26,8 +27,10 @@ function icon(name) {
   return svg;
 }
 
+let currentNotice = '';
 function notice(message = '', error = false) {
-  $('notice').textContent = message;
+  currentNotice = message;
+  $('notice').textContent = typeof message === 'function' ? message() : t(message);
   $('notice').hidden = !message;
   $('notice').classList.toggle('error', error);
 }
@@ -43,7 +46,10 @@ function lock(value) {
 function go(next) {
   if (working) return;
   view = next;
-  if (view === 'rules' && workspace?.scope === 'personal') workspace = null;
+  if (view === 'rules' && scope === 'personal') {
+    workspace = null;
+    scope = 'project';
+  }
   $('filter').value = '';
   notice();
   renderWorkspace();
@@ -51,29 +57,14 @@ function go(next) {
   if (view === 'permissions') window.loadPermissions?.();
   if (view === 'audit') window.loadAudit?.();
   if (view === 'activity') window.loadLogStatus?.();
-  if (workspace?.needsRefresh && !$('settings').hidden) inspect(currentLocation());
+  if (workspace && !$('settings').hidden && (workspace.needsRefresh || view === 'overview')) {
+    inspect(currentLocation());
+  }
   window.scrollTo(0, 0);
 }
 
 function countKind(kind) {
   return workspace?.items.filter(item => item.kind === kind).length;
-}
-
-function overviewRow(kind) {
-  const button = element('button', undefined, 'overview-row ' + kind);
-  const mark = element('span', undefined, 'mark');
-  mark.append(icon(kind));
-  const copy = element('span');
-  const descriptions = {
-    mcp: 'Codex, Gemini CLI, Cursor and more',
-    extensions: 'Codex and Claude Code plugins',
-    rules: 'AGENTS.md, CLAUDE.md, Cursor rules and more'
-  };
-  copy.append(element('strong', sections[kind][0]), element('small', descriptions[kind]));
-  const count = kind === 'rules' && workspace?.scope === 'personal' ? 'Open project' : countKind(kind);
-  button.append(mark, copy, element('span', count, 'number'), icon('arrow'));
-  button.onclick = () => go(kind);
-  return button;
 }
 
 function state(item) {
@@ -85,8 +76,8 @@ function state(item) {
 function entryRow(item) {
   const row = element('div', undefined, 'entry');
   const copy = element('div');
-  copy.append(element('bdi', item.name), element('code', item.source), element('small', item.hint));
-  const label = element('span', state(item), 'state');
+  copy.append(element('bdi', item.name), element('code', item.source), element('small', t(item.hint)));
+  const label = element('span', t(state(item)), 'state');
   row.append(copy, label);
   if (item.id) {
     const button = element('button', undefined, 'switch');
@@ -117,11 +108,11 @@ function renderInventory() {
       extensions: 'No plugin flags found. AI Tweaker lists existing Codex and Claude Code plugin settings.',
       rules: 'No supported rules found. Select the folder containing AGENTS.md or other project instructions.'
     };
-    entries.append(element('p', needle ? 'Nothing matches your search.' : empty[view], 'no-items'));
+    entries.append(element('p', t(needle ? 'Nothing matches your search.' : empty[view]), 'no-items'));
   }
   for (const [agent, list] of groups) {
     const group = element('section', undefined, 'item-group');
-    group.append(element('h2', agent));
+    group.append(element('h2', agent === 'Shared' ? t(agent) : agent));
     const box = element('div', undefined, 'list');
     box.append(...list.map(entryRow));
     group.append(box);
@@ -129,19 +120,38 @@ function renderInventory() {
   }
 }
 
+function translateWarning(text) {
+  for (const [pattern, template] of [
+    [/^Skipped (.+)\. Check its format, permissions, size and links\.$/, 'Skipped {path}. Check its format, permissions, size and links.'],
+    [/^Skipped linked or inaccessible folder (.+)\.$/, 'Skipped linked or inaccessible folder {path}.'],
+    [/^Could not inspect folder (.+)\.$/, 'Could not inspect folder {path}.'],
+    [/^Both versions of (.+) exist\. Resolve the name conflict first\.$/, 'Both versions of {path} exist. Resolve the name conflict first.'],
+    [/^Skipped unsafe or inaccessible rule (.+)\.$/, 'Skipped unsafe or inaccessible rule {path}.']
+  ]) {
+    const match = pattern.exec(text);
+    if (match) return t(template, {path: match[1]});
+  }
+  return t(text);
+}
+
 function renderWorkspace() {
   const config = view === 'overview' || kinds.includes(view);
-  const personal = workspace?.scope === 'personal';
-  for (const button of document.querySelectorAll('nav button')) {
+  const personal = scope === 'personal';
+  for (const button of document.querySelectorAll('nav button[data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
-    const badge = button.querySelector('span');
-    if (badge) badge.textContent = personal && button.dataset.view === 'rules'
-      ? '' : (countKind(button.dataset.view) ?? '');
   }
-  $('pageTitle').textContent = sections[view][0];
-  $('subtitle').textContent = view === 'overview' && workspace
-    ? 'Select a category to review its configuration.' : sections[view][1];
+  $('pageTitle').textContent = t(sections[view][0]);
+  $('subtitle').textContent = t(sections[view][1]);
+  $('subtitle').hidden = view === 'overview';
+  $('lastChecked').hidden = !workspace || view !== 'overview';
+  if (workspace) {
+    $('lastChecked').dateTime = workspace.checkedAt.toISOString();
+    const time = workspace.checkedAt.toLocaleTimeString(document.documentElement.lang, {
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    $('lastChecked').textContent = t('Last checked at {time}', {time});
+  }
   $('settings').hidden = !config;
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';
@@ -151,26 +161,33 @@ function renderWorkspace() {
   document.querySelector('.toolbar').hidden = !config;
   $('personal').setAttribute('aria-pressed', String(Boolean(personal)));
   $('project').setAttribute('aria-pressed', String(!personal));
-  $('openProject').hidden = Boolean(workspace);
-  $('refresh').hidden = !workspace;
+  $('openProject').hidden = personal || Boolean(workspace);
+  $('refresh').hidden = !workspace && !personal;
   $('undo').hidden = !workspace?.undo;
   $('undo').title = workspace?.undo?.name || '';
-  $('location').hidden = !workspace;
+  if (workspace?.undo) {
+    const labels = {mcp: 'Undo MCP change', extensions: 'Undo plugin change', rules: 'Undo rule change'};
+    $('undoLabel').textContent = t(labels[workspace.undo.kind]);
+  }
+  $('location').hidden = !workspace || (personal && view === 'overview');
   $('activeRoot').textContent = workspace?.root || '';
   $('changeFolder').hidden = personal;
   $('warnings').hidden = !workspace?.warnings.length;
-  $('warnings').replaceChildren(...(workspace?.warnings || []).map(text => element('div', text)));
-  $('overview').hidden = view !== 'overview';
+  $('warnings').replaceChildren(...(workspace?.warnings || []).map(text => element('div', translateWarning(text))));
+  $('overview').hidden = view !== 'overview' || !workspace;
   $('inventory').hidden = !workspace || !kinds.includes(view);
-  if (view === 'overview') $('overview').replaceChildren(...kinds.map(overviewRow));
+  if (!workspace) $('overview').replaceChildren();
+  $('fileNote').hidden = view === 'overview' && Boolean(workspace);
   if (!$('inventory').hidden) renderInventory();
-  $('fileNote').textContent = workspace
+  $('fileNote').textContent = t(workspace
     ? 'States reflect this file. Other settings and trust policies may override them. Restart the affected agent after changes.'
-    : 'Only existing settings are listed. AI Tweaker never starts an MCP server or runs plugin code.';
+    : 'Only existing settings are listed. AI Tweaker never starts an MCP server or runs plugin code.');
 }
 
 function openProject() {
   if (working) return;
+  if (view === 'audit') view = 'overview';
+  scope = 'project';
   workspace = null;
   $('filter').value = '';
   notice();
@@ -183,39 +200,48 @@ async function inspect(location, message = '') {
   notice('Reading local settings…');
   try {
     workspace = await requestJson('/api/workspace', location);
+    scope = workspace.scope;
+    workspace.checkedAt = new Date();
     if (workspace.scope === 'project') $('projectPath').value = workspace.root;
     if (workspace.scope === 'personal' && view === 'rules') view = 'overview';
+    if (view === 'overview') {
+      workspace.audit = await requestJson('/api/audit', {scope}).catch(() => null);
+    }
     renderWorkspace();
+    if (view === 'overview') renderOverview(workspace);
     notice(message);
   } catch (error) {
     workspace = null;
+    scope = location.scope;
     renderWorkspace();
-    notice((message ? message + ' ' : '') + error.message, true);
+    notice(() => (message ? (typeof message === 'function' ? message() : t(message)) + ' ' : '') +
+      (error.describe?.() || error.message), true);
   } finally {
     lock(false);
   }
 }
 
 function currentLocation() {
-  return workspace.scope === 'personal' ? {scope: 'personal'} : {scope: 'project', root: workspace.root};
+  return scope === 'personal' ? {scope: 'personal'} : {scope: 'project', root: workspace.root};
 }
 
 function confirmChange(item, undo) {
   if (working || !item.id) return;
   change = {item, undo};
   const gemini = item.agent === 'Gemini CLI' && item.kind === 'mcp';
-  const verb = undo ? 'Undo change to' : gemini ? (item.enabled ? 'Exclude' : 'Remove exclusion for')
-    : item.enabled ? 'Disable' : 'Enable';
-  $('changeTitle').textContent = verb + ' “' + item.name + '”?';
+  const question = undo ? 'Undo change to “{name}”?' : gemini
+    ? (item.enabled ? 'Exclude “{name}”?' : 'Remove exclusion for “{name}”?')
+    : item.enabled ? 'Disable “{name}”?' : 'Enable “{name}”?';
+  $('changeTitle').textContent = t(question, {name: item.name});
   const where = workspace.scope === 'personal' ? 'Personal settings apply across projects.' : 'This change affects the selected project.';
-  $('effect').textContent = undo ? 'Restore the previous file state if it is still safe to do so.'
-    : where + ' ' + (gemini ? 'Updates only the exclusion list in this file.' : item.hint);
+  $('effect').textContent = undo ? t('Restore the previous file state if it is still safe to do so.')
+    : t(where) + ' ' + t(gemini ? 'Updates only the exclusion list in this file.' : item.hint);
   $('changePath').textContent = workspace.root + '\n' + item.source + (item.target ? ' → ' + item.target : '');
   const warning = !undo && item.kind !== 'rules' && !item.enabled
-    ? 'Enable only sources you trust. Your agent may execute code when it starts. ' : '';
-  $('caution').textContent = warning + (undo ? 'Restart the affected agent after restoring.' :
+    ? t('Enable only sources you trust. Your agent may execute code when it starts.') + ' ' : '';
+  $('caution').textContent = warning + t(undo ? 'Restart the affected agent after restoring.' :
     'You can undo the last change until the next edit or until you close AI Tweaker.');
-  $('confirmChange').textContent = undo ? 'Undo change' : 'Apply change';
+  $('confirmChange').textContent = t(undo ? 'Undo change' : 'Apply change');
   $('changeDialog').returnValue = 'cancel';
   $('changeDialog').showModal();
 }
@@ -229,16 +255,17 @@ $('changeDialog').onclose = async () => {
   lock(true);
   try {
     await requestJson(undo ? '/api/undo' : '/api/toggle', {id: item.id});
-    const message = (undo ? 'Restored ' : 'Updated ') + item.name + '.';
-    log(message + ' ' + item.source);
+    const {name, source} = item;
+    const message = () => t(undo ? 'Restored {name}.' : 'Updated {name}.', {name});
+    log(() => message() + ' ' + source);
     await inspect(location, message);
   } catch (error) {
     lock(false);
-    notice(error.message, true);
+    notice(error.describe || error.message, true);
   }
 };
 
-document.querySelectorAll('nav button').forEach(button => {
+document.querySelectorAll('nav button[data-view]').forEach(button => {
   button.onclick = () => go(button.dataset.view);
 });
 $('project').onclick = () => {
@@ -265,9 +292,17 @@ $('browse').onclick = async () => {
       await inspect({scope: 'project', root: result.root});
     }
   } catch (error) {
-    notice(error.message, true);
+    notice(error.describe || error.message, true);
   } finally {
     lock(false);
   }
 };
-renderWorkspace();
+document.addEventListener('languagechange', () => {
+  renderWorkspace();
+  if (view === 'overview' && workspace) renderOverview(workspace);
+  notice(currentNotice, $('notice').classList.contains('error'));
+});
+document.addEventListener('DOMContentLoaded', () => {
+  renderWorkspace();
+  inspect({scope: 'personal'});
+});

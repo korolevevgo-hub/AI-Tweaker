@@ -9,14 +9,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, system_permissions
+from . import __version__, language, system_permissions
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .diagnostics import failure, logged_run, reveal_logs
+from .feedback import save_report
 from .local_logs import LocalLogs
 from .metrics import Metrics
 from .permissions import Permissions
-from .scanner import has_link, scan
+from .scanner import cache_preview, has_link, scan
 from .security_audit import audit
 from .workspace import Conflict, Workspace
 
@@ -25,7 +26,14 @@ STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/i18n.js": ("i18n.js", "text/javascript"),
+    "/i18n.css": ("i18n.css", "text/css"),
     "/workspace.js": ("workspace.js", "text/javascript"),
+    "/overview.js": ("overview.js", "text/javascript"),
+    "/overview.css": ("overview.css", "text/css"),
+    "/mountains.svg": ("mountains.svg", "image/svg+xml"),
+    "/feedback.js": ("feedback.js", "text/javascript"),
+    "/feedback.css": ("feedback.css", "text/css"),
     "/permissions.js": ("permissions.js", "text/javascript"),
     "/permissions.css": ("permissions.css", "text/css"),
     "/security.js": ("security.js", "text/javascript"),
@@ -44,6 +52,9 @@ OPERATIONS = {
     "/api/clean": "cleanup", "/api/workspace": "workspace", "/api/toggle": "toggle",
     "/api/undo": "undo", "/api/browse": "browse", "/api/metrics": "metrics",
     "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
+    "/api/feedback/save": "feedback",
+    "/api/cache-preview": "scan",
+    "/api/language": "language",
 }
 
 
@@ -58,6 +69,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.permissions = Permissions(home, logs=self.logs)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
+        self.choose_report = None
         self.operation = threading.Lock()
         super().__init__(("127.0.0.1", port), Handler)
         self.logs.record("activity", "app.started")
@@ -150,6 +162,9 @@ class Handler(BaseHTTPRequestHandler):
             if name == "index.html":
                 data = data.replace(b"__TOKEN__", self.server.token.encode())
                 data = data.replace(b"__VERSION__", __version__.encode())
+                data = data.replace(b"__LANGUAGE__", language.preference(self.server.home).encode())
+            elif name == "i18n.js":
+                data = data.replace(b"__CATALOG__", language.catalog(STATIC))
             return self.send_body(data, content_type)
         if url.path == "/api/agents":
             agents = self.server.catalog.values()
@@ -196,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/browse" and self.server.choose_folder and not payload:
                 # Do not keep the filesystem lock while the native dialog is open.
                 result = {"root": self.server.choose_folder()}
+            elif self.path == "/api/feedback/save":
+                result = save_report(payload, self.server.choose_report, self.server.home)
             else:
                 with self.server.operation:
                     result = self.dispatch(payload)
@@ -224,6 +241,10 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/language" and payload.keys() == {"language"} and isinstance(payload["language"], str):
+            return {"language": language.preference(self.server.home, payload["language"])}
+        if self.path == "/api/cache-preview" and not payload:
+            return {"bytes": cache_preview(self.server.catalog.values(), self.server.home)}
         if self.path == "/api/logs":
             if not payload:
                 return logs.status()
@@ -232,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "workspace", "permissions", "security", "metrics")
+                    and payload["source"] in ("app", "i18n", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}
