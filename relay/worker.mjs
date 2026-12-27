@@ -21,14 +21,18 @@ function count(value, maximum = 1_000_000) {
 }
 
 function inventory(p) {
+  const hasClaude = Object.hasOwn(p, 'mcp_claude');
+  if (!only(p, [...BASE, 'scope', ...COUNTS, ...(hasClaude ? ['mcp_claude'] : [])])) return false;
+  const claude = hasClaude ? p.mcp_claude : 0;
+  if (hasClaude && (p.scope !== 'personal' || !count(claude) || !claude || !p.agents_count)) return false;
   if (!COUNTS.every(key => count(p[key])) || p.agents_count > 7 ||
       p.extensions_disabled > p.extensions_total || p.rules_disabled > p.rules_total ||
-      MCP.reduce((total, key) => total + p[key], 0) !== p.mcp_total) return false;
+      MCP.reduce((total, key) => total + p[key], claude) !== p.mcp_total) return false;
   if (p.scope === 'personal' && (p.rules_total || p.mcp_vscode || p.mcp_shared || p.agents_count > 4)) {
     return false;
   }
   // Read-only entries are unknown. Gemini entries are either excluded or unknown.
-  const readOnly = p.mcp_cursor + p.mcp_vscode + p.mcp_shared;
+  const readOnly = p.mcp_cursor + p.mcp_vscode + p.mcp_shared + claude;
   const classified = p.mcp_disabled + p.mcp_unknown;
   return p.mcp_unknown >= readOnly && p.mcp_unknown <= readOnly + p.mcp_gemini &&
     classified >= readOnly + p.mcp_gemini && classified <= p.mcp_total;
@@ -47,7 +51,7 @@ function valid(data) {
     case 'app_active':
       return only(p, BASE);
     case 'inventory_snapshot':
-      return scoped && only(p, [...BASE, 'scope', ...COUNTS]) && inventory(p);
+      return scoped && inventory(p);
     case 'setting_changed':
     case 'setting_undone':
       return scoped && only(p, [...BASE, 'scope', 'kind']) && ['mcp', 'extensions', 'rules'].includes(p.kind);

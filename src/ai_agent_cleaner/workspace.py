@@ -13,9 +13,11 @@ from . import config_formats, rules
 from .scanner import has_link
 
 
-PERSONAL = (".codex/config.toml", ".claude/settings.json", ".gemini/settings.json", ".cursor/mcp.json")
+PERSONAL = (config_formats.CODEX, config_formats.CLAUDE_PERSONAL, config_formats.CLAUDE[0],
+            config_formats.GEMINI, ".cursor/mcp.json")
 CONFIG_OWNERS = {
     config_formats.CODEX: "Codex",
+    config_formats.CLAUDE_PERSONAL: "Claude Code",
     **dict.fromkeys(config_formats.CLAUDE, "Claude Code"),
     config_formats.GEMINI: "Gemini CLI",
     ".cursor/mcp.json": "Cursor",
@@ -130,6 +132,7 @@ class Workspace:
         self.home = home
         self.actions = {}
         self.current = None
+        self.add_context = self.pending_add = self.directory_id = None
         self.undo = None
         self.last_change_kind = None
         self.last_change_action = None
@@ -137,7 +140,9 @@ class Workspace:
     def inspect(self, scope, value=None):
         self.actions.clear()
         self.current = None
+        self.add_context = self.pending_add = self.directory_id = None
         root = _root(self.home, scope, value)
+        location = root.lstat()
         items, warnings = [], []
         # A valid config with no MCP entries still identifies a client. Shared
         # files alone do not tell us which client owns them.
@@ -176,10 +181,18 @@ class Workspace:
                                   kind="rules", enabled=rule.enabled, target=target,
                                   hint="Renames the file in place. Git will see the change."))
         self.current = (scope, root)
+        self.add_context = secrets.token_hex(16)
+        self.directory_id = location.st_dev, location.st_ino
         previous = None
         if self.undo and self.undo[0] == self.current:
             _, previous, inverse = self.undo
-            if isinstance(inverse, Setting) and versions.get(inverse.path) != inverse.version:
+            if previous.get("added") and previous["kind"] == "rules":
+                try:
+                    versions[inverse.path] = _read(inverse.path)[1]
+                except (ValueError, OSError):
+                    self.undo = previous = None
+            if (previous and (isinstance(inverse, Setting) or previous.get("added"))
+                    and versions.get(inverse.path) != inverse.version):
                 # Another editor or the Permissions panel replaced this file.
                 self.undo = previous = None
         return dict(scope=scope, root=str(root), items=items, warnings=warnings,
@@ -197,6 +210,7 @@ class Workspace:
             if action is None:
                 raise Conflict("Refresh and review the current settings.")
         self.actions.clear()
+        self.add_context = self.pending_add = None
         try:
             inverse = action.toggle()
         except (ValueError, OSError, RecursionError, OverflowError):

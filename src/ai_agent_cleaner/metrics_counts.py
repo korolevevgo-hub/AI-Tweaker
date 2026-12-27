@@ -2,9 +2,12 @@
 
 from typing import Optional
 
+from .config_formats import CLAUDE_PERSONAL
+
 
 _MCP = {
     "Codex": "mcp_codex",
+    "Claude Code": "mcp_claude",
     "Gemini CLI": "mcp_gemini",
     "Cursor": "mcp_cursor",
     "VS Code": "mcp_vscode",
@@ -39,6 +42,8 @@ def inventory_counts(result: dict) -> Optional[dict]:
         if kind == "mcp" and agent in _MCP:
             if scope == "personal" and agent in ("VS Code", "Claude Code / Copilot"):
                 return None
+            if agent == "Claude Code" and (scope != "personal" or item.get("source") != CLAUDE_PERSONAL):
+                return None
             if agent in ("Codex", "Gemini CLI"):
                 if type(enabled) is not bool:
                     return None
@@ -61,5 +66,8 @@ def inventory_counts(result: dict) -> Optional[dict]:
             return None
         if agent not in _SHARED:
             agents.add(agent)
+    # Keep prior snapshots byte-compatible when no personal Claude MCP exists.
+    if not counts["mcp_claude"]:
+        del counts["mcp_claude"]
     counts["agents_count"] = len(agents)
     return counts

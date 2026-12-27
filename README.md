@@ -59,15 +59,41 @@ data are marked separately. [See the counting rules, coverage and price sources]
 
 Choose **Project** and enter the full path to one project folder, or choose
 **Personal** for settings in your home directory. The table shows paths relative
-to that location. AI Tweaker works with existing entries.
+to that location. Use **+ Add** in Overview or the **+** next to a detected
+agent. The MCP servers, Extensions and Project rules pages also have their own
+Add button, even for an empty list.
+
+1. Select the agent and, if offered, the target file. Project rules require
+   an open project. Use a short file name without the extension for named rules.
+2. Enter a server name and HTTPS URL, or choose **Local command (stdio)** and
+   supply the executable and one argument per line. Loopback HTTP is allowed.
+   Keep credentials out of URLs, commands and arguments. Query strings and
+   fragments are rejected. Configure authentication directly in the client.
+3. For a plugin, enter `plugin@marketplace` and choose the enabled state.
+   AI Tweaker writes configuration only. It never installs or launches code.
+   A client may fetch configured plugins even when disabled. Ensure that
+   the source is trusted and the marketplace is configured in the client.
+4. Review the destination and new content, then confirm. The preview omits
+   existing content. Entries cannot replace a namesake in the same section,
+   and project rules cannot overwrite a file or its paused counterpart.
+   **Undo addition** restores the original bytes or removes the newly created
+   file if unchanged. Newly created directories are retained.
 
 | Tool | Configuration | Controls |
 |---|---|---|
-| Codex | `.codex/config.toml` | Toggle `enabled` for individual `mcp_servers` and `plugins` entries. |
-| Claude Code | `.claude/settings.json` and, for projects, `.claude/settings.local.json` | Switch individual `enabledPlugins` entries on or off. |
-| Gemini CLI | `.gemini/settings.json` | Add or remove a server name in `mcp.excluded`. Other restrictions still apply. |
-| Cursor | `.cursor/mcp.json` | View MCP server names only. |
-| VS Code and shared project configurations | `.vscode/mcp.json` and `.mcp.json` in the project | View MCP server names only. |
+| Codex | `.codex/config.toml` | Add and toggle individual `mcp_servers` and `plugins` entries. |
+| Claude Code | `.claude/settings.json` and, for projects, `.claude/settings.local.json` | Add and toggle individual `enabledPlugins` entries. |
+| Gemini CLI | `.gemini/settings.json` | Add MCP servers and change exclusions. Existing allow and exclusion lists are respected. |
+| Claude Code | Personal `.claude.json` | Add or list top-level MCP entries. Per-project metadata in this file stays untouched. |
+| Cursor | `.cursor/mcp.json` | Add or list MCP servers. |
+| VS Code and shared project configurations | `.vscode/mcp.json` and `.mcp.json` in the project | Add or list MCP servers. |
+
+For Claude Code, Cursor, VS Code and shared MCP entries, manage ongoing
+enablement inside the agent. New entries can be undone during the session.
+See the [Codex MCP reference](https://developers.openai.com/codex/mcp/),
+[plugin settings](https://developers.openai.com/plugins/build/plugins),
+[Claude Code scopes](https://code.claude.com/docs/en/mcp) and
+[Gemini CLI transports](https://geminicli.com/docs/tools/mcp-server/).
 
 Turning a project rule off renames the file in place. For example, `AGENTS.md`
 becomes `AGENTS.md.ai-tweaker-off`. Turn it back on to restore its original name.
@@ -218,7 +244,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **1.0.0rc1**. Check
+The current development version is **1.0.0rc2**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -369,6 +395,7 @@ node --check src/ai_agent_cleaner/static/sync.js
 node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js
+node --check src/ai_agent_cleaner/static/add.js
 node --check src/ai_agent_cleaner/static/overview.js
 node --check src/ai_agent_cleaner/static/feedback.js
 node --check src/ai_agent_cleaner/static/metrics.js
@@ -401,7 +428,7 @@ check runs offline. Visitors can download packages without analytics or JavaScri
 ## Limitations
 
 JSON configurations must use strict JSON. Comments, trailing commas and duplicate
-keys are unsupported. AI Tweaker checks known file locations and existing entries.
+keys are unsupported. AI Tweaker uses a fixed list of configuration and rule locations.
 Custom configuration directories and live connection status are outside its scope.
 
 The path catalog is maintained manually and may lag behind new agent releases. Always

@@ -1,0 +1,90 @@
+#addDialog {
+  width: min(568px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  overflow: hidden;
+  padding: 0;
+  --pad: clamp(16px, 3vw, 24px);
+}
+#addDialog[open], #addDialog form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  margin-block: auto;
+}
+#addDialog form { margin: 0; }
+.add-heading, .add-actions { display: flex; align-items: center; gap: 10px; padding: 16px var(--pad); }
+.add-heading { border-bottom: 1px solid var(--line); }
+.add-heading h2 { font-size: 20px; line-height: 1.2; letter-spacing: -.025em; }
+.add-heading svg { width: 21px; height: 21px; color: var(--primary); }
+.add-scope {
+  margin-left: auto;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 590;
+  background: var(--blue-bg, #e8efff);
+  color: var(--primary);
+  border-radius: 6px;
+}
+.add-body { min-height: 0; overflow-y: auto; padding: 16px var(--pad); }
+.add-path {
+  display: grid;
+  border-radius: 8px;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--rail);
+  font: 12px/1.5 ui-monospace, monospace;
+}
+.add-path bdi:first-child { color: var(--muted); }
+.add-path bdi:last-child { font-weight: 620; font-size: 13px; }
+.add-fields, .add-pair { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.add-fields { margin: 16px 0 0; border: 0; min-width: 0; padding: 0; }
+.add-pair { grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr)); }
+.add-fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.add-fields input[type=text], .add-fields textarea, .add-fields select {
+  min-width: 0;
+  width: 100%;
+  font: 420 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.add-fields textarea { resize: vertical; min-height: 60px; max-height: 42vh; }
+.add-fields small, .add-hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+.add-fields #addArgs { font: 13px/1.5 ui-monospace, monospace; }
+.add-fields .add-check { display: inline-flex; gap: 9px; align-items: center; justify-self: start; cursor: pointer; }
+.add-check input { order: -1; width: 17px; height: 17px; margin: 0; }
+.add-hint, .add-review { margin: 16px 0 0; }
+.add-review strong { font-weight: 600; }
+#addSnippet {
+  margin: 8px 0 0;
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  max-height: 38vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: 13px/1.55 ui-monospace, monospace;
+}
+.add-error { color: var(--red); margin: 12px 0 0; }
+.add-error:empty { display: none; }
+.add-actions { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: flex-end; }
+#addCancel { margin-right: auto; }
+@media (max-height: 610px), (max-width: 480px) {
+  .add-body, .add-heading, .add-actions { padding-block: 11px; }
+  .add-fields, .add-hint, .add-review { margin-top: 11px; }
+  .add-fields, .add-pair { gap: 10px; }
+  .add-fields input[type=text], .add-fields select, .add-actions button { padding: 6px 9px; }
+  .add-heading h2 { font-size: 18px; }
+  .add-heading, .add-actions { gap: 7px; }
+  .add-scope, .add-actions button { font-size: 12px; }
+}

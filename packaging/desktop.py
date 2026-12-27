@@ -79,6 +79,30 @@ def check_window(window, ready, test_home):
             click("#inspect")
             wait("document.querySelector('#overview .mcp .number')?.textContent === '1' && "
                  "!document.getElementById('settings').inert")
+            # A previously absent configuration must appear only after review.
+            created = project / ".vscode/mcp.json"
+            click("#addEntry")
+            click('.add-choices [data-kind="mcp"]')
+            wait("document.querySelector('#addDialog[open]')")
+            window.run_js("document.getElementById('addAgent').value = 'VS Code';"
+                          "document.getElementById('addAgent').dispatchEvent(new Event('change'));"
+                          "document.getElementById('addName').value = 'sample';"
+                          "document.getElementById('addUrl').value = 'https://example.org/mcp'")
+            click("#addPreview")
+            wait("document.getElementById('addSnippet')?.textContent.includes('example.org')")
+            if created.exists():
+                raise RuntimeError("The preview changed a file")
+            click("#addConfirm")
+            wait("document.querySelector('#overview .mcp .number')?.textContent === '2' && "
+                 "!document.getElementById('settings').inert && !document.getElementById('undo').hidden")
+            if json.loads(created.read_text(encoding="utf-8"))["servers"]["sample"]["type"] != "http":
+                raise RuntimeError("Unexpected server type")
+            click("#undo")
+            click("#confirmChange")
+            wait("document.querySelector('#overview .mcp .number')?.textContent === '1' && "
+                 "!document.getElementById('settings').inert && document.getElementById('undo').hidden")
+            if created.exists() or config.read_bytes() != original:
+                raise RuntimeError("Adding and undoing a server left unexpected changes")
             click('nav [data-view="profiles"]')
             wait("document.querySelector('#profiles .profile-summary')")
             click('nav [data-view="sync"]')

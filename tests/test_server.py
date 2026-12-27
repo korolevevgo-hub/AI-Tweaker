@@ -637,3 +637,34 @@ def test_project_checks_reject_stale_views_without_changing_workspace(api, tmp_p
     assert api(endpoint, {**request, "expectedRoot": str(second)})[0] == 200
     assert api(endpoint, {**request, "scope": "personal"})[0] == 400
     assert api(endpoint, {**request, "expectedRoot": []})[0] == 400
+
+
+def test_add_api_never_runs_servers_and_keeps_context_local(api, tmp_path):
+    home = tmp_path / "home"
+    file = home / ".codex/config.toml"
+    before = b'# preserved\nmodel = "private-model"\n'
+    file.write_bytes(before)
+    endpoint = "/api/add"
+    status, inventory = api("/api/workspace", {"scope": "personal"})
+    assert status == 200 and inventory["addContext"]
+    assert all(t["kind"] != "rules" for t in inventory["addTargets"])
+    entry = dict(action="preview", context=inventory["addContext"], kind="mcp",
+                 source=".codex/config.toml", name="private-server", command="demo-executable",
+                 args=["private-argument"])
+    assert api(endpoint, entry, token=False)[0] == 403
+    assert api(endpoint, {**entry, "root": str(home)})[0] == 400
+    assert api(endpoint, {**entry, "context": "stale"})[0] == 409
+    status, plan = api(endpoint, entry)
+    assert status == 200 and not plan["created"] and "private-model" not in json.dumps(plan)
+    assert file.read_bytes() == before and api.metrics.preview is not None
+    confirm = {"action": "apply", "key": plan["key"]}
+    assert api(endpoint, confirm, token=False)[0] == 403
+    assert api(endpoint, confirm) == (200, {"changed": True})
+    assert api.metrics.preview is None and b"private-argument" in file.read_bytes()
+    assert api(endpoint, confirm)[0] == 409
+    updated = api("/api/workspace", {"scope": "personal"})[1]
+    assert "private-argument" not in json.dumps(updated)
+    assert api("/api/undo", {"id": updated["undo"]["id"]})[0] == 200
+    assert file.read_bytes() == before
+    for log in (home / ".Tweaker").glob("*.log"):
+        assert not any(v in log.read_text() for v in ("demo-executable", "private-", plan["key"]))

@@ -1,4 +1,4 @@
-"""Project config adapters. Return only display metadata, never server definitions."""
+"""Local configuration adapters. Inventory exposes only display metadata."""
 
 import codecs
 import json
@@ -10,6 +10,7 @@ import tomlkit
 
 CODEX = ".codex/config.toml"
 CLAUDE = (".claude/settings.json", ".claude/settings.local.json")
+CLAUDE_PERSONAL = ".claude.json"
 GEMINI = ".gemini/settings.json"
 READ_ONLY = {
     ".cursor/mcp.json": ("Cursor", "mcpServers"),
@@ -17,6 +18,13 @@ READ_ONLY = {
     ".mcp.json": ("Claude Code / Copilot", "mcpServers"),
 }
 CONFIGS = (CODEX, *CLAUDE, GEMINI, *READ_ONLY)
+# Personal Claude state can include an unrelated per-project server map. Only
+# inspect its top-level declarations, never a project-local .claude.json.
+_INVENTORY = {**READ_ONLY, CLAUDE_PERSONAL: ("Claude Code", "mcpServers")}
+
+
+class DuplicateEntry(ValueError):
+    """Insertion would replace or shadow an existing declaration."""
 
 
 @dataclass(frozen=True)
@@ -105,22 +113,25 @@ def _entries(source, config):
                 hint += " Also absent from mcp.allowed."
             yield Entry("mcp", "Gemini CLI", name, enabled, hint + " Restart Gemini CLI after changes.")
     else:
-        agent, key = READ_ONLY[source]
+        agent, key = _INVENTORY[source]
         for name, _ in _named(config, key):
             yield Entry("mcp", agent, name, None, "Manage this server in the client.")
 
 
+def _decode(source, text):
+    if source == CODEX:
+        return tomlkit.loads(text).unwrap()
+    if source not in CONFIGS and source != CLAUDE_PERSONAL:
+        raise ValueError("Unknown format.")
+    config = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
+    if not isinstance(config, dict):
+        raise ValueError("Expected an object.")
+    return config
+
+
 def parse(source: str, data: bytes) -> list[Entry]:
     try:
-        if source not in CONFIGS:
-            raise ValueError("Unknown format.")
-        text = data.decode("utf-8-sig")
-        if source == CODEX:
-            config = tomlkit.loads(text).unwrap()
-        else:
-            config = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
-        if not isinstance(config, dict):
-            raise ValueError("Expected an object.")
+        config = _decode(source, data.decode("utf-8-sig"))
         return list(_entries(source, config))
     except Exception:
         # Parser diagnostics can include raw lines from a config containing tokens.
@@ -150,13 +161,98 @@ def _json_edit(text, path, value):
             if text[index] == ",":
                 index = skip(index + 1)
         else:
-            # Only Gemini's optional mcp.excluded path may need creating.
+            # Create only the missing suffix, leaving the parent and siblings intact.
             for missing in reversed(path[depth:]):
                 value = {missing: value}
             insert = json.dumps(value)[1:-1]
             comma = "" if text[skip(start + 1)] == "}" else ","
             return text[:start + 1] + insert + comma + text[start + 1:]
     return text[:start] + json.dumps(value) + text[end:]
+
+
+def _declaration(source, kind, values):
+    """Map one validated transport or plugin flag to the client's own schema."""
+    if kind == "extensions" and set(values) == {"enabled"}:
+        enabled = _boolean(values["enabled"])
+        if source == CODEX:
+            return "plugins", {"enabled": enabled}
+        if source in CLAUDE:
+            return "enabledPlugins", enabled
+    if kind != "mcp" or source in CLAUDE:
+        raise ValueError
+    if set(values) == {"url"}:
+        transport = "http"
+    elif (set(values) == {"command", "args"} and isinstance(values["args"], list)
+          and all(isinstance(arg, str) for arg in values["args"])):
+        transport = "stdio"
+    else:
+        raise ValueError
+    if not _transport(values, ("url", "command")):
+        raise ValueError
+    if source == CODEX:
+        return "mcp_servers", values
+    if source == GEMINI:
+        return "mcpServers", {"httpUrl": values["url"]} if transport == "http" else values
+    section = _INVENTORY[source][1]
+    if source in (".vscode/mcp.json", ".mcp.json", CLAUDE_PERSONAL):
+        return section, {"type": transport, **values}
+    return section, values
+
+
+def _toml_insert(text, section, name, value):
+    document = tomlkit.loads(text)
+    if isinstance(document.get(section), tomlkit.items.InlineTable):
+        # Inline tables are closed to later [section.name] declarations.
+        item = tomlkit.inline_table()
+        item.update(value)
+        document[section][name] = item
+        updated = tomlkit.dumps(document)
+    else:
+        # Append an independently encoded table so unrelated comments, numeric
+        # literals, dotted keys and table order are byte-for-byte unchanged.
+        prefix = text if not text or text.endswith("\n") else text + "\n"
+        updated = prefix + tomlkit.dumps({section: {name: value}})
+    if "\r\n" in text and "\n" not in text.replace("\r\n", ""):
+        updated = updated.replace("\r\n", "\n").replace("\n", "\r\n")
+    return updated
+
+
+def insert(source: str, data: Optional[bytes], kind: str, name: str, values: dict) -> bytes:
+    """Produce a new configuration without modifying or executing any files."""
+    try:
+        if not isinstance(values, dict) or not isinstance(name, str):
+            raise ValueError
+        section, value = _declaration(source, kind, values)
+        if data is None:
+            data = b"" if source == CODEX else b"{}\n"
+        text = data.decode("utf-8-sig")
+        expected = _decode(source, text)
+        if any(key != section and key.casefold() == section.casefold() for key in expected):
+            raise ValueError
+        # Check the raw map as well as inventory. Partial Codex declarations
+        # (e.g. just a list of disabled tools) are deliberately absent there.
+        table = _table(expected, section)
+        folded = {key.casefold() for key in table}
+        if name.casefold() in folded:
+            raise DuplicateEntry("An entry with this name already exists.")
+        if len(folded) != len(table):
+            raise ValueError
+        expected.setdefault(section, {})[name] = value
+        if source == CODEX:
+            updated = _toml_insert(text, section, name, value)
+        else:
+            updated = _json_edit(text, (section, name), value)
+        actual = _decode(source, updated)
+        # Consume the entire inventory, including siblings after the new key.
+        entries = list(_entries(source, actual))
+        if actual != expected or not any(e.kind == kind and e.name == name for e in entries):
+            raise ValueError
+        encoding = "utf-8-sig" if data.startswith(codecs.BOM_UTF8) else "utf-8"
+        return updated.encode(encoding)
+    except DuplicateEntry:
+        raise
+    except Exception:
+        raise ValueError("Could not safely update the configuration.") from None
 
 
 def toggle(source: str, data: bytes, entry: Entry) -> bytes:

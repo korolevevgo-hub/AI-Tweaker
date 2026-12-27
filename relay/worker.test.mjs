@@ -71,6 +71,9 @@ test('forwards exactly one validated event with denied advertising consent, no c
       mcp_disabled: 2, mcp_unknown: 2, extensions_total: 2, extensions_disabled: 1, agents_count: 4
     }),
     report('inventory_snapshot', {
+      ...empty, mcp_total: 3, mcp_claude: 2, mcp_cursor: 1, mcp_unknown: 3, agents_count: 2
+    }),
+    report('inventory_snapshot', {
       ...empty, scope: 'project', mcp_total: 2, mcp_vscode: 1, mcp_shared: 1, mcp_unknown: 2,
       rules_total: 2, rules_disabled: 1, agents_count: 2
     }),
@@ -97,6 +100,21 @@ test('forwards exactly one validated event with denied advertising consent, no c
     });
   }
   assert.equal(calls.length, samples.length);
+});
+
+test('only accepts positive personal Claude counts as read-only entries in a complete snapshot', async t => {
+  const { send, fetch } = fixture(t);
+  const personal = { ...empty, mcp_claude: 1, mcp_total: 1, mcp_unknown: 1, agents_count: 1 };
+  await send(report('inventory_snapshot', { ...empty, mcp_claude: 0 }), 400);
+  await send(report('app_active', { mcp_claude: 1 }), 400);
+  for (const fields of [
+    { scope: 'project' }, { mcp_total: 2 }, { mcp_unknown: 0 }, { mcp_disabled: 1 },
+    { agents_count: 0 }, { mcp_codex: undefined }, { source: '.claude.json' }, { name: 'private' },
+    ...[null, -1, 1.5, '1', true, 1_000_001].map(mcp_claude => ({ mcp_claude }))
+  ]) {
+    await send(report('inventory_snapshot', { ...personal, ...fields }), 400);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('rejects unknown fields, malformed IDs, unsupported categories and inconsistent counts', async t => {

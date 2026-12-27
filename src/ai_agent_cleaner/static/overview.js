@@ -103,7 +103,7 @@ function renderOverview(snapshot) {
     const item = element('li');
     const glyph = icon('mcp');
     if (Object.hasOwn(logos, agent)) glyph.firstElementChild.setAttribute('href', '#agent-' + logos[agent]);
-    item.append(glyph, element('strong', agent));
+    item.append(glyph, element('strong', agent), agentAddButton(agent));
     list.append(item);
   }
   section.append(list);

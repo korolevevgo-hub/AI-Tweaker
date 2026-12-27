@@ -45,6 +45,37 @@ def test_personal_counts_include_configured_entries_across_clients(tmp_path):
     assert inventory_counts(Workspace(home).inspect("personal")) is None
 
 
+def test_personal_claude_counts_only_top_level_mcp_and_shares_an_agent_with_plugins(tmp_path):
+    home = tmp_path.resolve()
+    (home / ".claude").mkdir()
+    (home / ".claude/settings.json").write_text('{"enabledPlugins":{"private@local":true}}')
+    (home / ".claude.json").write_text(
+        '{"mcpServers":{"private":{"command":"secret"},"docs":{"url":"private"}},'
+        '"projects":{"/private":{"mcpServers":{"nested":{"command":"secret"}}}}}'
+    )
+    view = Workspace(home).inspect("personal")
+    assert inventory_counts(view) == dict(
+        ZERO, scope="personal", mcp_total=2, mcp_claude=2, mcp_unknown=2, agents_count=1, extensions_total=1,
+    )
+    (home / ".claude.json").write_text('{"projects":{"/private":{"mcpServers":{"nested":{}}}}}')
+    assert inventory_counts(Workspace(home).inspect("personal")) == dict(
+        ZERO, scope="personal", extensions_total=1, agents_count=1,
+    )
+
+
+@pytest.mark.parametrize(("scope", "fields"), [
+    ("project", {"source": ".claude.json"}),
+    ("project", {"source": ".mcp.json"}),
+    ("personal", {}),
+    ("personal", {"source": ".mcp.json"}),
+    ("personal", {"source": ".claude.json", "enabled": False}),
+    ("personal", {"source": ".claude.json", "enabled": True}),
+])
+def test_claude_mcp_requires_read_only_personal_source(scope, fields):
+    item = {"kind": "mcp", "agent": "Claude Code", "enabled": None, **fields}
+    assert inventory_counts(dict(scope=scope, items=[item], warnings=[])) is None
+
+
 def test_shared_entries_count_once_without_assuming_clients(tmp_path):
     root = tmp_path.resolve() / "private-project"
     (root / ".vscode").mkdir(parents=True)

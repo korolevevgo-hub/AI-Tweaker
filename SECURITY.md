@@ -1,12 +1,16 @@
 # Security Policy
 
-AI Tweaker changes supported agent settings, renames project instruction files
+AI Tweaker creates or edits supported settings and project instruction files
 and moves selected caches and logs to the system Trash or Recycle Bin.
 
 ## Before applying a change
 
 - Check the scope and file path. Personal settings can affect multiple projects.
   Project changes may show up in Git and affect teammates if committed.
+- Review the new entry and its target before confirming. The app writes
+  command arguments and rule text to the selected file. Do not paste credentials.
+  An agent may download configured plugins even if their enabled flag is off.
+  Use the agent's own authentication flow for private MCP endpoints.
 - Only enable trusted servers and plugins. An agent can run their commands or
   connect to external services when it starts. Inspect unfamiliar projects before
   loading their rules or using their tools.

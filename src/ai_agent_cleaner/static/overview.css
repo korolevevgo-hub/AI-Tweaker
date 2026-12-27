@@ -84,27 +84,25 @@ button.summary-count:hover strong { color: inherit; }
   margin: 19px 0 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  row-gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(184px, 100%), 1fr));
+  gap: 10px;
 }
 .detected li {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 3px 9px;
-  font-size: clamp(16px, 1.7vw, 24px);
+  border: 1px solid var(--line);
+  padding: 13px 12px;
+  border-radius: 12px;
+  gap: 8px;
+  font-size: clamp(14px, 1.37vw, 18px);
   letter-spacing: -.018em;
-  position: relative;
 }
-.detected li:first-child { justify-content: flex-start; }
-.detected li + li { border-left: 1px solid var(--line); }
-.detected strong { font-weight: 600; }
-.detected svg { width: clamp(30px, 3.28vw, 46px); height: auto; aspect-ratio: 1; }
+.detected strong { font-weight: 600; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.detected li > svg { width: 26px; height: 26px; }
+.detected .agent-add { margin-left: auto; }
+.detected .agent-add svg { width: 17px; height: 17px; }
 @media (max-width: 890px) {
-  .detected ul { grid-template-columns: 1fr 1fr; }
-  .detected li { justify-content: flex-start; }
-  .detected li:nth-child(odd) { border: 0; }
+  .detected ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary-count + .summary-count { padding-left: 15px; margin-left: 15px; }
   .recommendation button { min-width: 0; padding: 7px 12px; }
   #lastChecked { font-size: 12px; }
@@ -123,9 +121,8 @@ button.summary-count:hover strong { color: inherit; }
   .recommendation { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 11px; }
   .recommendation .mark { width: 40px; }
   .recommendation button { grid-column: 2; justify-self: start; margin: 0; }
-  .detected ul { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 0; }
-  .detected li { padding: 3px 5px; font-size: 14px; gap: 7px; }
-  .detected svg { width: 26px; }
+  .detected li { padding: 10px 8px; gap: 6px; }
+  .detected li > svg { width: 22px; height: 22px; }
 }
 @media (prefers-color-scheme: dark) {
   :root {

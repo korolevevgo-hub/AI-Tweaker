@@ -201,7 +201,7 @@
     const path = element('code', workspace.root + '\n' + item.source, 'change-path');
     content.append(path);
     if (undo) {
-      content.append(element('p', t('Restore the previous file state if it is still safe to do so.')));
+      content.append(element('p', undoDescription(item)));
     } else {
       content.append(difference(item));
       if (item.kind === 'rules') content.append(element('p', t('Renames the file in place. Git will see the change.')));

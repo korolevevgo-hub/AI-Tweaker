@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__, language, system_permissions, usage
+from . import additions
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .diagnostics import failure, logged_run, reveal_logs
@@ -28,6 +29,8 @@ from .workspace import Conflict, Workspace
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/add.js": ("add.js", "text/javascript"),
+    "/add.css": ("add.css", "text/css"),
     "/doctor.js": ("doctor.js", "text/javascript"),
     "/doctor.css": ("doctor.css", "text/css"),
     "/profiles.js": ("profiles.js", "text/javascript"),
@@ -60,6 +63,7 @@ ASSETS = {
 
 
 OPERATIONS = {
+    "/api/add": "add",
     "/api/clean": "cleanup", "/api/workspace": "workspace", "/api/toggle": "toggle",
     "/api/undo": "undo", "/api/browse": "browse", "/api/metrics": "metrics",
     "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
@@ -253,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
                 "trash": str(exc.trash) if exc.trash else None,
             }, 409)
         except (ValueError, OSError, RecursionError) as exc:
-            if operation in ("cleanup", "permissions", "toggle", "undo"):
+            if operation in ("cleanup", "permissions", "toggle", "undo", "add"):
                 self.server.logs.record("security", "request.denied", operation=operation, reason="invalid")
             failure(self.server.logs, operation, exc, status=400)
             return self.reply({"error": str(exc)}, 400)
@@ -296,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "add", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}
@@ -363,6 +367,14 @@ class Handler(BaseHTTPRequestHandler):
             except CleanupError:
                 metrics.failed("cleanup")
                 raise
+        if self.path == "/api/add":
+            workspace = self.server.workspace
+            result = additions.dispatch(workspace, payload)
+            if result.get("changed"):
+                metrics.preview = None
+                logs.record("security", "setting.added", scope=workspace.current[0],
+                            kind=workspace.last_change_kind, action="add")
+            return result
         if self.path == "/api/workspace" and payload.keys() <= {"scope", "root"}:
             metrics.preview = None
             try:
@@ -371,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
                 metrics.failed("inspection")
                 raise
             metrics.inspected(result)
+            result.update(addContext=self.server.workspace.add_context,
+                          addTargets=additions.targets(result["scope"]))
             logs.record("activity", "workspace.inspected", scope=result["scope"],
                         count=len(result["items"]), warnings=len(result["warnings"]))
             if result["warnings"]:

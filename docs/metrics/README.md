@@ -23,6 +23,7 @@ The sample covers installations that inspected personal settings successfully. O
 
 - For projects, duplicate the query and change `'personal'` to `'project'`. Label it **Latest sampled project per installation**. No project identifier is sent, so a per-project average across every folder is unavailable. Keep this sample separate from personal settings.
 - For a client breakdown, duplicate the query and replace `'mcp_total'` with `'mcp_codex'`, `'mcp_gemini'` or `'mcp_cursor'`. The project scope also includes `mcp_vscode` and `mcp_shared`. Retain zeroes to measure the whole sample.
+- Personal snapshots include `mcp_claude` only when Claude Code has at least one top-level MCP entry. These read-only entries also count toward `mcp_total` and `mcp_unknown`. Nested project settings are excluded. For a Claude average, filter to versions supporting this field and treat its absence as zero on valid personal snapshots. Filtering to events with the field would exclude installations with zero entries. The app sends only counts after opt-in. Server names, commands, URLs and paths stay local.
 
 ## Check the numbers
 
