@@ -40,6 +40,16 @@ The personal overview also estimates cache sizes from local file metadata.
 If the quick check reaches its time or entry limit, use **Review files** for
 a full scan. Moving anything to the Trash requires a selection and confirmation.
 
+## Token usage and estimated cost
+
+Open **Usage** for local Codex and Claude Code token counts, daily trends and
+last activity by agent, model or project. Select today, seven days or thirty
+days. Expand a row to compare uncached input, cache reads, cache writes and output.
+
+The USD figure estimates standard API costs. Your subscription and actual bill
+may differ. Use **Model rates** to override prices. Missing rates and incomplete
+data are marked separately. [See the counting rules, coverage and price sources](docs/usage.md).
+
 ## Manage agent settings
 
 Choose **Project** and enter the full path to one project folder, or choose
@@ -156,7 +166,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **0.5.0**. Check
+The current development version is **0.6.0**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.
@@ -301,6 +311,7 @@ contain the expected events.
 python -m pip install -e ".[desktop]" pytest
 python -m pytest -q -p no:cacheprovider
 node --check src/ai_agent_cleaner/static/app.js
+node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js
 node --check src/ai_agent_cleaner/static/overview.js

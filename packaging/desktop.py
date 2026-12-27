@@ -52,6 +52,20 @@ def check_window(window, ready, test_home):
         click("#feedback")
         wait("document.querySelector('#feedbackDialog[open]')")
         click(".feedback-close")
+        # Exercise the packaged parser and cost view only on synthetic events.
+        from datetime import datetime, timezone
+        history = test_home / ".claude/projects/demo/session.jsonl"
+        history.parent.mkdir(parents=True)
+        history.write_text(json.dumps({
+            "type": "assistant", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "message": {"id": "test", "model": "claude-sonnet-4-6",
+                        "usage": {"input_tokens": 40, "cache_read_input_tokens": 50, "output_tokens": 10}},
+        }) + "\n", encoding="utf-8")
+        click('nav [data-view="usage"]')
+        wait("document.querySelector('#usage .usage-totals strong')?.textContent === '100'")
+        click("#usage .usage-name")
+        click('nav [data-view="overview"]')
+        wait("!document.getElementById('settings').inert")
         click("#project")
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory).resolve()
@@ -88,7 +102,7 @@ def check_window(window, ready, test_home):
             codex = test_home / ".codex/config.toml"
             claude = test_home / ".claude/settings.json"
             for path, content in ((codex, b'sandbox_mode = "danger-full-access"\n'), (claude, b'{}')):
-                path.parent.mkdir()
+                path.parent.mkdir(exist_ok=True)
                 path.write_bytes(content)
             click('nav [data-view="audit"]')
             wait("document.querySelector('#auditReport .stats')")

@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, language, system_permissions
+from . import __version__, language, system_permissions, usage
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .diagnostics import failure, logged_run, reveal_logs
@@ -25,6 +25,8 @@ from .workspace import Conflict, Workspace
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/usage.js": ("usage.js", "text/javascript"),
+    "/usage.css": ("usage.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/i18n.js": ("i18n.js", "text/javascript"),
     "/i18n.css": ("i18n.css", "text/css"),
@@ -54,6 +56,7 @@ OPERATIONS = {
     "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
     "/api/feedback/save": "feedback",
     "/api/cache-preview": "scan",
+    "/api/usage": "usage", "/api/usage/rates": "usage",
     "/api/language": "language",
 }
 
@@ -65,6 +68,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.catalog = load_catalog()
         self.token = secrets.token_urlsafe(32)
         self.findings = {}
+        self.usage_models = set()
         self.workspace = Workspace(home)
         self.permissions = Permissions(home, logs=self.logs)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
@@ -241,6 +245,12 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/usage" and payload.keys() == {"days"}:
+            result = usage.report(self.server.home, payload["days"])
+            self.server.usage_models = {(row["agent"], row["model"]) for row in result["rates"]}
+            return result
+        if self.path == "/api/usage/rates":
+            return usage.save_rate(self.server.home, payload, self.server.usage_models)
         if self.path == "/api/language" and payload.keys() == {"language"} and isinstance(payload["language"], str):
             return {"language": language.preference(self.server.home, payload["language"])}
         if self.path == "/api/cache-preview" and not payload:
@@ -253,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}

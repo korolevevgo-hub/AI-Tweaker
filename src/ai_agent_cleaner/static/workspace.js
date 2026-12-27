@@ -2,6 +2,7 @@
 
 const sections = {
   overview: ['Overview', ''],
+  usage: ['Usage', ''],
   mcp: ['MCP servers', 'Inspect connections and control which servers an agent may load.'],
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
   rules: ['Project rules', 'Pause or restore instruction files in this project.'],
@@ -53,6 +54,7 @@ function go(next) {
   $('filter').value = '';
   notice();
   renderWorkspace();
+  if (view === 'usage') window.loadUsage();
   if (view === 'privacy') window.updateMetrics?.();
   if (view === 'permissions') window.loadPermissions?.();
   if (view === 'audit') window.loadAudit?.();
@@ -143,7 +145,7 @@ function renderWorkspace() {
   }
   $('pageTitle').textContent = t(sections[view][0]);
   $('subtitle').textContent = t(sections[view][1]);
-  $('subtitle').hidden = view === 'overview';
+  $('subtitle').hidden = !sections[view][1];
   $('lastChecked').hidden = !workspace || view !== 'overview';
   if (workspace) {
     $('lastChecked').dateTime = workspace.checkedAt.toISOString();
@@ -153,6 +155,7 @@ function renderWorkspace() {
     $('lastChecked').textContent = t('Last checked at {time}', {time});
   }
   $('settings').hidden = !config;
+  $('usage').hidden = view !== 'usage';
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';
   $('privacy').hidden = view !== 'privacy';

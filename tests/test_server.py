@@ -505,3 +505,30 @@ def test_unreadable_configs_are_diagnosed_without_logging_contents(api, tmp_path
     assert [row["event"] for row in errors] == ["audit.incomplete", "permissions.unreadable"]
     assert errors[0]["rule"] == "codex_invalid" and errors[1]["agent"] == "codex"
     assert "confidential" not in json.dumps(errors)
+
+
+def test_usage_is_on_demand_local_and_read_only(api, tmp_path):
+    from datetime import datetime, timezone
+
+    history = tmp_path / "home/.claude/projects/example/demo.jsonl"
+    history.parent.mkdir(parents=True)
+    original = json.dumps({
+        "type": "assistant", "timestamp": datetime.now(timezone.utc).isoformat(),
+        "cwd": "/tmp/private-location/demo", "message": {"content": "private-prompt", "id": "private-id",
+        "model": "claude-sonnet-4-6", "usage": {"input_tokens": 20, "output_tokens": 40}}}) + "\n"
+    history.write_text(original)
+    assert api("/api/usage", {"days": 7}, token=False)[0] == 403
+    assert api("/api/usage", {"days": 7, "path": str(history)})[0] == 400
+    assert api("/api/usage", {"days": True})[0] == 400
+    rates = dict(agent="Claude Code", model="claude-sonnet-4-6", input=2, cached=0, write=0, output=9)
+    assert api("/api/usage/rates", rates)[0] == 400
+    status, data = api("/api/usage", {"days": 7})
+    assert status == 200 and data["totals"]["total"] == 60
+    assert "private-" not in json.dumps(data)
+    assert api("/api/usage/rates", rates, token=False)[0] == 403
+    assert api("/api/usage/rates", rates) == (200, {"saved": True})
+    assert api("/api/usage", {"days": 7})[1]["totals"]["cost"] == pytest.approx(0.0004)
+    assert history.read_text() == original
+    assert api.metrics.preview is None
+    for log in (tmp_path / "home/.Tweaker").glob("*.log"):
+        assert not any(word in log.read_text() for word in ("private-", "demo", "claude-sonnet-4-6"))

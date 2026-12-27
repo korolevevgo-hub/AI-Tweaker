@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="/security.css">
   <link rel="stylesheet" href="/feedback.css">
   <link rel="stylesheet" href="/overview.css">
+  <link rel="stylesheet" href="/usage.css">
   <link rel="stylesheet" href="/i18n.css">
   <script defer src="/i18n.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/overview.js"></script>
   <script defer src="/workspace.js"></script>
+  <script defer src="/usage.js"></script>
   <script defer src="/metrics.js"></script>
   <script defer src="/permissions.js"></script>
   <script defer src="/security.js"></script>
@@ -31,6 +33,7 @@
     <symbol id="i-extensions" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></symbol>
     <symbol id="i-rules" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
     <symbol id="i-cleanup" viewBox="0 0 24 24"><path d="m14 10 7-7M3 19l7-10 5 5-4 7H3zM7 14l6 4M6 20l2-3"/></symbol>
+    <symbol id="i-usage" viewBox="0 0 24 24"><path d="M3 3v17h18M8 15v-4m5 4V5m5 10V8"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4.5 18 2.8-9H22"/></symbol>
     <symbol id="i-permissions" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4v5.5c0 5.3 4.1 9.1 8.2 11.1 4.1-2 8.2-5.8 8.2-11.1V5.4z"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
@@ -62,6 +65,7 @@
     <div class="brand"><img src="/favicon.svg" alt="" width="34" height="34">AI Tweaker</div>
     <nav aria-label="Main">
       <button data-view="overview" aria-current="page"><svg><use href="#i-overview"/></svg>Overview</button>
+      <button data-view="usage"><svg><use href="#i-usage"/></svg>Usage</button>
       <h2>Configuration</h2>
       <button data-view="mcp"><svg><use href="#i-mcp"/></svg>MCP servers</button>
       <button data-view="extensions"><svg><use href="#i-extensions"/></svg>Extensions</button>
@@ -136,6 +140,7 @@
           <p id="offerError" role="alert" hidden>Could not save your choice. Try again in Privacy.</p>
         </section>
       </div>
+      <section id="usage" hidden></section>
       <section id="permissions" hidden>
         <div class="permissions-bar">
           <div class="segmented" id="permissionTabs" role="group" aria-label="Permission settings"></div>
