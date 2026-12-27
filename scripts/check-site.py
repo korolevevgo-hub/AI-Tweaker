@@ -117,7 +117,7 @@ class Website(HTMLParser):
             raise ValueError(f"Missing release links: {sorted(expected)}")
 
 
-def check_release(version, source):
+def check_release(version, source, *, require_immutable=True):
     candidate = bool(CANDIDATE.fullmatch(version))
     if not candidate and not STABLE.fullmatch(version):
         raise ValueError("Unsupported release tag.")
@@ -130,6 +130,8 @@ def check_release(version, source):
             or release.get("draft") is not False or release.get("prerelease") is not candidate
             or not release.get("published_at")):
         raise ValueError(f"Missing publication or wrong release channel for {version}.")
+    if require_immutable and release.get("immutable") is not True:
+        raise ValueError(f"Featured release {version} must be immutable.")
     for name in DESKTOP | {name + ".sha256" for name in DESKTOP}:
         matches = [asset for asset in release["assets"] if asset.get("name") == name]
         if len(matches) != 1:
@@ -163,7 +165,8 @@ def check(release_source=None):
     if release_source:
         check_release(page.version, release_source)
         if release_source == "github" and page.stable_version:
-            check_release(page.stable_version, release_source)
+            # The stable link can predate the repository's immutability policy.
+            check_release(page.stable_version, release_source, require_immutable=False)
 
 
 if __name__ == "__main__":

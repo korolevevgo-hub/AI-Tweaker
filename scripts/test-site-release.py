@@ -10,7 +10,7 @@ from pathlib import Path
 checker = runpy.run_path(str(Path(__file__).with_name("check-site.py")))
 RELEASES = checker["RELEASES"]
 DESKTOP = checker["DESKTOP"]
-RC = "v1.0.0-rc.2"
+RC = "v1.0.0-rc.3"
 STABLE = "v0.6.0"
 
 
@@ -42,6 +42,7 @@ def validate(html):
 def metadata(version, candidate):
     return {
         "tag_name": version, "html_url": f"{RELEASES}/tag/{version}",
+        "immutable": True,
         "draft": False, "prerelease": candidate, "published_at": "2026-12-28T00:00:00Z",
         "assets": [
             {"name": name, "size": 42, "state": "uploaded",
@@ -65,11 +66,17 @@ class ReleaseTests(unittest.TestCase):
             verify(metadata(tag, candidate))
 
     def test_bad_tag_or_label(self):
-        for tag in ("v1.0.0-rc", "v1.0.0-rc.0", "v1.0.0-beta.1", "v1.0.0-rc.2/other"):
+        for tag in ("v1.0.0-rc", "v1.0.0-rc.0", "v1.0.0-beta.1", "v1.0.0-rc.3/other"):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 validate(markup(tag, True))
         with self.assertRaises(ValueError):
             validate(markup(RC, True).replace("Release candidate", "Desktop app"))
+
+    def test_featured_build_cannot_be_replaced_after_publication(self):
+        data = metadata(RC, True)
+        for immutable in (False, None):
+            with self.subTest(immutable=immutable), self.assertRaises(ValueError):
+                verify({**data, "immutable": immutable})
 
     def test_missing_or_incorrect_fallback_and_mixed_downloads(self):
         html = markup(RC, True)
