@@ -1,0 +1,59 @@
+#sync {
+  margin-top: 18px;
+  scroll-margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.sync-bar, .sync-heading, .sync-scope, .sync-folder, .sync-row, .sync-actions, .sync-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sync-bar { margin-bottom: 16px; }
+.sync-scope { min-width: 0; gap: 7px; color: var(--muted); flex: 1; flex-wrap: nowrap; }
+.sync-bar > button:last-child { padding: 8px; color: var(--muted); }
+.sync-row, .sync-folder, .sync-status, .sync-heading { justify-content: space-between; }
+.sync-folder {
+  background: linear-gradient(125deg, var(--sky, #f3f6ff), var(--blue-bg, #e8efff));
+  padding: clamp(16px, 2.2vw, 26px);
+  border-radius: 12px;
+}
+.sync-folder > div:first-child { flex: 1 1 285px; min-width: 0; }
+.sync-folder h2 { font-size: 21px; letter-spacing: -.025em; }
+.sync-folder p { margin: 6px 0 0; color: var(--muted); }
+.sync-folder + .note { margin-bottom: 14px; }
+.sync-heading { margin: 24px 0 10px; }
+.sync-heading h2 { font-size: 19px; letter-spacing: -.02em; }
+.sync-path, .sync-row code { font: 12px/1.5 ui-monospace, monospace; color: var(--muted); }
+.sync-path { display: block; margin-top: 6px; }
+.sync-row { padding: 14px 18px; }
+.sync-row + .sync-row { border-top: 1px solid var(--line); }
+.sync-row > div:first-child { flex: 1 1 212px; min-width: 0; }
+.sync-row bdi, .sync-heading + div > bdi { font-weight: 610; font-size: 15px; }
+.sync-row .note, .sync-heading + div .note { margin: 3px 0 0; }
+.sync-row strong { color: var(--primary); }
+.sync-preview { overflow-y: auto; max-height: clamp(140px, 34vh, 480px); }
+.sync-preview + .sync-actions { align-items: flex-end; justify-content: flex-end; margin-top: 16px; }
+.sync-actions label {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 245px;
+  font-weight: 550;
+}
+.sync-actions input { font-weight: 420; }
+.sync-status, .sync-warning {
+  padding: 10px 14px;
+  border-radius: 9px;
+  margin: 12px 0;
+  color: var(--green);
+  background: var(--success-bg, #e5f6ef);
+}
+.sync-warning { color: var(--amber, #885012); background: var(--warm, #fff5e3); }
+.sync-status > span { flex: 1 1 260px; }
+#sync .no-items > button { margin: 0 8px 8px 0; }
+@media (max-width: 560px) {
+  .sync-row { padding-inline: 14px; }
+  .sync-scope { flex-basis: 100%; }
+  .sync-bar > button:last-child { margin-left: auto; }
+}

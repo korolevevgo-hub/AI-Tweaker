@@ -2,6 +2,9 @@
 
 const sections = {
   overview: ['Overview', ''],
+  doctor: ['MCP Doctor', ''],
+  profiles: ['Profiles', ''],
+  sync: ['Sync', ''],
   usage: ['Usage', ''],
   mcp: ['MCP servers', 'Inspect connections and control which servers an agent may load.'],
   extensions: ['Extensions', 'Manage configured plugins for Codex and Claude Code.'],
@@ -38,7 +41,7 @@ function notice(message = '', error = false) {
 
 function lock(value) {
   working = value;
-  for (const id of ['settings', 'scopes', 'undo', 'refresh']) {
+  for (const id of ['settings', 'scopes', 'undo', 'refresh', 'addEntry']) {
     $(id).inert = value;
   }
   $('settings').setAttribute('aria-busy', String(value));
@@ -54,6 +57,10 @@ function go(next) {
   $('filter').value = '';
   notice();
   renderWorkspace();
+  document.querySelector('nav [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  if (view === 'doctor') window.loadDoctor();
+  if (view === 'profiles') window.loadProfiles();
+  if (view === 'sync') window.loadSync();
   if (view === 'usage') window.loadUsage();
   if (view === 'privacy') window.updateMetrics?.();
   if (view === 'permissions') window.loadPermissions?.();
@@ -92,6 +99,49 @@ function entryRow(item) {
   return row;
 }
 
+const addLabels = {mcp: 'Add MCP server', extensions: 'Add plugin', rules: 'Add rule'};
+
+function chooseAddition(agent) {
+  if (!workspace || working) return;
+  const options = kinds.filter(kind => workspace.addTargets.some(target =>
+    target.kind === kind && (!agent || target.agent === agent ||
+      (target.agent === 'Claude Code / Copilot' && agent === 'Claude Code'))));
+  if (options.length === 1) return window.openAddition(options[0], agent);
+  if (!options.length) return;
+  const dialog = element('dialog', undefined, 'add-choices');
+  dialog.setAttribute('aria-labelledby', 'chooseEntry');
+  const title = element('h2', agent ? t('Add for {agent}', {agent}) : t('Add'));
+  title.id = 'chooseEntry';
+  dialog.append(title, element('p', workspace.scope === 'personal' ? t('Personal settings') : workspace.root, 'note'));
+  for (const kind of options) {
+    const button = element('button', undefined, 'choice');
+    button.dataset.kind = kind;
+    button.append(icon(kind), element('span', t(addLabels[kind])));
+    button.onclick = () => {
+      dialog.close();
+      window.openAddition(kind, agent);
+    };
+    dialog.append(button);
+  }
+  const cancel = element('button', t('Cancel'), 'link');
+  cancel.onclick = () => dialog.close();
+  dialog.append(cancel);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function agentAddButton(agent, kind) {
+  const name = agent === 'Shared' ? t('Shared') : agent;
+  const button = element('button', undefined, 'agent-add');
+  button.title = t('Add for {agent}', {agent: name});
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.append(icon('plus'));
+  button.onclick = () => kind ? window.openAddition(kind, agent) : chooseAddition(agent);
+  return button;
+}
+
 function renderInventory() {
   const needle = $('filter').value.toLowerCase().trim();
   const entries = $('entries');
@@ -106,15 +156,17 @@ function renderInventory() {
   }
   if (!groups.size) {
     const empty = {
-      mcp: 'No MCP definitions found. Check the Codex, Gemini CLI or Cursor configuration for this location.',
-      extensions: 'No plugin flags found. AI Tweaker lists existing Codex and Claude Code plugin settings.',
-      rules: 'No supported rules found. Select the folder containing AGENTS.md or other project instructions.'
+      mcp: 'No MCP servers here yet. Add one using a URL or a local command.',
+      extensions: 'No plugin settings here yet. Add a plugin by its marketplace identifier.',
+      rules: 'No project rules here yet. Create an instruction file for your agent.'
     };
     entries.append(element('p', t(needle ? 'Nothing matches your search.' : empty[view]), 'no-items'));
   }
   for (const [agent, list] of groups) {
     const group = element('section', undefined, 'item-group');
-    group.append(element('h2', agent === 'Shared' ? t(agent) : agent));
+    const heading = element('h2');
+    heading.append(element('span', agent === 'Shared' ? t(agent) : agent), agentAddButton(agent, view));
+    group.append(heading);
     const box = element('div', undefined, 'list');
     box.append(...list.map(entryRow));
     group.append(box);
@@ -144,6 +196,8 @@ function renderWorkspace() {
     else button.removeAttribute('aria-current');
   }
   $('pageTitle').textContent = t(sections[view][0]);
+  $('addEntry').hidden = !config || !workspace;
+  $('addEntry').querySelector('span').textContent = t(addLabels[view] || 'Add');
   $('subtitle').textContent = t(sections[view][1]);
   $('subtitle').hidden = !sections[view][1];
   $('lastChecked').hidden = !workspace || view !== 'overview';
@@ -155,6 +209,9 @@ function renderWorkspace() {
     $('lastChecked').textContent = t('Last checked at {time}', {time});
   }
   $('settings').hidden = !config;
+  $('doctor').hidden = view !== 'doctor';
+  $('profiles').hidden = view !== 'profiles';
+  $('sync').hidden = view !== 'sync';
   $('usage').hidden = view !== 'usage';
   $('activity').hidden = view !== 'activity';
   $('cleanup').hidden = view !== 'cleanup';
@@ -170,7 +227,7 @@ function renderWorkspace() {
   $('undo').title = workspace?.undo?.name || '';
   if (workspace?.undo) {
     const labels = {mcp: 'Undo MCP change', extensions: 'Undo plugin change', rules: 'Undo rule change'};
-    $('undoLabel').textContent = t(labels[workspace.undo.kind]);
+    $('undoLabel').textContent = t(workspace.undo.added ? 'Undo addition' : labels[workspace.undo.kind]);
   }
   $('location').hidden = !workspace || (personal && view === 'overview');
   $('activeRoot').textContent = workspace?.root || '';
@@ -184,7 +241,7 @@ function renderWorkspace() {
   if (!$('inventory').hidden) renderInventory();
   $('fileNote').textContent = t(workspace
     ? 'States reflect this file. Other settings and trust policies may override them. Restart the affected agent after changes.'
-    : 'Only existing settings are listed. AI Tweaker never starts an MCP server or runs plugin code.');
+    : 'AI Tweaker saves settings locally. It never starts an MCP server or runs plugin code.');
 }
 
 function openProject() {
@@ -208,7 +265,7 @@ async function inspect(location, message = '') {
     if (workspace.scope === 'project') $('projectPath').value = workspace.root;
     if (workspace.scope === 'personal' && view === 'rules') view = 'overview';
     if (view === 'overview') {
-      workspace.audit = await requestJson('/api/audit', {scope}).catch(() => null);
+      workspace.audit = await requestJson('/api/audit', checkLocation(scope)).catch(() => null);
     }
     renderWorkspace();
     if (view === 'overview') renderOverview(workspace);
@@ -224,8 +281,18 @@ async function inspect(location, message = '') {
   }
 }
 
+// A second browser tab may have selected a different project on the same server.
+function checkLocation(target) {
+  return target === 'project' ? {scope: target, expectedRoot: workspace.root} : {scope: target};
+}
+
 function currentLocation() {
   return scope === 'personal' ? {scope: 'personal'} : {scope: 'project', root: workspace.root};
+}
+
+function undoDescription(item) {
+  return t(item.created ? 'Undo removes this new file only if it is unchanged. Folders are kept.'
+    : 'Restore the previous file state if it is still safe to do so.');
 }
 
 function confirmChange(item, undo) {
@@ -237,7 +304,7 @@ function confirmChange(item, undo) {
     : item.enabled ? 'Disable “{name}”?' : 'Enable “{name}”?';
   $('changeTitle').textContent = t(question, {name: item.name});
   const where = workspace.scope === 'personal' ? 'Personal settings apply across projects.' : 'This change affects the selected project.';
-  $('effect').textContent = undo ? t('Restore the previous file state if it is still safe to do so.')
+  $('effect').textContent = undo ? undoDescription(item)
     : t(where) + ' ' + t(gemini ? 'Updates only the exclusion list in this file.' : item.hint);
   $('changePath').textContent = workspace.root + '\n' + item.source + (item.target ? ' → ' + item.target : '');
   const warning = !undo && item.kind !== 'rules' && !item.enabled
@@ -280,6 +347,10 @@ $('personal').onclick = $('openPersonal').onclick = () => {
   inspect({scope: 'personal'});
 };
 $('refresh').onclick = () => inspect(currentLocation());
+$('addEntry').onclick = () => {
+  if (kinds.includes(view)) window.openAddition(view);
+  else chooseAddition();
+};
 $('filter').oninput = renderInventory;
 $('undo').onclick = () => confirmChange(workspace.undo, true);
 $('openProject').onsubmit = event => {

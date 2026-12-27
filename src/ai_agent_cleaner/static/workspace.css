@@ -242,3 +242,31 @@ dialog form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 2
   .toolbar { flex-wrap: wrap; }
   .content { padding: 21px 14px; }
 }
+
+.page-heading, .item-group h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#addEntry { gap: 6px; padding: 8px 14px; }
+#addEntry svg, .agent-add svg { stroke-width: 2; }
+#addEntry span { overflow-wrap: anywhere; }
+.item-group h2 { justify-content: flex-start; }
+.agent-add {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  color: var(--primary);
+  border: 0;
+  background: var(--tint);
+}
+.agent-add:hover:enabled { color: var(--p); background: var(--primary); }
+.add-choices { width: min(384px, calc(100vw - 32px)); padding: 22px; }
+.add-choices h2 { font-size: 21px; }
+.add-choices .note { margin: 3px 0 16px; }
+.add-choices .choice { width: 100%; gap: 12px; margin-bottom: 8px; padding: 13px; justify-content: flex-start; text-align: start; }
+.add-choices .choice svg { color: var(--primary); }
+.add-choices .link { margin: 9px 0 0; padding: 3px; }

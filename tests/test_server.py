@@ -44,6 +44,7 @@ def api(tmp_path, monkeypatch, request):
             finally:
                 conn.close()
 
+        call.server = httpd
         call.metrics = httpd.metrics
         call.token = httpd.token
         try:
@@ -532,3 +533,138 @@ def test_usage_is_on_demand_local_and_read_only(api, tmp_path):
     assert api.metrics.preview is None
     for log in (tmp_path / "home/.Tweaker").glob("*.log"):
         assert not any(word in log.read_text() for word in ("private-", "demo", "claude-sonnet-4-6"))
+
+
+def test_mcp_doctor_uses_scope_and_preserves_pending_edits(api, tmp_path):
+    file = tmp_path / "home/.codex/config.toml"
+    original = b'[mcp_servers.docs]\nurl = "http://example.org/mcp?token=private-value"\n'
+    file.write_bytes(original)
+    personal = {"scope": "personal"}
+    project = tmp_path / "demo"
+    project.mkdir()
+    (project / ".mcp.json").write_text('{"mcpServers":{"test":{"command":"private-value"}}}')
+    endpoint = "/api/doctor"
+    assert api(endpoint, personal, token=False)[0] == 403
+    assert api(endpoint, {"scope": "project"})[0] == 400
+    assert api(endpoint, {**personal, "root": str(project)})[0] == 400
+    item, = api("/api/workspace", personal)[1]["items"]
+    status, data = api(endpoint, personal)
+    assert status == 200 and data["score"] < 100 and data["entries"] == 1
+    assert all(value not in json.dumps(data) for value in ("example.org", "private-value", "docs"))
+    assert file.read_bytes() == original
+    assert api("/api/toggle", {"id": item["id"]})[0] == 200
+    assert api("/api/workspace", {"scope": "project", "root": str(project)})[0] == 200
+    status, data = api(endpoint, {"scope": "project"})
+    assert status == 200 and data["score"] == 100
+    assert "private-value" not in json.dumps(data)
+
+
+def test_profiles_require_review_and_preserve_undo(api, tmp_path):
+    file = tmp_path / "home/.codex/config.toml"
+    original = b'[mcp_servers.docs]\ncommand = "private-cmd"\n'
+    file.write_bytes(original)
+    endpoint = "/api/profiles"
+    assert api(endpoint, {}, token=False)[0] == 403
+    assert api("/api/workspace", {"scope": "personal"})[0] == 200
+    status, initial = api(endpoint, {})
+    assert status == 200 and initial["count"] == 1
+    save = {"action": "save", "name": "Work", "context": initial["context"]}
+    status, saved = api(endpoint, save)
+    assert status == 200 and len(saved["profiles"]) == 1
+    assert api(endpoint, save)[0] == 409
+    status, preview = api(endpoint, {"context": saved["context"], "action": "review", "id": "safe"})
+    assert status == 200 and "private-cmd" not in json.dumps(preview)
+    assert file.read_bytes() == original
+    change, = preview["review"]["changes"]
+    apply = {"action": "apply", "context": preview["context"], "key": change["key"]}
+    # Going back to the list invalidates the previously issued action.
+    status, reset = api(endpoint, {})
+    assert status == 200 and reset["review"] is None
+    assert api(endpoint, apply)[0] == 409
+    assert file.read_bytes() == original
+    status, preview = api(endpoint, {"context": reset["context"], "action": "review", "id": "safe"})
+    apply = {"action": "apply", "context": preview["context"], "key": preview["review"]["changes"][0]["key"]}
+    status, changed = api(endpoint, apply)
+    assert status == 200 and file.read_bytes() != original
+    assert api(endpoint, apply)[0] == 409
+    assert api("/api/undo", {"id": changed["undo"]["id"]})[0] == 200
+    assert file.read_bytes() == original
+    assert "private-cmd" not in (tmp_path / "home/.ai-tweaker/profiles.json").read_text()
+
+
+def test_sync_picker_rejects_paths_and_uses_a_native_selection(api, tmp_path):
+    endpoint = "/api/sync/select"
+    folder = tmp_path / "chosen"
+    folder.mkdir()
+    assert api("/api/workspace", {"scope": "personal"})[0] == 200
+    assert api(endpoint, {})[0] == 400
+    assert api("/api/sync", {}, token=False)[0] == 403
+    assert api("/api/sync", {})[1]["folder"] is None
+    opened = []
+
+    def picker():
+        assert not api.server.operation.locked()
+        opened.append(True)
+        return str(folder)
+
+    api.server.choose_folder = picker
+    assert api(endpoint, {}, token=False)[0] == 403
+    assert api(endpoint, {"folder": str(tmp_path)})[0] == 400
+    assert not opened
+    status, selection = api(endpoint, {})
+    assert status == 200 and selection["folder"] == str(folder / "AI-Tweaker") and len(opened) == 1
+    api.server.choose_folder = lambda: None
+    status, canceled = api(endpoint, {})
+    assert status == 200 and canceled["canceled"] and canceled["folder"] == str(folder / "AI-Tweaker")
+    assert not list(folder.iterdir())
+    assert api("/api/sync", {"action": "disconnect", "context": selection["context"]})[0] == 409
+    status, closed = api("/api/sync", {"action": "disconnect", "context": canceled["context"]})
+    assert status == 200 and closed["folder"] is None
+    assert not list(folder.iterdir())
+
+
+@pytest.mark.parametrize("endpoint", ["/api/audit", "/api/doctor"])
+def test_project_checks_reject_stale_views_without_changing_workspace(api, tmp_path, endpoint):
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    request = {"scope": "project", "expectedRoot": str(first)}
+    assert api("/api/workspace", {"scope": "project", "root": str(first)})[0] == 200
+    assert api(endpoint, request)[0] == 200
+    assert api("/api/workspace", {"scope": "project", "root": str(second)})[0] == 200
+    status, mismatch = api(endpoint, request)
+    assert status == 409 and str(tmp_path) not in json.dumps(mismatch)
+    assert api(endpoint, {**request, "expectedRoot": str(second)})[0] == 200
+    assert api(endpoint, {**request, "scope": "personal"})[0] == 400
+    assert api(endpoint, {**request, "expectedRoot": []})[0] == 400
+
+
+def test_add_api_never_runs_servers_and_keeps_context_local(api, tmp_path):
+    home = tmp_path / "home"
+    file = home / ".codex/config.toml"
+    before = b'# preserved\nmodel = "private-model"\n'
+    file.write_bytes(before)
+    endpoint = "/api/add"
+    status, inventory = api("/api/workspace", {"scope": "personal"})
+    assert status == 200 and inventory["addContext"]
+    assert all(t["kind"] != "rules" for t in inventory["addTargets"])
+    entry = dict(action="preview", context=inventory["addContext"], kind="mcp",
+                 source=".codex/config.toml", name="private-server", command="demo-executable",
+                 args=["private-argument"])
+    assert api(endpoint, entry, token=False)[0] == 403
+    assert api(endpoint, {**entry, "root": str(home)})[0] == 400
+    assert api(endpoint, {**entry, "context": "stale"})[0] == 409
+    status, plan = api(endpoint, entry)
+    assert status == 200 and not plan["created"] and "private-model" not in json.dumps(plan)
+    assert file.read_bytes() == before and api.metrics.preview is not None
+    confirm = {"action": "apply", "key": plan["key"]}
+    assert api(endpoint, confirm, token=False)[0] == 403
+    assert api(endpoint, confirm) == (200, {"changed": True})
+    assert api.metrics.preview is None and b"private-argument" in file.read_bytes()
+    assert api(endpoint, confirm)[0] == 409
+    updated = api("/api/workspace", {"scope": "personal"})[1]
+    assert "private-argument" not in json.dumps(updated)
+    assert api("/api/undo", {"id": updated["undo"]["id"]})[0] == 200
+    assert file.read_bytes() == before
+    for log in (home / ".Tweaker").glob("*.log"):
+        assert not any(v in log.read_text() for v in ("demo-executable", "private-", plan["key"]))

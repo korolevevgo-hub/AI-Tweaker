@@ -10,13 +10,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__, language, system_permissions, usage
+from . import additions
 from .catalog import load_catalog
 from .cleaner import CleanupError, move_to_trash
 from .diagnostics import failure, logged_run, reveal_logs
+from .doctor import diagnose
 from .feedback import save_report
 from .local_logs import LocalLogs
 from .metrics import Metrics
 from .permissions import Permissions
+from .profile_sync import ProfileSync
+from .profiles import Profiles
 from .scanner import cache_preview, has_link, scan
 from .security_audit import audit
 from .workspace import Conflict, Workspace
@@ -25,6 +29,14 @@ from .workspace import Conflict, Workspace
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/add.js": ("add.js", "text/javascript"),
+    "/add.css": ("add.css", "text/css"),
+    "/doctor.js": ("doctor.js", "text/javascript"),
+    "/doctor.css": ("doctor.css", "text/css"),
+    "/profiles.js": ("profiles.js", "text/javascript"),
+    "/profiles.css": ("profiles.css", "text/css"),
+    "/sync.js": ("sync.js", "text/javascript"),
+    "/sync.css": ("sync.css", "text/css"),
     "/usage.js": ("usage.js", "text/javascript"),
     "/usage.css": ("usage.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
@@ -51,11 +63,15 @@ ASSETS = {
 
 
 OPERATIONS = {
+    "/api/add": "add",
     "/api/clean": "cleanup", "/api/workspace": "workspace", "/api/toggle": "toggle",
     "/api/undo": "undo", "/api/browse": "browse", "/api/metrics": "metrics",
     "/api/permissions": "permissions", "/api/audit": "audit", "/api/logs": "logs",
     "/api/feedback/save": "feedback",
     "/api/cache-preview": "scan",
+    "/api/doctor": "doctor",
+    "/api/profiles": "profiles",
+    "/api/sync": "sync", "/api/sync/select": "sync",
     "/api/usage": "usage", "/api/usage/rates": "usage",
     "/api/language": "language",
 }
@@ -70,6 +86,8 @@ class CleanerServer(ThreadingHTTPServer):
         self.findings = {}
         self.usage_models = set()
         self.workspace = Workspace(home)
+        self.profiles = Profiles(home, self.workspace)
+        self.profile_sync = ProfileSync(self.profiles)
         self.permissions = Permissions(home, logs=self.logs)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
@@ -89,6 +107,8 @@ class CleanerServer(ThreadingHTTPServer):
                 self.logs.record("activity", "app.stopped")
             self.metrics.close()
             self.findings.clear()
+            self.profile_sync = None
+            self.profiles = None
             self.workspace = None
             self.permissions = None
 
@@ -215,6 +235,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/browse" and self.server.choose_folder and not payload:
                 # Do not keep the filesystem lock while the native dialog is open.
                 result = {"root": self.server.choose_folder()}
+            elif self.path == "/api/sync/select" and self.server.choose_folder and not payload:
+                selected = self.server.choose_folder()
+                with self.server.operation:
+                    result = self.server.profile_sync.select(selected)
             elif self.path == "/api/feedback/save":
                 result = save_report(payload, self.server.choose_report, self.server.home)
             else:
@@ -233,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
                 "trash": str(exc.trash) if exc.trash else None,
             }, 409)
         except (ValueError, OSError, RecursionError) as exc:
-            if operation in ("cleanup", "permissions", "toggle", "undo"):
+            if operation in ("cleanup", "permissions", "toggle", "undo", "add"):
                 self.server.logs.record("security", "request.denied", operation=operation, reason="invalid")
             failure(self.server.logs, operation, exc, status=400)
             return self.reply({"error": str(exc)}, 400)
@@ -245,6 +269,19 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/sync":
+            result = self.server.profile_sync.dispatch(payload)
+            if payload.get("action") == "confirm":
+                logs.record("security", "sync.confirmed")
+            return result
+        if self.path == "/api/profiles":
+            result = self.server.profiles.dispatch(payload)
+            if payload.get("action") == "apply":
+                metrics.preview = None
+                workspace = self.server.workspace
+                logs.record("security", "profile.applied", scope=result["scope"],
+                            kind=workspace.last_change_kind, action=workspace.last_change_action)
+            return result
         if self.path == "/api/usage" and payload.keys() == {"days"}:
             result = usage.report(self.server.home, payload["days"])
             self.server.usage_models = {(row["agent"], row["model"]) for row in result["rates"]}
@@ -263,13 +300,16 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "add", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}
             raise ValueError("Unsupported log action.")
-        if self.path == "/api/audit":
-            if payload.keys() != {"scope"} or payload["scope"] not in ("personal", "project"):
+        if self.path in ("/api/audit", "/api/doctor"):
+            if (payload.keys() not in ({"scope"}, {"scope", "expectedRoot"})
+                    or payload["scope"] not in ("personal", "project")
+                    or ("expectedRoot" in payload and (payload["scope"] != "project"
+                        or not isinstance(payload["expectedRoot"], str)))):
                 raise ValueError("Choose Personal or the current project.")
             project = None
             if payload["scope"] == "project":
@@ -277,6 +317,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not current or current[0] != "project":
                     raise ValueError("Open a project in Overview first.")
                 project = current[1]
+                # The hint is only compared. It can never select a path to inspect.
+                if "expectedRoot" in payload and payload["expectedRoot"] != str(project):
+                    raise Conflict("The selected project changed. Open it again in Overview.")
+            if self.path == "/api/doctor":
+                result = diagnose(self.server.home, project)
+                logs.record("security", "doctor.checked", scope=result["scope"], count=result["entries"],
+                            findings=sum(result["counts"].values()))
+                return result
             report = audit(self.server.home, project)
             scope = report["scope"]
             logs.record("activity", "audit.completed", scope=scope, checked=report["checked"],
@@ -319,6 +367,14 @@ class Handler(BaseHTTPRequestHandler):
             except CleanupError:
                 metrics.failed("cleanup")
                 raise
+        if self.path == "/api/add":
+            workspace = self.server.workspace
+            result = additions.dispatch(workspace, payload)
+            if result.get("changed"):
+                metrics.preview = None
+                logs.record("security", "setting.added", scope=workspace.current[0],
+                            kind=workspace.last_change_kind, action="add")
+            return result
         if self.path == "/api/workspace" and payload.keys() <= {"scope", "root"}:
             metrics.preview = None
             try:
@@ -327,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
                 metrics.failed("inspection")
                 raise
             metrics.inspected(result)
+            result.update(addContext=self.server.workspace.add_context,
+                          addTargets=additions.targets(result["scope"]))
             logs.record("activity", "workspace.inspected", scope=result["scope"],
                         count=len(result["items"]), warnings=len(result["warnings"]))
             if result["warnings"]:

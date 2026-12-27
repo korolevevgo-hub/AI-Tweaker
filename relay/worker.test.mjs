@@ -64,10 +64,14 @@ test('forwards exactly one validated event with denied advertising consent, no c
   const { calls, send, env } = fixture(t);
   const samples = [
     report(), report('app_active', { app_version: '10.211.17', arch: 'other', os: 'other' }),
+    report('app_active', { app_version: '1.0.0rc1' }),
     report('inventory_snapshot', empty),
     report('inventory_snapshot', {
       ...empty, mcp_total: 5, mcp_codex: 2, mcp_gemini: 2, mcp_cursor: 1,
       mcp_disabled: 2, mcp_unknown: 2, extensions_total: 2, extensions_disabled: 1, agents_count: 4
+    }),
+    report('inventory_snapshot', {
+      ...empty, mcp_total: 3, mcp_claude: 2, mcp_cursor: 1, mcp_unknown: 3, agents_count: 2
     }),
     report('inventory_snapshot', {
       ...empty, scope: 'project', mcp_total: 2, mcp_vscode: 1, mcp_shared: 1, mcp_unknown: 2,
@@ -98,6 +102,21 @@ test('forwards exactly one validated event with denied advertising consent, no c
   assert.equal(calls.length, samples.length);
 });
 
+test('only accepts positive personal Claude counts as read-only entries in a complete snapshot', async t => {
+  const { send, fetch } = fixture(t);
+  const personal = { ...empty, mcp_claude: 1, mcp_total: 1, mcp_unknown: 1, agents_count: 1 };
+  await send(report('inventory_snapshot', { ...empty, mcp_claude: 0 }), 400);
+  await send(report('app_active', { mcp_claude: 1 }), 400);
+  for (const fields of [
+    { scope: 'project' }, { mcp_total: 2 }, { mcp_unknown: 0 }, { mcp_disabled: 1 },
+    { agents_count: 0 }, { mcp_codex: undefined }, { source: '.claude.json' }, { name: 'private' },
+    ...[null, -1, 1.5, '1', true, 1_000_001].map(mcp_claude => ({ mcp_claude }))
+  ]) {
+    await send(report('inventory_snapshot', { ...personal, ...fields }), 400);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test('rejects unknown fields, malformed IDs, unsupported categories and inconsistent counts', async t => {
   const { send, fetch } = fixture(t);
   const invalid = [
@@ -108,7 +127,7 @@ test('rejects unknown fields, malformed IDs, unsupported categories and inconsis
     ...[0, -2, 1.1, true, '42', 1e10].map(session_id => ({ ...report(), session_id })),
     report('app_active', { path: '/private' }), report('app_active', { os: 'mac' }),
     report('app_active', { arch: ['arm64'] }), report('app_active', { surface: 'desktop' }),
-    ...['1', '01.2.3', '10000.0.1', '1.2.3+private', 'x.y.z', null, ['0.4.0']]
+    ...['1', '01.2.3', '10000.0.1', '1.2.3+private', '1.0.0rc0', '1.0.0rc100', '1.0.0rc1-foo', 'x.y.z', null, ['0.4.0']]
       .map(app_version => report('app_active', { app_version })),
     report('custom'), report('constructor'), report('setting_changed', { scope: 'private', kind: 'mcp' }),
     report('setting_undone', { scope: 'personal', kind: 'secret' }),

@@ -72,9 +72,13 @@ jobs:
           CLEANER_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           node --check src/ai_agent_cleaner/static/app.js
+          node --check src/ai_agent_cleaner/static/doctor.js
+          node --check src/ai_agent_cleaner/static/profiles.js
+          node --check src/ai_agent_cleaner/static/sync.js
           node --check src/ai_agent_cleaner/static/usage.js
           node --check src/ai_agent_cleaner/static/i18n.js
           node --check src/ai_agent_cleaner/static/workspace.js
+          node --check src/ai_agent_cleaner/static/add.js
           node --check src/ai_agent_cleaner/static/overview.js
           node --check src/ai_agent_cleaner/static/feedback.js
           node --check src/ai_agent_cleaner/static/metrics.js
@@ -147,5 +151,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: artifacts
         run: |
+          # A release candidate must never replace the stable "Latest" download.
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          for name in ai-tweaker-macos-{arm64,x86_64}.dmg ai-tweaker-windows-x86_64.exe \
+                      ai-tweaker-linux-x86_64.tar.gz ai-agent-cleaner-macos-{arm64,x86_64}.tar.gz; do
+            test -s "$name" && test -s "$name.sha256" || exit 1
+          done
+          test "$(find . -type f | wc -l)" -eq 12
           sha256sum --check *.sha256
-          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --generate-notes --title "AI Tweaker $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          gh release create "$GITHUB_REF_NAME" ./* --verify-tag "${flags[@]}" --generate-notes \
+            --title "AI Tweaker $GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"

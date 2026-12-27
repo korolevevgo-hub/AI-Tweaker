@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "korolevevgo-hub/AI-Tweaker"
 RELEASES = f"https://github.com/{REPO}/releases"
+STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
+CANDIDATE = re.compile(STABLE.pattern + r"-rc\.[1-9][0-9]*")
 DESKTOP = {
     "ai-tweaker-macos-arm64.dmg", "ai-tweaker-macos-x86_64.dmg",
     "ai-tweaker-windows-x86_64.exe", "ai-tweaker-linux-x86_64.tar.gz",
@@ -27,6 +29,11 @@ class Website(HTMLParser):
         self.release_links = []
         self.version = ""
         self.in_version = False
+        self.badge = ""
+        self.in_badge = False
+        self.stable_version = None
+        self.stable_text = ""
+        self.in_stable = False
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
@@ -39,11 +46,23 @@ class Website(HTMLParser):
             self.ids.add(key)
             if key == "release-version" and tag == "span":
                 self.in_version = True
+            if key == "version" and tag == "p":
+                self.in_badge = True
         if tag == "section":
             self.sections.append(values.get("data-click-section"))
         if "src" in values:
             self.links.append(values["src"])
-        if "data-asset" in values or "download" in values or values.get("data-click") in {"download", "release_notes"}:
+        if "data-stable-version" in values:
+            stable = values["data-stable-version"]
+            if (tag != "a" or self.stable_version is not None or not STABLE.fullmatch(stable or "")
+                    or values.get("id") != "stable-release" or values.get("data-click") != "content"
+                    or values.get("href") != f"{RELEASES}/tag/{stable}"
+                    or values.get("referrerpolicy") != "no-referrer"
+                    or "download" in values or "data-asset" in values):
+                raise ValueError("Invalid stable release link.")
+            self.stable_version = stable
+            self.in_stable = True
+        elif "data-asset" in values or "download" in values or values.get("data-click") in {"download", "release_notes"}:
             if tag != "a" or not self.sections or values.get("referrerpolicy") != "no-referrer":
                 raise ValueError("Expected a release anchor with no-referrer in a website section.")
             self.release_links.append((self.sections[-1], values))
@@ -51,18 +70,31 @@ class Website(HTMLParser):
             self.links.append(values["href"])
 
     def handle_endtag(self, tag):
+        if tag == "p":
+            self.in_badge = False
+        if tag == "a":
+            self.in_stable = False
         if tag == "span":
             self.in_version = False
         if tag == "section":
             self.sections.pop()
 
     def handle_data(self, data):
+        if self.in_badge:
+            self.badge += data
+        if self.in_stable:
+            self.stable_text += data
         if self.in_version:
             self.version += data
 
     def check_downloads(self):
-        if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", self.version):
-            raise ValueError("Expected a stable version in span#release-version.")
+        if CANDIDATE.fullmatch(self.version):
+            if self.badge.strip() != f"Release candidate {self.version}":
+                raise ValueError("Label the featured version as a release candidate.")
+            if not self.stable_version or self.stable_text.strip() != f"Get {self.stable_version}":
+                raise ValueError("Provide a labeled fallback to the stable release.")
+        elif not STABLE.fullmatch(self.version) or self.stable_version or "Release candidate" in self.badge:
+            raise ValueError("Expected a stable version or a labeled release candidate.")
         expected = {(area, name) for area in ("hero", "platforms") for name in DESKTOP}
         expected.add(("platforms", "release_notes"))
         for area, link in self.release_links:
@@ -86,15 +118,18 @@ class Website(HTMLParser):
 
 
 def check_release(version, source):
+    candidate = bool(CANDIDATE.fullmatch(version))
+    if not candidate and not STABLE.fullmatch(version):
+        raise ValueError("Unsupported release tag.")
     if source == "github":
         data = subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/tags/{version}"])
     else:
         data = Path(source).read_bytes()
     release = json.loads(data)
     if (release.get("tag_name") != version or release.get("html_url") != f"{RELEASES}/tag/{version}"
-            or release.get("draft") is not False or release.get("prerelease") is not False
+            or release.get("draft") is not False or release.get("prerelease") is not candidate
             or not release.get("published_at")):
-        raise ValueError(f"Expected a published stable release for {version}.")
+        raise ValueError(f"Missing publication or wrong release channel for {version}.")
     for name in DESKTOP | {name + ".sha256" for name in DESKTOP}:
         matches = [asset for asset in release["assets"] if asset.get("name") == name]
         if len(matches) != 1:
@@ -127,6 +162,8 @@ def check(release_source=None):
     print(f"Checked {len(page.links)} local references and {len(page.release_links)} release links for {page.version}.")
     if release_source:
         check_release(page.version, release_source)
+        if release_source == "github" and page.stable_version:
+            check_release(page.stable_version, release_source)
 
 
 if __name__ == "__main__":

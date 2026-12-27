@@ -47,6 +47,9 @@ p { color: var(--subtle); line-height: 1.65; }
 .secondary { border: 1px solid #d5daea; }
 .secondary:hover { background: var(--band); }
 .downloads { max-width: 460px; text-align: left; }
+.stable-option { margin-top: 15px; font-size: .9rem; }
+.stable-option a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.stable-option a:hover { color: var(--ink); }
 .download-heading { justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .download-heading h2 { font-size: 1.06rem; letter-spacing: -.025em; font-weight: 650; }
 .download-heading a { color: var(--accent); font-weight: 580; font-size: .9rem; gap: 4px; padding-block: 6px; }
@@ -111,11 +114,18 @@ input[role=switch]:checked::before { transform: translateX(18px); }
 .diff { background: #19213b; padding: 17px 24px 21px; font: .865rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .diff span { color: #b2bffb; }
 .diff code { display: block; white-space: pre-wrap; font: inherit; color: #eef4ff; margin-top: 7px; }
-.usage-note { max-width: 76ch; margin-top: 20px; font-size: 1.075rem; }
+.tools-intro { max-width: 70ch; margin-top: 20px; font-size: 1.075rem; }
+.tools-intro strong { font-weight: 610; color: var(--ink); }
 .tools { margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 34px 50px; }
 .tools > div { padding-top: 23px; border-top: 1px solid var(--line); }
 h3 { font-weight: 640; font-size: 1.35rem; letter-spacing: -.03em; margin-bottom: 10px; }
-.tools p { font-size: 1rem; }
+.utilities {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 46px);
+  margin-top: 40px; border-radius: 20px; padding: clamp(24px, 2.8vw, 36px);
+  background: linear-gradient(120deg, #f1f4ff, #f7f8ff);
+}
+.utilities h3 { display: flex; align-items: center; gap: 9px; font-size: 1.2rem; }
+.utilities svg { color: var(--accent); width: 23px; height: 23px; }
 .platform-list > a { padding: 20px 24px; }
 .platform-list > a:hover { background: #f9faff; }
 .platform-list > a:focus-visible { outline-offset: -4px; }
@@ -166,9 +176,12 @@ dialog button:focus-visible { outline-offset: -4px; }
   .hero { text-align: center; padding-top: 48px; }
   .intro, .badge, .lead { margin-inline: auto; }
   .downloads { margin-inline: auto; }
+  .stable-option { text-align: center; }
   .lead { max-width: 490px; font-size: 1.1rem; }
   h1 { font-size: clamp(3.25rem, 9.3vw, 4.35rem); }
   .tools { grid-template-columns: 1fr 1fr; }
+  .utilities { grid-template-columns: 1fr; gap: 20px; }
+  .utilities h3 { margin-bottom: 6px; }
   .nav { gap: 16px; height: 72px; }
   nav { font-size: .89rem; gap: 22px; }
   .pair p:not(.eyebrow) { max-width: 600px; }

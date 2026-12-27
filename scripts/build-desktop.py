@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import subprocess
 import sys
 import tarfile
@@ -75,9 +76,15 @@ def macos():
     info = app / "Contents" / "Info.plist"
     properties = plistlib.loads(info.read_bytes())
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    # The desktop UI and package retain the PEP 440 pre-release label.
+    # macOS expects a numeric short version and uses fc for release candidates.
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:rc([1-9]\d?))?", version)
+    if not match:
+        raise ValueError("Expected a numeric version or a release candidate.")
+    number, candidate = match.groups()
     properties.update(
-        CFBundleShortVersionString=version,
-        CFBundleVersion=version,
+        CFBundleShortVersionString=number,
+        CFBundleVersion=number + ("fc" + candidate if candidate else ""),
         CFBundleLocalizations=["en", "ru", "zh-Hans", "es", "pt-BR", "fr", "de"],
         NSDesktopFolderUsageDescription="Check the project folders you choose on your Desktop.",
         NSDocumentsFolderUsageDescription="Check the project folders you choose in Documents.",
