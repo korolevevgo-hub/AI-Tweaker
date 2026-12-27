@@ -621,3 +621,19 @@ def test_sync_picker_rejects_paths_and_uses_a_native_selection(api, tmp_path):
     status, closed = api("/api/sync", {"action": "disconnect", "context": canceled["context"]})
     assert status == 200 and closed["folder"] is None
     assert not list(folder.iterdir())
+
+
+@pytest.mark.parametrize("endpoint", ["/api/audit", "/api/doctor"])
+def test_project_checks_reject_stale_views_without_changing_workspace(api, tmp_path, endpoint):
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    request = {"scope": "project", "expectedRoot": str(first)}
+    assert api("/api/workspace", {"scope": "project", "root": str(first)})[0] == 200
+    assert api(endpoint, request)[0] == 200
+    assert api("/api/workspace", {"scope": "project", "root": str(second)})[0] == 200
+    status, mismatch = api(endpoint, request)
+    assert status == 409 and str(tmp_path) not in json.dumps(mismatch)
+    assert api(endpoint, {**request, "expectedRoot": str(second)})[0] == 200
+    assert api(endpoint, {**request, "scope": "personal"})[0] == 400
+    assert api(endpoint, {**request, "expectedRoot": []})[0] == 400

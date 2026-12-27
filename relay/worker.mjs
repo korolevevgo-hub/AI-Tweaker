@@ -39,7 +39,7 @@ function valid(data) {
       typeof data.client_id !== 'string' || !/^\d{10}\.\d{10}$/.test(data.client_id) ||
       !count(data.session_id, 9_999_999_999) || data.session_id === 0) return false;
   const p = data.params;
-  if (typeof p?.app_version !== 'string' || !/^(?:0|[1-9]\d{0,3})(?:\.(?:0|[1-9]\d{0,3})){2}$/.test(p.app_version) ||
+  if (typeof p?.app_version !== 'string' || !/^(?:0|[1-9]\d{0,3})(?:\.(?:0|[1-9]\d{0,3})){2}(?:rc[1-9]\d?)?$/.test(p.app_version) ||
       !['macos', 'windows', 'linux', 'other'].includes(p.os) ||
       !['arm64', 'x86_64', 'other'].includes(p.arch)) return false;
   const scoped = p.scope === 'personal' || p.scope === 'project';

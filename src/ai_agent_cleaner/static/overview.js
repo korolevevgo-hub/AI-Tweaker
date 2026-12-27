@@ -81,6 +81,19 @@ function renderOverview(snapshot) {
       });
     });
   }
+  // Use only the inventory already on screen. Opening Overview must not
+  // scan session logs, open a sync folder or change any switches.
+  const shortcuts = element('div', undefined, 'overview-shortcuts');
+  function shortcut(destination) {
+    const link = element('button', undefined, 'link');
+    link.append(icon(destination), element('span', t(sections[destination][0])));
+    link.onclick = () => go(destination);
+    shortcuts.append(link);
+  }
+  if (countKind('mcp') || snapshot.warnings.length) shortcut('doctor');
+  if (snapshot.items.some(item => item.id)) shortcut('profiles');
+  if (personal && detected.some(agent => ['Codex', 'Claude Code'].includes(agent))) shortcut('usage');
+  if (shortcuts.childElementCount) overview.append(shortcuts);
   if (!detected.length) return;
   const section = element('section', undefined, 'detected');
   section.append(element('h2', t('Detected agents')));

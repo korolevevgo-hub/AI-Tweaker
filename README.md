@@ -9,6 +9,11 @@ Manage permissions, MCP servers, plugins and instruction files for AI coding age
 review one change at a time and undo the last change during the session.
 The original AI Agent Cleaner is now the **Cleanup** section.
 
+**Overview** adapts shortcuts to the current inventory. It offers MCP diagnostics
+for configured or unreadable connections, profiles for editable switches, and
+usage for supported personal agents. Reading session logs requires opening
+**Usage**. No account or cloud connection is required.
+
 ## Interface language
 
 Use the globe at the bottom of the sidebar to choose English, Русский,
@@ -213,7 +218,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-The current development version is **0.9.0**. Check
+The current development version is **1.0.0rc1**. Check
 [GitHub Releases](https://github.com/korolevevgo-hub/AI-Tweaker/releases)
 for published versions. Earlier releases use the AI Agent Cleaner name.
 Release packages include matching SHA-256 checksums.

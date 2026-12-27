@@ -71,3 +71,18 @@ nav { min-height: min-content; }
   #scopes button { padding-inline: 7px; }
   .feedback-body .segmented { flex-wrap: wrap; }
 }
+
+/* Keep the language control and status reachable in short desktop windows.
+   Only the navigation list scrolls. Leave the narrow horizontal layout intact. */
+@media (min-width: 651px) {
+  nav { min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  nav > *, .brand, .language-picker, .local { flex-shrink: 0; }
+  nav button:focus-visible { outline-offset: -2px; }
+  nav button svg, .language-picker svg { flex: none; }
+}
+@media (min-width: 651px) and (max-height: 820px) {
+  nav h2 { margin-block: 9px 3px; }
+  nav button { padding-block: 5px; }
+  .brand { margin-bottom: 12px; }
+  nav [data-view="activity"] { margin-bottom: 6px; }
+}

@@ -165,3 +165,7 @@ button.summary-count:hover strong { color: inherit; }
   dialog[open] { animation: enter-sheet .15s ease-out; }
   @keyframes enter-sheet { from { opacity: 0; transform: translateY(5px); } }
 }
+
+.overview-shortcuts { display: flex; flex-wrap: wrap; gap: 6px 21px; margin-top: 12px; }
+.overview-shortcuts .link { display: inline-flex; gap: 7px; align-items: center; padding: 5px 0; }
+.overview-shortcuts svg { width: 18px; height: 18px; }

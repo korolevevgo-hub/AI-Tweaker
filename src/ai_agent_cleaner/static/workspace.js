@@ -57,6 +57,7 @@ function go(next) {
   $('filter').value = '';
   notice();
   renderWorkspace();
+  document.querySelector('nav [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   if (view === 'doctor') window.loadDoctor();
   if (view === 'profiles') window.loadProfiles();
   if (view === 'sync') window.loadSync();
@@ -217,7 +218,7 @@ async function inspect(location, message = '') {
     if (workspace.scope === 'project') $('projectPath').value = workspace.root;
     if (workspace.scope === 'personal' && view === 'rules') view = 'overview';
     if (view === 'overview') {
-      workspace.audit = await requestJson('/api/audit', {scope}).catch(() => null);
+      workspace.audit = await requestJson('/api/audit', checkLocation(scope)).catch(() => null);
     }
     renderWorkspace();
     if (view === 'overview') renderOverview(workspace);
@@ -231,6 +232,11 @@ async function inspect(location, message = '') {
   } finally {
     lock(false);
   }
+}
+
+// A second browser tab may have selected a different project on the same server.
+function checkLocation(target) {
+  return target === 'project' ? {scope: target, expectedRoot: workspace.root} : {scope: target};
 }
 
 function currentLocation() {

@@ -109,7 +109,7 @@
     renderAudit();
     if (needsProject()) return;
     try {
-      const data = await requestJson('/api/audit', {scope});
+      const data = await requestJson('/api/audit', checkLocation(scope));
       if (current !== generation) return;
       auditData = data;
       renderAudit();

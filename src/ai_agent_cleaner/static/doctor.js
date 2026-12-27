@@ -119,7 +119,7 @@
     report = failure = null;
     render();
     try {
-      const data = await requestJson('/api/doctor', {scope});
+      const data = await requestJson('/api/doctor', checkLocation(scope));
       if (request === generation) report = data;
     } catch (error) {
       if (request === generation) failure = error.describe || (() => error.message);

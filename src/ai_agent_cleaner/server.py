@@ -302,7 +302,10 @@ class Handler(BaseHTTPRequestHandler):
                                                 source=payload["source"], line=payload["line"])}
             raise ValueError("Unsupported log action.")
         if self.path in ("/api/audit", "/api/doctor"):
-            if payload.keys() != {"scope"} or payload["scope"] not in ("personal", "project"):
+            if (payload.keys() not in ({"scope"}, {"scope", "expectedRoot"})
+                    or payload["scope"] not in ("personal", "project")
+                    or ("expectedRoot" in payload and (payload["scope"] != "project"
+                        or not isinstance(payload["expectedRoot"], str)))):
                 raise ValueError("Choose Personal or the current project.")
             project = None
             if payload["scope"] == "project":
@@ -310,6 +313,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not current or current[0] != "project":
                     raise ValueError("Open a project in Overview first.")
                 project = current[1]
+                # The hint is only compared. It can never select a path to inspect.
+                if "expectedRoot" in payload and payload["expectedRoot"] != str(project):
+                    raise Conflict("The selected project changed. Open it again in Overview.")
             if self.path == "/api/doctor":
                 result = diagnose(self.server.home, project)
                 logs.record("security", "doctor.checked", scope=result["scope"], count=result["entries"],
