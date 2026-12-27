@@ -54,6 +54,60 @@ def api(tmp_path, monkeypatch, request):
             worker.join()
 
 
+def _protected_response(api, method, path, status, headers=None, body=None):
+    conn = HTTPConnection(*api.server.server_address, timeout=5)
+    try:
+        conn.request(method, path, body=body, headers=headers or {})
+        response = conn.getresponse()
+        content = response.read()
+        assert response.status == status
+        assert response.getheader("Cache-Control") == "no-store"
+        assert response.getheader("X-Content-Type-Options") == "nosniff"
+        assert response.getheader("Referrer-Policy") == "no-referrer"
+        assert response.getheader("Access-Control-Allow-Origin") is None
+        policy = response.getheader("Content-Security-Policy")
+        assert {rule.strip() for rule in policy.split(";")} == {
+            "default-src 'self'", "frame-ancestors 'none'", "base-uri 'none'",
+            "object-src 'none'", "form-action 'none'",
+        }
+        return content
+    finally:
+        conn.close()
+
+
+def test_privacy_headers_cover_assets_api_and_http_errors(api):
+    page = _protected_response(api, "GET", "/", 200)
+    assert api.token.encode() in page
+    for path in ("/app.js", "/styles.css", "/api/agents"):
+        assert api.token.encode() not in _protected_response(api, "GET", path, 200)
+    headers = {"Content-Type": "application/json", "X-CSRF-Token": api.token}
+    _protected_response(api, "POST", "/api/metrics", 200, headers, b"{}")
+    _protected_response(api, "POST", "/api/language", 400, headers, b"{}")
+    _protected_response(api, "GET", "/missing", 404)
+    _protected_response(api, "POST", "/api/missing", 404)
+
+
+def test_denials_protect_the_page_and_keep_private_input_out_of_logs(api, tmp_path):
+    opened = []
+    api.server.choose_report = lambda: opened.append(True)
+    denied = [
+        _protected_response(api, "GET", "/", 403, {"Host": "private-host.invalid"}),
+        _protected_response(api, "GET", "/api/scan?root=/private-directory", 403),
+        _protected_response(api, "POST", "/api/feedback/save", 403,
+                            {"Content-Type": "application/json", "X-CSRF-Token": "private-token"},
+                            json.dumps({"markdown": "# AI Tweaker · Bug report\nprivate-text"})),
+    ]
+    assert not opened
+    assert all(set(json.loads(body)) == {"error"} for body in denied)
+    records = {channel: _records(tmp_path, channel) for channel in ("activity", "security", "errors")}
+    assert [row["reason"] for row in records["security"] if row["event"] == "request.denied"] == [
+        "host", "csrf", "csrf",
+    ]
+    for value in (api.token, "private-host", "private-directory", "private-token", "private-text"):
+        assert value not in json.dumps(records)
+        assert all(value.encode() not in body for body in denied)
+
+
 def test_language_setting_is_local_validated_and_independent_of_actions(api, tmp_path):
     profile = tmp_path / "home/.ai-tweaker"
     endpoint = "/api/language"
@@ -115,6 +169,29 @@ def test_project_root_and_rescan_invalidate_previous_selection(api, tmp_path):
     assert api("/api/clean", {"ids": [stale]})[0] == 400
     assert api("/api/scan?projects=1&root=")[0] == 400
     assert api("/api/scan?projects=1")[0] == 400
+
+
+def test_project_scan_checks_token_and_opt_in_before_folder_access(api, tmp_path, monkeypatch):
+    probes = []
+    monkeypatch.setattr(server, "project_directory", lambda value, home: probes.append(value))
+    params = urlencode({"projects": "1", "root": str(tmp_path)})
+    assert api("/api/scan?" + params, token=False)[0] == 403
+    assert api("/api/scan?" + urlencode({"root": str(tmp_path)}))[0] == 200
+    assert not probes
+
+
+def test_project_roots_accept_explicit_local_projects_inside_and_outside_home(tmp_path):
+    home = tmp_path.resolve() / "home"
+    inside = home / "First project"
+    outside = home.parent / "Other project"
+    inside.mkdir(parents=True)
+    outside.mkdir()
+    query = {"projects": ["1"], "root": ["~/First project", str(outside) + "/./", "~"]}
+    assert server.project_roots(home, query) == [inside, outside, home]
+    for invalid in ("", "relative", home.anchor, str(inside / ".."), "~/../home", str(inside / "missing"),
+                    str(inside) + "\0", str(inside) + "\n", "//host.invalid/share", r"\\host.invalid\share"):
+        with pytest.raises(ValueError, match="existing project folder"):
+            server.project_roots(home, {"projects": ["1"], "root": [invalid]})
 
 
 def test_partial_failure_consumes_selection_and_reports_progress(api, monkeypatch):

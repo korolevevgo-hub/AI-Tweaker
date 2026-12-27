@@ -11,13 +11,10 @@ import tarfile
 import tempfile
 import tomllib
 
-from PIL import Image
-
-
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "desktop"
 DIST = ROOT / "dist" / "desktop"
-ICON = ROOT / "assets" / "ai-tweaker-icon.png"
+ICONS = ROOT / "assets" / "desktop"
 TITLE = "AI Tweaker"
 NAME = "ai-tweaker"
 MACHINE = platform.machine().lower()
@@ -41,21 +38,18 @@ def build():
     ]
     if sys.platform == "darwin":
         options.extend([
-            "--name", TITLE, "--onedir", "--icon", ICON,
+            "--name", TITLE, "--onedir", "--icon", ICONS / "icon.icns",
             "--osx-bundle-identifier", "io.github.korolevevgo-hub.ai-tweaker",
         ])
     elif sys.platform == "win32":
         options.extend([
-            "--name", f"{NAME}-windows-{ARCH}", "--onefile", "--icon", ICON,
+            "--name", f"{NAME}-windows-{ARCH}", "--onefile", "--icon", ICONS / "icon.ico",
             "--hidden-import", "win32com.shell.shell",
             "--hidden-import", "win32com.server.policy",
         ])
     elif sys.platform == "linux":
-        icon = BUILD / "icon.png"
-        with Image.open(ICON) as image:
-            image.resize((256, 256)).save(icon)
         options.extend([
-            "--name", NAME, "--onedir", "--add-data", f"{icon}:.",
+            "--name", NAME, "--onedir", "--add-data", f"{ICONS / 'icon.png'}:.",
             "--hidden-import", "PySide6.QtWebEngineWidgets",
             "--hidden-import", "PySide6.QtWebChannel",
         ])

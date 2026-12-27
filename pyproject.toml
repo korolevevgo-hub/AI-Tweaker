@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-agent-cleaner"
-version = "1.0.0rc2"
+version = "1.0.0rc3"
 description = "AI Tweaker manages local MCP settings, agent plugins, project rules and cache cleanup"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,7 +22,6 @@ desktop = [
     "pywebview>=6,<7; sys_platform != 'linux'",
     "pywebview[pyside6]>=6,<7; sys_platform == 'linux'",
     "PyInstaller>=6.15,<7",
-    "Pillow>=10",
 ]
 
 [project.urls]

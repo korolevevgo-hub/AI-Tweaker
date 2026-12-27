@@ -10,6 +10,7 @@ from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 
 from . import config_formats as formats, new_file, rules
+from .scanner import windows_reserved
 from .workspace import CONFIG_OWNERS, MAX_BYTES, PERSONAL, Conflict, _read, _replace, _root
 
 
@@ -114,7 +115,7 @@ def _rule(target, fields):
                 or not all(c.isalnum() or c in "-_." for c in name)
                 or name[0] == "." or name.endswith(".") or ".." in name
                 or name.casefold().endswith((".md", ".mdc"))
-                or PureWindowsPath(name + ".md").is_reserved()):
+                or windows_reserved(name + ".md")):
             raise ValueError(_RULE_NAME)
         source = source.replace("{name}", name)
     text = fields["text"]
