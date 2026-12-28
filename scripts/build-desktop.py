@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +77,28 @@ def check(executable):
     print(f"Desktop launch test passed: {executable}", flush=True)
 
 
+def disk_image(folder, destination):
+    # macOS may still be releasing an image device on shared build hosts.
+    # Use a fresh output each time. Never retry launch or verification failures.
+    for attempt, delay in enumerate((0, 2, 5, 10)):
+        if delay:
+            time.sleep(delay)
+        image = folder.parent / f"attempt-{attempt}.dmg"
+        try:
+            run("hdiutil", "create", "-volname", TITLE, "-srcfolder", folder,
+                "-format", "UDZO", image, stderr=subprocess.PIPE, timeout=180,
+                env=dict(os.environ, LC_ALL="C"))
+        except subprocess.CalledProcessError as exc:
+            if b"Resource busy" not in (exc.stderr or b"") or attempt == 3:
+                sys.stderr.buffer.write(exc.stderr or b"")
+                raise
+            print("Disk image device busy. Retrying creation.", flush=True)
+            continue
+        run("hdiutil", "verify", image, timeout=120)
+        image.replace(destination)
+        return
+
+
 def macos():
     app = DIST / f"{TITLE}.app"
     info = app / "Contents" / "Info.plist"
@@ -106,10 +129,7 @@ def macos():
         folder.mkdir()
         run("ditto", app, folder / app.name)
         (folder / "Applications").symlink_to("/Applications", target_is_directory=True)
-        image = Path(temporary) / dmg.name
-        run("hdiutil", "create", "-volname", TITLE, "-srcfolder", folder, "-format", "UDZO", image)
-        run("hdiutil", "verify", image)
-        image.replace(dmg)
+        disk_image(folder, dmg)
     return dmg
 
 
