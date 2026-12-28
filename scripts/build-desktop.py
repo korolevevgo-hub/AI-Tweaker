@@ -5,6 +5,7 @@ from pathlib import Path
 import platform
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -23,7 +24,8 @@ ARCH = {"amd64": "x86_64", "aarch64": "arm64"}.get(MACHINE, MACHINE)
 
 
 def run(*command, **kwargs):
-    subprocess.run(command, cwd=ROOT, check=True, **kwargs)
+    kwargs.setdefault("cwd", ROOT)
+    subprocess.run(command, check=True, **kwargs)
 
 
 def build():
@@ -63,7 +65,7 @@ def build():
 def check(executable):
     # Bound native webview startup as well as the renderer's DOM check.
     try:
-        run(executable, "--smoke-test", timeout=90)
+        run(executable, "--smoke-test", cwd=executable.parent, timeout=90)
     except subprocess.CalledProcessError as error:
         # Windows GUI executables have no console. Decode a fixed stage or
         # event category without copying any test log to the build host.
@@ -99,6 +101,21 @@ def disk_image(folder, destination):
         return
 
 
+def check_dmg(image, install):
+    # Copy like a user installing the app. Detach before launch so the
+    # installed bundle cannot accidentally rely on files on the volume.
+    mount = install / "volume"
+    mount.mkdir()
+    app = install / f"{TITLE}.app"
+    run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image, timeout=120)
+    try:
+        run("ditto", mount / app.name, app, timeout=120)
+    finally:
+        run("hdiutil", "detach", mount, timeout=90)
+    run("codesign", "--verify", "--deep", "--strict", app)
+    check(app / "Contents" / "MacOS" / TITLE)
+
+
 def macos():
     app = DIST / f"{TITLE}.app"
     info = app / "Contents" / "Info.plist"
@@ -121,7 +138,6 @@ def macos():
     info.write_bytes(plistlib.dumps(properties))
     run("codesign", "--force", "--sign", "-", app)
     run("codesign", "--verify", "--deep", "--strict", app)
-    check(app / "Contents" / "MacOS" / TITLE)
 
     dmg = DIST / f"{NAME}-macos-{ARCH}.dmg"
     with tempfile.TemporaryDirectory(dir=BUILD) as temporary:
@@ -130,18 +146,23 @@ def macos():
         run("ditto", app, folder / app.name)
         (folder / "Applications").symlink_to("/Applications", target_is_directory=True)
         disk_image(folder, dmg)
+    with tempfile.TemporaryDirectory(prefix="Test Install ", dir=BUILD) as temporary:
+        check_dmg(dmg, Path(temporary))
     return dmg
 
 
 def linux():
     application = DIST / NAME
-    check(application / NAME)
     archive = DIST / f"{NAME}-linux-{ARCH}.tar.gz"
     with tempfile.TemporaryDirectory(dir=BUILD) as temporary:
         output = Path(temporary) / archive.name
         with tarfile.open(output, "w:gz", compresslevel=6) as package:
             package.add(application, arcname=NAME)
         output.replace(archive)
+    with tempfile.TemporaryDirectory(prefix="Test Install ", dir=BUILD) as temporary:
+        with tarfile.open(archive, "r:gz") as package:
+            package.extractall(temporary, filter="data")
+        check(Path(temporary) / NAME / NAME)
     return archive
 
 
@@ -155,7 +176,8 @@ def main():
         artifact = linux()
     else:
         artifact = DIST / f"{NAME}-windows-{ARCH}.exe"
-        check(artifact)
+        with tempfile.TemporaryDirectory(prefix="Test Install ", dir=BUILD) as temporary:
+            check(Path(shutil.copy2(artifact, temporary)))
     print(f"Built: {artifact}")
 
 
