@@ -125,6 +125,29 @@ def test_daily_samples_survive_relaunch_include_zeroes_and_omit_private_data(tmp
         assert delivery[-1][1]["client_id"] not in ids
 
 
+def test_sender_and_queue_share_one_local_transaction_at_a_time(tmp_path, delivery, monkeypatch):
+    with closing(Metrics(tmp_path)) as client:
+        client.settings(False)
+        connect = sqlite3.connect
+        attempts = []
+
+        def observe(*args, **kwargs):
+            attempts.append(kwargs["timeout"])
+            return connect(*args, **kwargs)
+
+        monkeypatch.setattr(sqlite3, "connect", observe)
+        with client._storage():
+            with pytest.raises(sqlite3.OperationalError):
+                with client._storage(timeout=0):
+                    pytest.fail("Concurrent transaction opened")
+            assert len(attempts) == 1
+        client.inspected(PERSONAL)
+        client.settings(True)
+        flush(client)
+        assert [event["event"] for _, event in delivery] == ["app_active", "inventory_snapshot"]
+        assert all(0 <= wait <= 0.2 for wait in attempts)
+
+
 def test_opt_out_drops_pending_requests_in_other_running_instances(tmp_path, delivery, monkeypatch):
     started, release = threading.Event(), threading.Event()
 
