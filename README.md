@@ -365,7 +365,7 @@ to still be in the Trash.
 
 ## Run from source
 
-Use Python 3.9.2 or later in a virtual environment. Install the package to include
+Use Python 3.9 or later in a virtual environment. Install the package to include
 the platform-specific Trash dependencies.
 
 ```bash

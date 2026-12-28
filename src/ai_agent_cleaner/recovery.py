@@ -9,8 +9,7 @@ import secrets
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from Cryptodome.Cipher import AES
 
 from . import config_formats, new_file, private_store, rules
 from .profiles import _owner
@@ -24,7 +23,7 @@ _LIMIT = 20
 _MAX_PLAIN = 3 * MAX_BYTES - 1024  # Leave room for the tag, nonce and JSON wrapper.
 _STORAGE = "Cannot access local recovery history."
 _CHANGED = "Cannot safely restore this change. Refresh and check the file."
-_FAILURES = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError, InvalidTag)
+_FAILURES = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError)
 _SCHEMAS = {"list": set(), "clear": set(), "configure": {"enabled"}, "restore": {"key"}}
 
 
@@ -49,7 +48,7 @@ def _key(home, *, create=False):
     if not create:
         raise ValueError(_STORAGE)
     # A damaged key can be replaced only after the old history was disabled.
-    key = AESGCM.generate_key(bit_length=256)
+    key = secrets.token_bytes(32)
     private_store.save(home, _KEY, _encode(key), secret)
     return key
 
@@ -91,7 +90,9 @@ def _load(home, previous):
     data = _decode(previous)
     if len(data) < 28:
         raise ValueError(_STORAGE)
-    rows = json.loads(AESGCM(key).decrypt(data[:12], data[12:], _FORMAT))
+    cipher = AES.new(key, AES.MODE_GCM, nonce=data[:12])
+    cipher.update(_FORMAT)
+    rows = json.loads(cipher.decrypt_and_verify(data[12:-16], data[-16:]))
     if not isinstance(rows, list) or len(rows) > _LIMIT or not all(_valid_row(row) for row in rows):
         raise ValueError(_STORAGE)
     return key, rows
@@ -109,7 +110,10 @@ def _save(home, previous, key, rows):
             raise ValueError(_STORAGE)
         rows.pop()
     nonce = secrets.token_bytes(12)
-    encrypted = nonce + AESGCM(key).encrypt(nonce, plain, _FORMAT)
+    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    cipher.update(_FORMAT)
+    ciphertext, tag = cipher.encrypt_and_digest(plain)
+    encrypted = nonce + ciphertext + tag
     private_store.save(home, _HISTORY, _encode(encrypted), previous)
 
 

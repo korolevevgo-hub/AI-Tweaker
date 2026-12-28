@@ -5,6 +5,7 @@ import os
 import stat
 
 import pytest
+import tomlkit
 
 from ai_agent_cleaner import additions, private_store, recovery, rules
 from ai_agent_cleaner.permissions import Permissions
@@ -211,7 +212,7 @@ def test_add_existing_and_new_files_restore_in_reverse_order(home):
     app = _app(home)
     app.dispatch(ON)
     _add(app, "mcp", SOURCE, name="test", url="https://example.com")
-    assert b"example.com" in (home / SOURCE).read_bytes()
+    assert tomlkit.parse((home / SOURCE).read_bytes())["mcp_servers"]["test"]["url"] == "https://example.com"
     assert not _entries(app)[0]["created"]
     _restore(_app(home))
     assert (home / SOURCE).read_bytes() == ORIGINAL
