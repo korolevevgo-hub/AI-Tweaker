@@ -58,8 +58,8 @@ def _replace(path, version, data):
     info = path.lstat()
     if not info.st_mode & stat.S_IWUSR or (hasattr(os, "geteuid") and info.st_uid != os.geteuid()):
         raise ValueError("Configuration is read-only or belongs to another user.")
-    # Keep secrets out of persistent backups. The temporary file stays private
-    # until written and is on the same volume as the original.
+    # The temporary file stays private until written and is on the same volume
+    # as the original. Optional encrypted history lives outside the project.
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=".ai-tweaker-")
     temporary = Path(name)
     try:
@@ -99,8 +99,7 @@ class Setting:
 
     def toggle(self):
         if self.original is not None:
-            _replace(self.path, self.version, self.original)
-            return
+            return _replace(self.path, self.version, self.original)
         data, stamp = _read(self.path)
         if stamp != self.version:
             raise ValueError("Changed file.")
@@ -136,6 +135,10 @@ class Workspace:
         self.undo = None
         self.last_change_kind = None
         self.last_change_action = None
+        self.recovery = None
+
+    def recovery_notice(self):
+        return {"recoveryWarning": True} if self.recovery and self.recovery.warning else {}
 
     def inspect(self, scope, value=None):
         self.actions.clear()
@@ -196,7 +199,7 @@ class Workspace:
                 # Another editor or the Permissions panel replaced this file.
                 self.undo = previous = None
         return dict(scope=scope, root=str(root), items=items, warnings=warnings,
-                    agents=list(agents), undo=previous)
+                    agents=list(agents), undo=previous, **self.recovery_notice())
 
     def apply(self, key, undo=False):
         if not isinstance(key, str) or not key or self.current is None:
@@ -218,6 +221,14 @@ class Workspace:
                 self.undo = None
             raise Conflict("Could not safely update the file. Check for changes, links or permissions and refresh.") from None
         if undo:
+            if self.recovery:
+                if isinstance(action, rules.Rule):
+                    self.recovery.record(self.current, action.source, "rules", "restore",
+                                         action._snapshot, inverse._snapshot)
+                else:
+                    details = self.undo[1]
+                    self.recovery.record(self.current, details["source"], details["kind"], "restore",
+                                         action.version, inverse)
             self.undo = None
             self.last_change_action = "restore"
         else:
@@ -227,4 +238,11 @@ class Workspace:
             details = dict(id=secrets.token_hex(16), name=entry.name, source=action.source,
                            kind=self.last_change_kind)
             self.undo = self.current, details, inverse
-        return {"changed": True}
+            if self.recovery:
+                if isinstance(action, rules.Rule):
+                    self.recovery.record(self.current, inverse.source, "rules", self.last_change_action,
+                                         action._snapshot, inverse._snapshot)
+                else:
+                    self.recovery.record(self.current, action.source, self.last_change_kind, self.last_change_action,
+                                         action.version, inverse.version, inverse.original)
+        return {"changed": True, **self.recovery_notice()}

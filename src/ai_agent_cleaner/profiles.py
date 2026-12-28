@@ -262,4 +262,4 @@ class Profiles:
         self._selected = selected
         profiles = [dict(id=row["id"], name=row["name"], count=len(row["entries"])) for row in stored.values()]
         return dict(scope=scope, root=view["root"], context=self._context, profiles=profiles, count=len(found),
-                    skipped=skipped, undo=view["undo"], review=review)
+                    skipped=skipped, undo=view["undo"], review=review, **self.workspace.recovery_notice())

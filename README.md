@@ -110,7 +110,42 @@ The toolbar **Undo** action restores the exact previous file contents or rule fi
 The workspace keeps one undo step in memory for the current session. A later change
 replaces it, and stopping the app or local server ends the session. If a file changed since
 inspection, inspect it again before editing. Use Git or your own backups for
-longer-term recovery.
+longer-term recovery. Turn on **Recovery** before making changes to keep a local history.
+
+## Recovery
+
+1. Open **Recovery** and choose **Turn on history**. Review what will be kept.
+2. Make changes as usual. After restarting, select **Personal** or reopen the
+   same project in **Overview**, then return to **Recovery**.
+3. Review the time, file and type of change. Choose **Restore** and confirm.
+   Restart the affected agent. Restoring earlier settings can enable tools or
+   grant access again.
+
+History is off by default. It keeps up to 20 recent changes shared across all
+locations, subject to a 4 MiB storage limit. Older entries expire first.
+It covers supported MCP and plugin configuration changes, project rule renames,
+new entries and agent restrictions. Only a matching file can be restored.
+Undoing a new file removes it if unchanged. Created directories stay in place.
+History cannot reconstruct edits made before enabling it, system permission
+changes, files moved to Trash or edits made by another program.
+
+Previous settings can contain credentials. History is encrypted with AES-256-GCM
+in `~/.ai-tweaker/recovery.json` and the local key lives separately in
+`~/.ai-tweaker/recovery-key.json`. Anyone who can read both can recover the data.
+Keep the profile out of shared folders. History is excluded from profile exports,
+reports and telemetry. **Clear all history** and **Turn off and clear** remove
+saved recovery points across all locations. Existing settings stay in place.
+If the app warns that a recovery point was not saved, check the resulting file
+and keep an independent backup.
+
+## About and updates
+
+**About → Check for updates** requests the latest stable release from the
+GitHub API. The app compares versions locally, including release candidates.
+No files, version identifiers, analytics IDs or configuration data are sent
+with the check. GitHub receives the request and network address. The release
+page opens in your browser only when you choose it. There is no background
+check, automatic download or installer. For release candidates use **Release history**.
 
 ## Permissions
 
@@ -403,6 +438,7 @@ node --check src/ai_agent_cleaner/static/usage.js
 node --check src/ai_agent_cleaner/static/i18n.js
 node --check src/ai_agent_cleaner/static/workspace.js
 node --check src/ai_agent_cleaner/static/add.js
+node --check src/ai_agent_cleaner/static/recovery.js
 node --check src/ai_agent_cleaner/static/overview.js
 node --check src/ai_agent_cleaner/static/feedback.js
 node --check src/ai_agent_cleaner/static/metrics.js

@@ -21,6 +21,8 @@ from .metrics import Metrics
 from .permissions import Permissions
 from .profile_sync import ProfileSync
 from .profiles import Profiles
+from .recovery import Recovery
+from .updates import Updates
 from .scanner import cache_preview, project_directory, scan
 from .security_audit import audit
 from .workspace import Conflict, Workspace
@@ -29,6 +31,8 @@ from .workspace import Conflict, Workspace
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/recovery.js": ("recovery.js", "text/javascript"),
+    "/recovery.css": ("recovery.css", "text/css"),
     "/add.js": ("add.js", "text/javascript"),
     "/add.css": ("add.css", "text/css"),
     "/doctor.js": ("doctor.js", "text/javascript"),
@@ -63,6 +67,7 @@ ASSETS = {
 
 
 OPERATIONS = {
+    "/api/recovery": "recovery", "/api/updates": "updates",
     "/api/add": "add",
     "/api/clean": "cleanup", "/api/workspace": "workspace", "/api/toggle": "toggle",
     "/api/undo": "undo", "/api/browse": "browse", "/api/metrics": "metrics",
@@ -89,6 +94,8 @@ class CleanerServer(ThreadingHTTPServer):
         self.profiles = Profiles(home, self.workspace)
         self.profile_sync = ProfileSync(self.profiles)
         self.permissions = Permissions(home, logs=self.logs)
+        self.recovery = Recovery(home, self.workspace, self.permissions, logs=self.logs)
+        self.updates = Updates()
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
         self.choose_report = None
@@ -111,6 +118,7 @@ class CleanerServer(ThreadingHTTPServer):
             self.profiles = None
             self.workspace = None
             self.permissions = None
+            self.recovery = None
 
 
 def create_server(port=0, home=None, *, disable_metrics=False, logs=None):
@@ -126,6 +134,18 @@ def project_roots(home, query):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def handle_one_request(self):
+        # A webview can discard a speculative socket before sending a request.
+        # Keep disconnects during real requests in the normal diagnostics path.
+        self.raw_requestline = b""
+        try:
+            super().handle_one_request()
+        except (ConnectionResetError, ConnectionAbortedError):
+            if self.raw_requestline:
+                raise
+            self.close_connection = True
+            self.server.logs.record("activity", "connection.abandoned")
+
     def log_message(self, fmt, *args):
         # The request line may contain a private project path.
         pass
@@ -235,6 +255,8 @@ class Handler(BaseHTTPRequestHandler):
                 selected = self.server.choose_folder()
                 with self.server.operation:
                     result = self.server.profile_sync.select(selected)
+            elif self.path == "/api/updates":
+                result = self.server.updates.dispatch(payload)
             elif self.path == "/api/feedback/save":
                 result = save_report(payload, self.server.choose_report, self.server.home)
             else:
@@ -265,6 +287,11 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self, payload):
         metrics = self.server.metrics
         logs = self.server.logs
+        if self.path == "/api/recovery":
+            result = self.server.recovery.dispatch(payload)
+            if payload.get("action") == "restore":
+                metrics.preview = None
+            return result
         if self.path == "/api/sync":
             result = self.server.profile_sync.dispatch(payload)
             if payload.get("action") == "confirm":
@@ -296,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.keys() == {"client"} and payload["client"] in ("error", "rejection"):
                 return {"recorded": logs.record("errors", "client.error", kind=payload["client"])}
             if (payload.keys() == {"client", "source", "line"} and payload["client"] == "error"
-                    and payload["source"] in ("app", "i18n", "add", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback")
+                    and payload["source"] in ("app", "i18n", "add", "sync", "profiles", "doctor", "usage", "workspace", "overview", "permissions", "security", "metrics", "feedback", "recovery")
                     and type(payload["line"]) is int and 0 < payload["line"] < 100000):
                 return {"recorded": logs.record("errors", "client.error", kind="error",
                                                 source=payload["source"], line=payload["line"])}

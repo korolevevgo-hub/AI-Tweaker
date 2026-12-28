@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/profiles.css">
   <link rel="stylesheet" href="/sync.css">
   <link rel="stylesheet" href="/add.css">
+  <link rel="stylesheet" href="/recovery.css">
   <link rel="stylesheet" href="/i18n.css">
   <script defer src="/i18n.js"></script>
   <script defer src="/app.js"></script>
@@ -33,6 +34,7 @@
   <script defer src="/permissions.js"></script>
   <script defer src="/security.js"></script>
   <script defer src="/feedback.js"></script>
+  <script defer src="/recovery.js"></script>
 </head>
 <body>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -54,6 +56,8 @@
     <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
     <symbol id="i-personal" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="i-recovery" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.75 8.75 0 1 1 .9 6M12 7.5V12l3.5 2.5"/></symbol>
+    <symbol id="i-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="i-feedback" viewBox="0 0 24 24"><path d="M6 4h12a3.5 3.5 0 0 1 3.5 3.5v7A3.5 3.5 0 0 1 18 18h-6l-5 4v-4H6a3.5 3.5 0 0 1-3.5-3.5v-7A3.5 3.5 0 0 1 6 4Z"/></symbol>
@@ -89,9 +93,11 @@
       <button data-view="audit"><svg><use href="#i-audit"/></svg>Security audit</button>
       <button data-view="doctor"><svg><use href="#i-doctor"/></svg>MCP Doctor</button>
       <button data-view="cleanup"><svg><use href="#i-cleanup"/></svg>Cleanup</button>
+      <button data-view="recovery"><svg><use href="#i-recovery"/></svg>Recovery</button>
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
       <button data-view="privacy"><svg><use href="#i-privacy"/></svg>Privacy</button>
       <button id="feedback" aria-haspopup="dialog"><svg><use href="#i-feedback"/></svg>Feedback</button>
+      <button data-view="about"><svg><use href="#i-about"/></svg>About</button>
     </nav>
     <label class="language-picker">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
@@ -127,6 +133,10 @@
         <button id="addEntry" type="button" class="primary" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Add</span></button>
       </div>
       <p class="subtitle" id="subtitle"></p>
+      <div id="recoveryWarning" role="alert" hidden>
+        <span>Could not save a recovery point. Check your local storage before making more changes.</span>
+        <button id="dismissRecoveryWarning" type="button" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
       <div id="settings">
         <form id="openProject" class="folder" hidden>
           <label for="projectPath">Project folder</label>
@@ -162,6 +172,40 @@
       <section id="doctor" hidden></section>
       <section id="profiles" hidden></section>
       <section id="sync" hidden></section>
+      <section id="recovery" hidden>
+        <p id="recoveryStatus" role="status" hidden></p>
+        <div id="recoveryContent"></div>
+      </section>
+      <section id="about" hidden>
+        <div class="product-banner">
+          <img src="/favicon.svg" alt="" width="60" height="60">
+          <div>
+            <h2 id="productName"></h2>
+            <span>Installed version</span> <strong id="installedVersion">__VERSION__</strong>
+          </div>
+        </div>
+        <section class="panel">
+          <div class="about-heading">
+            <div>
+              <h2>Updates</h2>
+              <p>Check GitHub for stable releases on demand. Nothing is installed automatically.</p>
+            </div>
+            <button id="checkUpdates" class="primary"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button>
+          </div>
+          <div id="updateResult" hidden>
+            <span id="updateStatus" role="status"></span>
+            <button id="openDownload" data-destination="download" hidden>View download<svg aria-hidden="true"><use href="#i-external"/></svg></button>
+          </div>
+        </section>
+        <section class="panel product-links">
+          <button data-destination="releases">Release history<svg aria-hidden="true"><use href="#i-external"/></svg></button>
+          <button data-destination="license">License<svg aria-hidden="true"><use href="#i-external"/></svg></button>
+          <button data-destination="support">Support on GitHub<svg aria-hidden="true"><use href="#i-external"/></svg></button>
+          <button id="aboutFeedback" aria-haspopup="dialog">Feedback<svg aria-hidden="true"><use href="#i-feedback"/></svg></button>
+          <button id="aboutPrivacy">Privacy<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </section>
+        <p id="openError" role="alert" hidden>Could not open the link. Check your default browser and try again.</p>
+      </section>
       <section id="permissions" hidden>
         <div class="permissions-bar">
           <div class="segmented" id="permissionTabs" role="group" aria-label="Permission settings"></div>

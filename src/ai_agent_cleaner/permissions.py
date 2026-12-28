@@ -18,6 +18,7 @@ class Permissions:
         self.logs = logs
         self.actions = {}
         self.last_change = None
+        self.recovery = None
         # Keep a bounded stack of original bytes for each agent in memory only.
         self.history = {}
 
@@ -89,4 +90,9 @@ class Permissions:
             self.history[agent] = (new_stamp, stack)
         else:
             self.history.pop(agent, None)
+        if self.recovery:
+            self.recovery.record(("personal", self.home), source, "permissions",
+                                 "restore" if control is None else "restrict", version, new_stamp, data)
+            if self.recovery.warning:
+                return {"changed": True, "recoveryWarning": True}
         return {"changed": True}

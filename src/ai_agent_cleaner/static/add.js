@@ -83,7 +83,7 @@
     const source = field(destination, 'addSource', 'Target file', 'select');
     const agents = [...new Set(targets.map(item => item.agent))];
     for (const value of agents) option(agent, value, value === 'Shared' ? 'Shared' : null);
-    const preferred = agents.find(value => value === preferredAgent) ||
+    const preferred = agents.find(value => value === additionAgent(kind, preferredAgent)) ||
       agents.find(value => value.split(' / ').includes(preferredAgent));
     if (preferred) agent.value = preferred;
 

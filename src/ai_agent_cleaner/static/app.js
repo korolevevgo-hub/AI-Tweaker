@@ -9,7 +9,7 @@ let busy = false;
 for (const [name, client] of [['error', 'error'], ['unhandledrejection', 'rejection']]) {
   window.addEventListener(name, event => {
     const payload = {client};
-    for (const source of ['app', 'i18n', 'add', 'sync', 'profiles', 'doctor', 'usage', 'workspace', 'overview', 'permissions', 'security', 'metrics', 'feedback']) {
+    for (const source of ['app', 'i18n', 'add', 'sync', 'profiles', 'doctor', 'usage', 'workspace', 'overview', 'permissions', 'security', 'metrics', 'feedback', 'recovery']) {
       if (event.filename === location.origin + '/' + source + '.js' && event.lineno > 0) {
         Object.assign(payload, {source, line: event.lineno});
         break;
@@ -82,6 +82,7 @@ async function requestJson(url, payload) {
     error.describe = describe;
     throw error;
   }
+  if (data?.recoveryWarning) $('recoveryWarning').hidden = false;
   return data;
 }
 

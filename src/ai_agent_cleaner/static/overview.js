@@ -93,8 +93,26 @@ function renderOverview(snapshot) {
   if (countKind('mcp') || snapshot.warnings.length) shortcut('doctor');
   if (snapshot.items.some(item => item.id)) shortcut('profiles');
   if (personal && detected.some(agent => ['Codex', 'Claude Code'].includes(agent))) shortcut('usage');
+  if (snapshot.items.some(item => item.id) || snapshot.undo) shortcut('recovery');
   if (shortcuts.childElementCount) overview.append(shortcuts);
-  if (!detected.length) return;
+  if (!detected.length) {
+    if (!snapshot.items.length && !snapshot.warnings.length) {
+      const start = element('div', undefined, 'first-steps');
+      const intro = element('div');
+      intro.append(element('h2', t('Start with one change')),
+        element('p', t('Preview the file before saving. To keep a history after closing the app, turn on Recovery first.')));
+      const actions = element('div');
+      const add = element('button', t('Add MCP server'));
+      add.prepend(icon('plus'));
+      add.onclick = () => window.openAddition('mcp');
+      const history = element('button', t('Recovery'), 'link');
+      history.onclick = () => go('recovery');
+      actions.append(add, history);
+      start.append(intro, actions);
+      overview.append(start);
+    }
+    return;
+  }
   const section = element('section', undefined, 'detected');
   section.append(element('h2', t('Detected agents')));
   const list = element('ul');

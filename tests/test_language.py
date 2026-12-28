@@ -58,6 +58,16 @@ def test_complete_language_catalogs_and_placeholders():
             assert key in messages, (file.name, key)
 
 
+def test_recovery_and_update_choices_are_translated():
+    # Status messages, dialog choices and history actions are also passed via
+    # variables and conditional expressions, outside the fixed t() calls above.
+    labels = json.loads(language.catalog(STATIC))["messages"]
+    source = (STATIC / "recovery.js").read_text(encoding="utf-8")
+    choices = set(re.findall(r"'([A-Z][^'\n]*)'", source))
+    assert {"Added", "Turn off history", "Local history is on.", "Restore"} <= choices
+    assert not choices - labels.keys()
+
+
 def test_system_default_no_files_and_private_preference(tmp_path):
     home = tmp_path.resolve()
     assert language.preference(home) == "system"
