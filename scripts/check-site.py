@@ -143,25 +143,44 @@ def check_release(version, source, *, require_immutable=True):
     print(f"Verified published {version} packages and checksum files.")
 
 
-def check(release_source=None):
-    page = Website()
-    page.feed((SITE / "index.html").read_text(encoding="utf-8"))
-    page.close()
+def check(release_source=None, *, site=SITE):
+    pages = {}
+    references = []
+    for path in site.rglob("*"):
+        suffix = path.suffix.lower()
+        if path.is_symlink() or not path.is_file() or suffix not in {".html", ".js", ".css", ".svg", ".png", ".jpg"}:
+            raise ValueError(f"Unexpected entry in the public site folder: {path.name}")
+        if suffix == ".html":
+            document = Website()
+            document.feed(path.read_text(encoding="utf-8"))
+            document.close()
+            if path.name != "index.html" and (document.release_links or document.stable_version):
+                raise ValueError(f"Release links are only allowed in index.html: {path.name}")
+            pages[path] = document
+            references.extend((path, link) for link in document.links)
+        elif suffix == ".css":
+            css = path.read_text(encoding="utf-8")
+            links = re.findall(r"""url\(\s*['"]?([^'")]+)['"]?\s*\)""", css)
+            references.extend((path, link) for link in links)
+
+    for required in ("index.html", "styles.css"):
+        if not (site / required).is_file():
+            raise ValueError(f"Missing website asset: {required}")
+    page = pages[site / "index.html"]
     page.check_downloads()
-    css = (SITE / "styles.css").read_text(encoding="utf-8")
-    page.links.extend(re.findall(r"""url\(\s*['"]?([^'")]+)['"]?\s*\)""", css))
-    for link in page.links:
+    # Resolve fragments only after all documents have supplied their own IDs.
+    for source, link in references:
+        link = (link or "").strip()
         url = urlsplit(link)
         if url.scheme or url.netloc or link.startswith("/") or ".." in Path(url.path).parts:
-            raise ValueError(f"Preview must work offline using relative links: {link}")
-        if url.path and not (SITE / url.path).is_file():
-            raise ValueError(f"Missing website asset: {link}")
-        if not url.path and url.fragment not in page.ids:
-            raise ValueError(f"Unknown fragment: {link}")
-    for path in SITE.rglob("*"):
-        if path.is_symlink() or path.suffix.lower() not in {".html", ".js", ".css", ".svg", ".png"}:
-            raise ValueError(f"Unexpected entry in the public site folder: {path.name}")
-    print(f"Checked {len(page.links)} local references and {len(page.release_links)} release links for {page.version}.")
+            raise ValueError(f"Preview must work offline using relative links: {link} in {source.name}")
+        target = site / url.path if url.path else source
+        if not target.is_file():
+            raise ValueError(f"Missing website asset: {link} in {source.name}")
+        if not url.path or (target in pages and url.fragment):
+            if target not in pages or url.fragment not in pages[target].ids:
+                raise ValueError(f"Unknown fragment: {link} in {source.name}")
+    print(f"Checked {len(references)} local references and {len(page.release_links)} release links for {page.version}.")
     if release_source:
         check_release(page.version, release_source)
         if release_source == "github" and page.stable_version:

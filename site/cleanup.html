@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Где Claude Code и Claude Desktop хранят кеш и журналы. Попробуйте выбрать папки на примере и узнайте, как восстановить их из корзины на macOS, Windows и Linux.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Как проверить и очистить кеш и журналы Claude — AI Tweaker</title>
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="https://korolevevgo-hub.github.io/AI-Tweaker/cleanup.html">
+  <meta property="og:title" content="Что осталось от Claude на диске?">
+  <meta property="og:description" content="На примере семи объектов разберёмся, что можно отправить в корзину, а что AI Tweaker оставит на месте.">
+  <meta property="og:image" content="https://korolevevgo-hub.github.io/AI-Tweaker/cleanup-cover.jpg">
+  <meta property="og:image:alt" content="Из экрана ноутбука выглядывает папка с бумагами. Под лупой видны три каталога.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="cleanup.css">
+  <script defer src="cleanup.js"></script>
+</head>
+<body id="top">
+  <header class="shell nav">
+    <a class="brand" href="index.html" hreflang="en"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
+    <nav aria-label="Руководство">
+      <a href="#example">Пример</a>
+      <a href="#steps">Инструкция</a>
+      <a href="#paths">Папки по ОС</a>
+      <a href="index.html#platforms" hreflang="en">Скачать</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shell cover">
+      <div>
+        <p class="eyebrow">Claude Code и Claude Desktop</p>
+        <h1>Что осталось<br>от Claude <em>на диске?</em></h1>
+        <p class="lead">Перестали пользоваться Claude? AI Tweaker покажет, где лежат кеш и журналы. Вы сами решаете, какие папки отправить в корзину. Приложение, настройки и история сеансов останутся на месте.</p>
+        <div class="actions">
+          <a class="button primary" href="#example">Попробовать без установки <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="#steps">Как очистить</a>
+        </div>
+      </div>
+      <img class="cover-art" src="cleanup-cover.jpg" width="1672" height="941" alt="На экране ноутбука открылась папка с бумагами. Лупа увеличивает три значка каталогов.">
+    </section>
+
+    <section id="example" class="band">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow">Пример для macOS</p>
+          <h2>Почему из 1,6&nbsp;ГиБ можно убрать только 496&nbsp;МиБ?</h2>
+          <p>В общий размер входят профиль и настройки. Их можно увидеть в результатах, но выбрать для очистки нельзя. Остаются две папки кеша и две папки с журналами.</p>
+          <p>Допустим, журнал <code>debug</code> ещё нужен для разбора ошибки. Оставим его на диске. Теперь попробуйте снять отметку с кеша на 428&nbsp;МиБ и посмотрите, как изменится сумма.</p>
+          <p class="fine">В примере и на снимках экрана использованы тестовые данные. Страница не читает и не меняет файлы на вашем компьютере.</p>
+        </div>
+        <div class="sample" id="selection">
+          <div class="sample-head">
+            <strong>Claude Desktop / Claude Code</strong>
+            <button type="button" class="reset" id="reset" hidden>Сбросить</button>
+          </div>
+          <fieldset class="sample-body" disabled>
+            <legend>Выберите папки для примера</legend>
+            <label><input type="checkbox" value="36" checked><code>~/.claude/cache</code><span>36 МиБ</span></label>
+            <label><input type="checkbox" value="428" checked><code>~/Library/Application Support/Claude/Cache</code><span>428 МиБ</span></label>
+            <label><input type="checkbox" value="19"><code>~/.claude/debug</code><span>19 МиБ</span></label>
+            <label><input type="checkbox" value="13" checked><code>~/Library/Logs/Claude</code><span>13 МиБ</span></label>
+          </fieldset>
+          <details class="locked">
+            <summary>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
+              Ещё 3 объекта защищены
+            </summary>
+            <ul>
+              <li><code>~/.claude</code><span>182 МиБ</span></li>
+              <li><code>~/.claude.json</code><span>153,6 КиБ</span></li>
+              <li><code>~/Library/Application Support/Claude</code><span>950 МиБ</span></li>
+            </ul>
+          </details>
+          <output aria-live="polite" aria-atomic="true"><span>Выбрано 3 из 4</span><strong>477 МиБ</strong></output>
+          <noscript>Чтобы менять выбор в примере, включите JavaScript. Инструкция ниже работает без него.</noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section pair steps" id="steps">
+      <div>
+        <p class="eyebrow">В приложении</p>
+        <h2>Как убрать кеш и&nbsp;журналы</h2>
+        <p>Если хотите только узнать, сколько места занимает Claude, остановитесь после сканирования. На этом этапе все папки остаются на месте.</p>
+        <div class="actions">
+          <a class="button primary" href="index.html#platforms" hreflang="en">Скачать AI Tweaker</a>
+          <a class="text-link" href="index.html#first-launch" hreflang="en">Первый запуск (EN)</a>
+        </div>
+        <p class="fine">Сборка для macOS не прошла нотариальную проверку Apple. У сборки для Windows нет цифровой подписи. Перед запуском сверьте SHA-256 с данными релиза.</p>
+      </div>
+      <ol>
+        <li>
+          <h3>Выберите Claude</h3>
+          <p>Закройте Claude Desktop и завершите сеансы Claude Code. В AI Tweaker откройте «Очистка» и отметьте только <strong>Claude Desktop / Claude Code</strong>. Если ничего не отметить, программа проверит всех агентов из каталога.</p>
+        </li>
+        <li>
+          <h3>Сравните два размера</h3>
+          <p>Нажмите «Сканировать». «Общий размер» учитывает и защищённые данные. «Можно очистить» показывает сумму доступных кешей и журналов. Знак ≥ означает, что измерить всё не удалось.</p>
+          <a class="guide-link" href="cleanup-results.png">Открыть снимок результатов →</a>
+        </li>
+        <li>
+          <h3>Проверьте каждый путь</h3>
+          <p>Отметьте нужные папки и нажмите «В корзину». Проверьте список и сумму в окне подтверждения. Можно нажать «Отмена». После успешного перемещения AI Tweaker повторит проверку.</p>
+          <a class="guide-link" href="cleanup-confirm.png">Открыть снимок подтверждения →</a>
+        </li>
+      </ol>
+    </section>
+
+    <section class="band" id="paths">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow">Справочник</p>
+          <h2>Где искать файлы Claude</h2>
+          <p>Во всех трёх системах AI Tweaker проверяет папки <code>cache</code>, <code>debug</code> и <code>child-logs</code> внутри <code>~/.claude</code>. Знак <code>~</code> обозначает домашнюю папку пользователя.</p>
+          <p class="fine">Программа проверяет известные пути. Ключи в системном хранилище, история браузера и облачные чаты остаются за пределами этой проверки.</p>
+        </div>
+        <div class="questions">
+          <details>
+            <summary>macOS</summary>
+            <p>В <code>~/Library/Application Support/Claude</code> можно выбрать отдельные подпапки <code>Cache</code>, <code>Code Cache</code>, <code>GPUCache</code> и <code>logs</code>. Весь профиль защищён.</p>
+            <p>Дополнительные папки кеша и журналов</p>
+            <ul>
+              <li><code>~/Library/Caches/com.anthropic.claudefordesktop</code></li>
+              <li><code>~/Library/Caches/com.anthropic.claudefordesktop.ShipIt</code></li>
+              <li><code>~/Library/Caches/claude-cli-nodejs</code></li>
+              <li><code>~/Library/Logs/Claude</code></li>
+            </ul>
+          </details>
+          <details>
+            <summary>Windows</summary>
+            <p>Для Claude Code проверьте <code>%USERPROFILE%\.claude</code>. В профиле Claude Desktop <code>%APPDATA%\Claude</code> для очистки предусмотрены четыре подпапки — <code>Cache</code>, <code>Code Cache</code>, <code>GPUCache</code> и <code>logs</code>.</p>
+          </details>
+          <details>
+            <summary>Linux</summary>
+            <p>Кроме папок в <code>~/.claude</code>, для Claude Code проверяется <code>$XDG_CACHE_HOME/claude-cli-nodejs</code>. По умолчанию это <code>~/.cache/claude-cli-nodejs</code>. Отдельных путей Claude Desktop для Linux в каталоге нет.</p>
+          </details>
+          <details>
+            <summary>Почему папка кеша бывает защищена?</summary>
+            <p>Символическая ссылка может указывать за пределы папки. AI Tweaker блокирует очистку, если на пути или внутри каталога обнаружилась такая ссылка, если внутри есть защищённое имя вроде <code>settings.json</code> или если проверку не удалось завершить.</p>
+          </details>
+          <details>
+            <summary>Можно ли проверить инструкции проекта?</summary>
+            <p>До сканирования отметьте «Также проверить инструкции проекта» и укажите полный путь к проекту. В разделе «Очистка» файлы <code>CLAUDE.md</code>, <code>AGENTS.md</code> и <code>.mcp.json</code> доступны только для просмотра.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section pair restore" id="restore">
+      <div>
+        <p class="eyebrow">После очистки</p>
+        <h2>Как вернуть папку</h2>
+      </div>
+      <div>
+        <p>Пока файлы в корзине, их можно вернуть. На <strong>macOS</strong> откройте в корзине <code>AI-Agent-Cleaner</code>, выберите папку с датой операции и найдите внутри исходный путь. На <strong>Windows</strong> и <strong>Linux</strong> используйте восстановление из системной корзины.</p>
+        <p>Отмена последнего изменения в AI Tweaker относится к настройкам и правилам. Она не возвращает папки из корзины. Место на диске освободится после её очистки.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">
+    <a class="brand" href="index.html" hreflang="en"><img src="favicon.svg" width="27" height="27" alt="">AI Tweaker</a>
+    <a href="index.html#support" hreflang="en">Другие агенты (EN)</a>
+    <a href="#top">Наверх ↑</a>
+  </footer>
+</body>
+</html>
