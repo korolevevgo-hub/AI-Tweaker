@@ -103,5 +103,28 @@ class ReleaseTests(unittest.TestCase):
             verify(data)
 
 
+class OfflineGuideTests(unittest.TestCase):
+    def test_links_between_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            (site / "styles.css").touch()
+            (site / "index.html").write_text(markup(STABLE) + '<a href="guide.html#demo">Guide</a>')
+            guide = site / "guide.html"
+            example = '<a id="demo" href="index.html#release-version">Release</a>'
+            guide.write_text(example)
+            checker["check"](site=site)
+            for broken in (
+                example.replace("release-version", "demo"),
+                example.replace('id="demo"', 'id="missing"'),
+                example + '<div id="demo"></div>',
+                example + '<img src="missing.png">',
+                example + '<a href="https://example.com">External</a>',
+                example + markup(STABLE),
+            ):
+                with self.subTest(broken=broken), self.assertRaises(ValueError):
+                    guide.write_text(broken)
+                    checker["check"](site=site)
+
+
 if __name__ == "__main__":
     unittest.main()
