@@ -59,6 +59,7 @@ class Metrics:
         self._platform = _platform()
         self._pending = queue.Queue(maxsize=32)
         self._worker = None
+        self._storage_lock = threading.Lock()
         self._closed = threading.Event()
         self._blocked = False
         self._session = int(time.time())
@@ -67,6 +68,20 @@ class Metrics:
 
     @contextmanager
     def _storage(self, *, create=False, timeout=0.2):
+        # Queueing a snapshot and checking consent on the sender thread can
+        # race immediately after opt-in. Serialize local transactions without
+        # holding the lock during delivery or extending the SQLite wait budget.
+        deadline = time.monotonic() + timeout
+        if not self._storage_lock.acquire(timeout=timeout):
+            raise sqlite3.OperationalError("Sharing preference busy.")
+        try:
+            with self._database(create=create, timeout=max(0, deadline - time.monotonic())) as db:
+                yield db
+        finally:
+            self._storage_lock.release()
+
+    @contextmanager
+    def _database(self, *, create, timeout):
         # SQLite serializes daily reservations and consent across concurrent launches.
         # No directory, ID or database is created before a user makes a choice.
         folder = self.path.parent
