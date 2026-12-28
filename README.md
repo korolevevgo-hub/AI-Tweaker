@@ -279,7 +279,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-Download [AI Tweaker 1.0 RC3](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0-rc.3)
+Download [AI Tweaker 1.0 RC4](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0-rc.4)
 to try the release candidate, or choose [stable v0.6.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v0.6.0).
 Each package includes a matching SHA-256 checksum on the release page.
 
@@ -467,7 +467,7 @@ listed in [the workflow](.github/workflows/release.yml) and run
 The GitHub Actions workflow builds macOS on Intel and Apple Silicon, Windows x86-64
 and Linux x86-64. Pull requests touching the app and manual runs produce test
 artifacts. A tag such as `v0.6.0` publishes a stable GitHub Release after every
-target passes and the checksums are verified. A tag such as `v1.0.0-rc.3`
+target passes and the checksums are verified. A tag such as `v1.0.0-rc.4`
 publishes a prerelease and keeps the stable version marked as Latest.
 
 The website links directly to the four published packages. When updating the
