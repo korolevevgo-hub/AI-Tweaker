@@ -3,9 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Add MCP servers, configure plugins and manage project rules for AI coding agents. Download the free AI Tweaker desktop app for macOS, Windows and Linux.">
+  <meta name="description" content="Manage MCP servers, plugins and project rules for Codex, Claude Code, Cursor and more. Review permissions and restore settings on macOS, Windows and Linux.">
   <meta name="theme-color" content="#f9faff">
-  <title>AI Tweaker — Local settings for AI coding agents</title>
+  <title>AI Tweaker — Settings for AI coding agents</title>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://korolevevgo-hub.github.io/AI-Tweaker/">
+  <meta property="og:title" content="AI Tweaker — Settings for AI coding agents">
+  <meta property="og:description" content="Manage MCP servers, plugins and project rules in one free desktop app. Review each edit on your device before you save it.">
+  <meta property="og:image" content="https://korolevevgo-hub.github.io/AI-Tweaker/overview.png">
+  <meta property="og:image:alt" content="AI Tweaker showing four coding agents, their MCP servers and extensions, and a warning about Codex access.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
@@ -17,6 +23,7 @@
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
     <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.3 7"/></symbol>
     <symbol id="mcp" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 8v8m12-8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3"/></symbol>
     <symbol id="plugin" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></symbol>
@@ -44,8 +51,8 @@
     <section class="hero shell" data-click-section="hero">
       <div class="intro">
         <p class="badge" id="version">Stable release <span id="release-version">v1.0.0</span></p>
-        <h1>Fine-tune your<br><em>AI agents.</em></h1>
-        <p class="lead">Manage MCP servers, plugins and project rules. Preview each edit and turn on local history to restore settings after a restart.</p>
+        <h1>Agent settings<br><em>in one place.</em></h1>
+        <p class="lead">Manage MCP servers, plugins and project rules for Codex, Claude Code, Cursor and more. Preview edits locally. No account needed.</p>
         <div class="downloads">
           <div class="download-heading">
             <h2 id="download-title">Download for free</h2>
@@ -109,7 +116,7 @@
         <div>
           <p class="eyebrow">Interactive demo</p>
           <h2>Try a switch.<br>See what changes.</h2>
-          <p>Pause a server, turn on a plugin or put a project rule on hold. Each switch shows the change AI Tweaker would make.</p>
+          <p>Switch off the documentation server to see which line changes in the Codex settings file. Then try Undo or pause the project rule to see how the file name changes.</p>
           <p class="privacy"><svg><use href="#shield"/></svg>This demo uses sample data. It never reads or writes your files.</p>
         </div>
         <div class="sample">
@@ -145,28 +152,40 @@
 
     <section class="shell section" id="support" data-click-section="support">
       <p class="eyebrow">Supported tools</p>
-      <h2>What you can manage</h2>
-      <p class="tools-intro">Choose <strong>Personal</strong> for settings across projects or <strong>Project</strong> for one folder. In Overview, click <strong>+</strong> next to an agent or choose <strong>Add</strong> to start with an empty list.</p>
+      <h2>What you can change in each tool</h2>
+      <p class="tools-intro">Choose <strong>Personal</strong> for settings you use across projects or <strong>Project</strong> for one folder. Click <strong>+ Add</strong> in Overview, then review the file and the proposed change before you confirm.</p>
       <div class="tools">
-        <div data-click="codex"><h3>Codex</h3><p>Add and toggle MCP servers and plugin settings. Create an AGENTS.md file or a Codex override.</p></div>
-        <div data-click="claude_code"><h3>Claude Code</h3><p>Add personal or shared project MCP servers, configure plugins and write rules in CLAUDE.md or individual files.</p></div>
-        <div data-click="gemini_cli"><h3>Gemini CLI</h3><p>Add MCP servers, manage exclusions and create or pause GEMINI.md. Other allowlists and policies still apply.</p></div>
+        <div data-click="codex"><h3>Codex</h3><p>Add MCP servers and plugins, then turn them on or off individually. Create or pause AGENTS.md for a project.</p></div>
+        <div data-click="claude_code"><h3>Claude Code</h3><p>Toggle plugins, write CLAUDE.md and add personal or shared MCP servers. Turn servers on or off in Claude Code.</p></div>
+        <div data-click="gemini_cli"><h3>Gemini CLI</h3><p>Add MCP servers, choose which ones to exclude and create or pause GEMINI.md. Existing policies still apply.</p></div>
         <div data-click="cursor"><h3>Cursor</h3><p>Add MCP servers and create or pause individual .mdc rules. Turn servers on or off in Cursor.</p></div>
-        <div data-click="vscode"><h3>VS Code &amp; Copilot</h3><p>Add project MCP servers and write Copilot instructions. Manage active connections in the editor.</p></div>
-        <div data-click="cleanup"><h3>Local cleanup</h3><p>Check disk usage and move selected caches and logs to the system Trash. Project files stay protected.</p></div>
+        <div data-click="vscode"><h3>VS Code &amp; Copilot</h3><p>Add MCP servers to a workspace and write project instructions for Copilot. Manage active connections in VS Code.</p></div>
+        <div data-click="cleanup"><h3>Local cleanup</h3><p>See how much space caches and logs take up. Select the items you want to move to the Trash and confirm.</p></div>
       </div>
       <div class="utilities">
         <div>
+          <h3><svg aria-hidden="true"><use href="#shield"/></svg>Security audit</h3>
+          <p>Spot settings that give Codex full access or let Claude Code run commands without asking. The audit only reads files.</p>
+        </div>
+        <div>
+          <h3><svg aria-hidden="true"><use href="#lock"/></svg>Permissions</h3>
+          <p>Set Codex to read-only by default or block specific tools in Claude Code. Change system permissions in your OS settings.</p>
+        </div>
+        <div>
           <h3><svg aria-hidden="true"><use href="#doctor"/></svg>MCP Doctor</h3>
-          <p>Find duplicate connections, invalid settings and possible credentials in URLs. Checks run locally without contacting servers.</p>
+          <p>Find duplicate connections, invalid settings and possible credentials in URLs without contacting any MCP servers.</p>
+        </div>
+        <div>
+          <h3><svg aria-hidden="true"><use href="#reset"/></svg>Recovery</h3>
+          <p>Turn on encrypted local history before editing. After a restart, you can restore settings if the file still matches your last change.</p>
         </div>
         <div>
           <h3><svg aria-hidden="true"><use href="#profiles"/></svg>Profiles &amp; Sync</h3>
-          <p>Save switch states and transfer them manually through a folder you already sync. Review each change before applying it.</p>
+          <p>Save which switches are on or off. Transfer a profile manually through a folder you already sync and review each change.</p>
         </div>
         <div>
           <h3><svg aria-hidden="true"><use href="#usage"/></svg>Usage</h3>
-          <p>Compare Codex and Claude Code token counts by model or project. Reports stay on your device. Estimated API costs may differ from your bill.</p>
+          <p>Compare token counts by model or project from local Codex and Claude Code logs. API cost estimates may differ from your bill.</p>
         </div>
       </div>
     </section>
@@ -222,7 +241,7 @@
       </div>
       <div class="questions">
         <details data-click="project_personal"><summary>Where will my settings be saved?</summary><p>Personal settings live in your home directory and can affect multiple projects. Project settings live in the folder you choose and may be shared through Git. Check the destination file in the preview before confirming.</p></details>
-        <details data-click="undo_change"><summary>Can I undo a change?</summary><p>Use Undo during the session. To restore settings after a restart, turn on Recovery before editing. It keeps up to 20 changes across personal settings and projects. AI Tweaker checks the file again before restoring. Recover cleaned items separately from the Trash or Recycle Bin.</p></details>
+        <details data-click="undo_change"><summary>Can I undo a change?</summary><p>Use Undo to reverse your last edit during the current session. To restore settings after a restart, turn on Recovery before editing. It keeps up to 20 changes across personal settings and projects, within a 4 MiB limit. AI Tweaker checks the file again before restoring. Recover cleaned items separately from the Trash or Recycle Bin.</p></details>
         <details data-click="recovery_privacy"><summary>Where is recovery history stored?</summary><p>History is off by default. Earlier settings can contain secrets. AI Tweaker stores the encrypted history and a separate key in your user profile. Anyone with both can read the history. Keep that folder private. You can clear all recovery points in Recovery.</p></details>
         <details data-click="check_updates"><summary>How do I check for updates?</summary><p>Choose About → Check for updates to look for a newer stable release on GitHub. Downloads start only when you choose one. Open Release history for preview versions.</p></details>
         <details data-click="paused_rule"><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
