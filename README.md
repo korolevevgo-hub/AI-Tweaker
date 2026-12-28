@@ -9,6 +9,11 @@ Manage permissions, MCP servers, plugins and instruction files for AI coding age
 review one change at a time and undo the last change during the session.
 The original AI Agent Cleaner is now the **Cleanup** section.
 
+> [!IMPORTANT]
+> **Testing AI Tweaker?** Apple has not notarized the Mac app, and the Windows
+> app is unsigned. Your system may warn you or block the first launch.
+> [Download and verify the app](#desktop-downloads) or [run from source](#run-from-source).
+
 **Overview** adapts shortcuts to the current inventory. It offers MCP diagnostics
 for configured or unreadable connections, profiles for editable switches, and
 usage for supported personal agents. Reading session logs requires opening
@@ -280,21 +285,81 @@ Paste and submit only the information you want to make public. Follow
 ## Desktop downloads
 
 Download [AI Tweaker 1.0.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0)
-for macOS, Windows or Linux. Close the previous version before replacing it.
-Each package includes a matching SHA-256 checksum on the release page.
+from GitHub. Under **Assets**, save the package for your system and the file
+with the same name ending in `.sha256` in one folder. Run the commands below
+from that folder. Each desktop package includes Python. Close any older version
+before replacing it.
 
-| Platform | Package | How to launch |
-|---|---|---|
-| macOS · Apple Silicon | `ai-tweaker-macos-arm64.dmg` | Open the image, drag the app to Applications and double-click it. |
-| macOS · Intel | `ai-tweaker-macos-x86_64.dmg` | Open the image, drag the app to Applications and double-click it. |
-| Windows · x86-64 | `ai-tweaker-windows-x86_64.exe` | Run the executable with Microsoft Edge WebView2 Runtime installed. |
-| Linux · x86-64 | `ai-tweaker-linux-x86_64.tar.gz` | Extract the whole directory and run `./ai-tweaker/ai-tweaker` in a graphical session. |
+**Only open a build you trust.** Stop if verification fails, your system reports
+malware or damage, or a device policy blocks the app. Keep security protections on.
 
-The desktop builds include Python. The macOS application has a local ad-hoc
-signature and has not been notarized by Apple. Gatekeeper may prompt on first
-launch. See [Apple's instructions](https://support.apple.com/en-us/102445).
-The Windows build is unsigned. The Linux build targets Ubuntu 24.04 x86-64
-with Qt's system display libraries. Other distributions may need additional libraries.
+### First launch on macOS
+
+1. Check **Apple menu → About This Mac**. For an Apple chip, choose the
+   `arm64` DMG. For an Intel processor, choose the `x86_64` DMG.
+2. In Terminal, run the command for your Mac and check that it reports `OK`.
+
+   **Apple silicon**
+
+   ```sh
+   shasum -a 256 -c ai-tweaker-macos-arm64.dmg.sha256
+   ```
+
+   **Intel**
+
+   ```sh
+   shasum -a 256 -c ai-tweaker-macos-x86_64.dmg.sha256
+   ```
+
+3. Open the DMG, drag **AI Tweaker** to **Applications**, eject the disk image
+   and open the app from **Applications**.
+4. The app has an ad hoc signature and no Apple notarization. If macOS only
+   warns that it cannot verify the app, go to **System Settings → Privacy &
+   Security**. Find AI Tweaker, select **Open Anyway** if available and confirm
+   with **Open**. [Apple's guide to first launch](https://support.apple.com/en-us/102445)
+
+### First launch on Windows
+
+1. Download the x64 EXE and its checksum. If Microsoft Edge WebView2 Runtime
+   is missing, install the [Evergreen Runtime from Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download).
+2. Open `ai-tweaker-windows-x86_64.exe.sha256` in Notepad. Run this command
+   in PowerShell and compare the result with the hash before the file name
+   in Notepad. Ignore letter case.
+
+   ```powershell
+   (Get-FileHash .\ai-tweaker-windows-x86_64.exe -Algorithm SHA256).Hash
+   ```
+
+3. If the hashes match, double-click `ai-tweaker-windows-x86_64.exe`.
+4. The EXE is unsigned. If SmartScreen only reports an unrecognized app and
+   you trust the download, select **More info → Run anyway** if available.
+   If [Smart App Control](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+   or your organization blocks the app, stop and leave the protection enabled.
+
+### First launch on Linux
+
+1. Use a graphical desktop on Ubuntu 24.04 x86-64. Other distributions may
+   need additional Qt display libraries. Save the archive and checksum in a
+   folder without an existing `ai-tweaker` directory.
+2. In a terminal, verify the archive. Continue only if the result is `OK`.
+
+   ```sh
+   sha256sum -c ai-tweaker-linux-x86_64.tar.gz.sha256
+   ```
+
+3. Extract the entire folder and start the app as your regular user.
+   Keep the executable and its supporting files together.
+
+   ```sh
+   tar -xzf ai-tweaker-linux-x86_64.tar.gz
+   ./ai-tweaker/ai-tweaker
+   ```
+
+### Your first test
+
+The desktop app reads your real agent settings. For a read-only check, open
+**Security audit** in the sidebar. Use [Feedback](#feedback) to report problems.
+Leave out settings files, credentials and private paths.
 
 ## Optional usage statistics
 

@@ -88,6 +88,10 @@
               <svg aria-hidden="true"><use href="#arrow"/></svg>
             </a>
           </div>
+          <p class="launch-note">
+            <svg aria-hidden="true"><use href="#shield"/></svg>
+            <span>Apple hasn’t notarized the Mac app. The Windows app is unsigned. <a href="#first-launch" data-click="first_launch">First launch guide</a></span>
+          </p>
         </div>
       </div>
       <div class="art">
@@ -196,8 +200,8 @@
           <p class="eyebrow">Downloads</p>
           <h2>Install AI Tweaker</h2>
           <p>Choose the file for your system. Close any older version before replacing it. On a Mac, use Apple menu → About This Mac to find your chip.</p>
-          <p class="fine">Mac builds use a local signature without Apple notarization. Windows builds are unsigned.</p>
-          <p class="fine" id="release-status"><a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0" referrerpolicy="no-referrer">Release notes and SHA-256 checksums</a></p>
+          <p class="fine">The Mac app has an ad hoc signature and no Apple notarization. The Windows app is unsigned. You may see a security warning on first launch.</p>
+          <p class="fine"><a href="#first-launch" data-click="first_launch">Verify your download and open the app</a></p>
         </div>
         <div class="platform-list">
           <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg"
@@ -228,6 +232,55 @@
             <span><b>Linux · x64</b><small>Extract the archive and run ai-tweaker on Ubuntu 24.04.</small></span>
             <strong><svg aria-hidden="true"><use href="#arrow"/></svg>TAR.GZ</strong>
           </a>
+        </div>
+      </div>
+      <div class="shell pair launch-guide" id="first-launch">
+        <div>
+          <p class="eyebrow">For testers</p>
+          <h2>First launch</h2>
+          <p id="release-status">Under <strong>Assets</strong> on the <a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0" referrerpolicy="no-referrer">GitHub release</a>, find your file’s name with <code>.sha256</code> at the end. Save it next to your download. Run the commands below from that folder.</p>
+          <p class="fine"><strong>Only open a build you trust.</strong> Stop if the checksum fails, your system reports damage or malware, or your organization blocks the app. Keep security protections on.</p>
+        </div>
+        <div class="questions">
+          <details data-click="launch_macos">
+            <summary><svg aria-hidden="true"><use href="#apple"/></svg>macOS</summary>
+            <ol>
+              <li>Check <strong>Apple menu → About This Mac</strong>. In Terminal, run the command for your chip. Continue only if the result is <code>OK</code>.
+                <div class="chip">Apple silicon</div>
+                <code class="command">shasum -a 256 -c ai-tweaker-macos-arm64.dmg.sha256</code>
+                <div class="chip">Intel</div>
+                <code class="command">shasum -a 256 -c ai-tweaker-macos-x86_64.dmg.sha256</code>
+              </li>
+              <li>Open the DMG, drag <strong>AI Tweaker</strong> to <strong>Applications</strong> and eject the disk image. Open the app from <strong>Applications</strong>.</li>
+              <li>If macOS only warns that it can’t verify the app, go to <strong>System Settings → Privacy &amp; Security</strong>. Find AI Tweaker, choose <strong>Open Anyway</strong> if available and confirm with <strong>Open</strong>.</li>
+            </ol>
+          </details>
+          <details data-click="launch_windows">
+            <summary><svg aria-hidden="true"><use href="#windows"/></svg>Windows</summary>
+            <ol>
+              <li>Use the x64 EXE. If Microsoft Edge WebView2 Runtime is missing, install the Evergreen Runtime from Microsoft.</li>
+              <li>Open the <code>.sha256</code> file in Notepad. Run this command in PowerShell and compare the result with the hash before the file name in Notepad. Ignore letter case.
+                <code class="command">(Get-FileHash .\ai-tweaker-windows-x86_64.exe -Algorithm SHA256).Hash</code>
+              </li>
+              <li>If the hashes match, double-click the EXE. If SmartScreen only reports an unrecognized app and you trust the download, choose <strong>More info → Run anyway</strong> if available. Stop if Smart App Control blocks the app.</li>
+            </ol>
+          </details>
+          <details data-click="launch_linux">
+            <summary><svg aria-hidden="true"><use href="#linux"/></svg>Linux</summary>
+            <ol>
+              <li>Use a graphical desktop on Ubuntu 24.04 x86-64. Other distributions may need additional Qt display libraries.</li>
+              <li>Verify the archive in a terminal. Continue only if the result is <code>OK</code>.
+                <code class="command">sha256sum -c ai-tweaker-linux-x86_64.tar.gz.sha256</code>
+              </li>
+              <li>Extract the archive in a folder without an existing <code>ai-tweaker</code> directory. Keep the extracted folder intact.
+                <code class="command">tar -xzf ai-tweaker-linux-x86_64.tar.gz</code>
+              </li>
+              <li>Start the app as your regular user.
+                <code class="command">./ai-tweaker/ai-tweaker</code>
+              </li>
+            </ol>
+          </details>
+          <p class="fine">The app reads your real agent settings. For a first test, open <strong>Security audit</strong> in the sidebar to review them without making changes.</p>
         </div>
       </div>
     </section>
