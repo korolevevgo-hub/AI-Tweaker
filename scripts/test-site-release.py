@@ -10,7 +10,7 @@ from pathlib import Path
 checker = runpy.run_path(str(Path(__file__).with_name("check-site.py")))
 RELEASES = checker["RELEASES"]
 DESKTOP = checker["DESKTOP"]
-RC = "v1.0.0-rc.3"
+RC = "v1.0.0-rc.4"
 STABLE = "v0.6.0"
 
 
