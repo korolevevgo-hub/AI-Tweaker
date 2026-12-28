@@ -108,6 +108,7 @@ jobs:
           node --check src/ai_agent_cleaner/static/i18n.js
           node --check src/ai_agent_cleaner/static/workspace.js
           node --check src/ai_agent_cleaner/static/add.js
+          node --check src/ai_agent_cleaner/static/recovery.js
           node --check src/ai_agent_cleaner/static/overview.js
           node --check src/ai_agent_cleaner/static/feedback.js
           node --check src/ai_agent_cleaner/static/metrics.js

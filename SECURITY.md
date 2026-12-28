@@ -20,6 +20,20 @@ and moves selected caches and logs to the system Trash or Recycle Bin.
 - Cleanup protects agent settings and rules. Restore cleaned items from the
   system Trash or Recycle Bin before it is emptied.
 
+## Optional recovery history
+
+Recovery starts off. When enabled it retains previous settings that may contain
+secrets. The app encrypts the history locally with AES-256-GCM. The separate
+key is stored in the same user profile. Protect both files, including OS backups.
+Only the current file in the selected scope is eligible, and the app checks
+its identity again before restoring. Review every restore. An earlier setting
+may grant a permission or configure an agent to launch a command again.
+Clearing or disabling history does not erase copies in external backups.
+
+The update checker uses fixed GitHub destinations, with no request at startup.
+It never accepts an arbitrary URL or runs downloaded code. Verify the package
+checksum and release source yourself before installing.
+
 ## Permissions
 
 The system tab opens a fixed list of settings panels. Check the affected

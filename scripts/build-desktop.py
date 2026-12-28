@@ -61,7 +61,18 @@ def build():
 
 def check(executable):
     # Bound native webview startup as well as the renderer's DOM check.
-    run(executable, "--smoke-test", timeout=90)
+    try:
+        run(executable, "--smoke-test", timeout=90)
+    except subprocess.CalledProcessError as error:
+        # Windows GUI executables have no console. Decode a fixed stage or
+        # event category without copying any test log to the build host.
+        sys.path.insert(0, str(ROOT / "packaging"))
+        from smoke_result import Check
+        try:
+            label = Check(error.returncode).name
+        except ValueError:
+            label = "PROCESS_EXIT"
+        raise SystemExit(f"Desktop launch test failed ({label}, code {error.returncode}).") from None
     print(f"Desktop launch test passed: {executable}", flush=True)
 
 

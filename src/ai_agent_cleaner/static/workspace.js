@@ -13,6 +13,8 @@ const sections = {
   permissions: ['Permissions', 'Review system access and restrict what your agents can do.'],
   audit: ['Security audit', 'Review risky settings for Codex, Claude Code and MCP. No changes are made.'],
   activity: ['Activity', 'Find diagnostic files and review what happened in this session.'],
+  recovery: ['Recovery', 'Review earlier changes to settings and rules on this device.'],
+  about: ['About', ''],
   privacy: ['Privacy', 'Decide whether to share usage statistics from this installation.']
 };
 const kinds = ['mcp', 'extensions', 'rules'];
@@ -66,6 +68,7 @@ function go(next) {
   if (view === 'permissions') window.loadPermissions?.();
   if (view === 'audit') window.loadAudit?.();
   if (view === 'activity') window.loadLogStatus?.();
+  if (view === 'recovery') window.loadRecovery();
   if (workspace && !$('settings').hidden && (workspace.needsRefresh || view === 'overview')) {
     inspect(currentLocation());
   }
@@ -101,10 +104,16 @@ function entryRow(item) {
 
 const addLabels = {mcp: 'Add MCP server', extensions: 'Add plugin', rules: 'Add rule'};
 
+// Project instructions belong to Copilot. Its editor connection belongs in
+// VS Code's MCP file. Always show the actual agent and path in the editor.
+function additionAgent(kind, agent) {
+  return kind === 'mcp' && agent === 'GitHub Copilot' ? 'VS Code' : agent;
+}
+
 function chooseAddition(agent) {
   if (!workspace || working) return;
   const options = kinds.filter(kind => workspace.addTargets.some(target =>
-    target.kind === kind && (!agent || target.agent === agent ||
+    target.kind === kind && (!agent || target.agent === additionAgent(kind, agent) ||
       (target.agent === 'Claude Code / Copilot' && agent === 'Claude Code'))));
   if (options.length === 1) return window.openAddition(options[0], agent);
   if (!options.length) return;
@@ -214,6 +223,8 @@ function renderWorkspace() {
   $('sync').hidden = view !== 'sync';
   $('usage').hidden = view !== 'usage';
   $('activity').hidden = view !== 'activity';
+  $('recovery').hidden = view !== 'recovery';
+  $('about').hidden = view !== 'about';
   $('cleanup').hidden = view !== 'cleanup';
   $('privacy').hidden = view !== 'privacy';
   $('permissions').hidden = view !== 'permissions';

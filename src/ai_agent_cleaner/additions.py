@@ -135,7 +135,7 @@ class _Restore:
     original: bytes
 
     def toggle(self):
-        _replace(self.path, self.version, self.original)
+        return _replace(self.path, self.version, self.original)
 
 
 @dataclass(frozen=True)
@@ -246,4 +246,7 @@ def dispatch(workspace, payload):
     details = dict(id=secrets.token_hex(16), name=plan.name, source=plan.source,
                    kind=plan.kind, added=True, created=plan.guard is not None)
     workspace.undo = workspace.current, details, inverse
-    return {"changed": True}
+    if workspace.recovery:
+        workspace.recovery.record(workspace.current, plan.source, plan.kind, "add",
+                                  plan.version, inverse.version, None if plan.guard else original)
+    return {"changed": True, **workspace.recovery_notice()}

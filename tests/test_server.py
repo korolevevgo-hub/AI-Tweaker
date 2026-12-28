@@ -745,3 +745,53 @@ def test_add_api_never_runs_servers_and_keeps_context_local(api, tmp_path):
     assert file.read_bytes() == before
     for log in (home / ".Tweaker").glob("*.log"):
         assert not any(v in log.read_text() for v in ("demo-executable", "private-", plan["key"]))
+
+
+def test_release_check_is_user_initiated_and_does_not_lock_settings(api, monkeypatch):
+    seen = []
+
+    def check():
+        assert not api.server.operation.locked()
+        seen.append(True)
+        return {"latest": "v1.0.0", "available": True}
+
+    monkeypatch.setattr("ai_agent_cleaner.updates._latest", check)
+    for path in ("/", "/recovery.js", "/recovery.css"):
+        assert _protected_response(api, "GET", path, 200)
+    assert api("/api/updates", {"action": "check"}, token=False)[0] == 403
+    assert api("/api/updates", {"action": "open", "target": "file:///invalid"})[0] == 400
+    assert api("/api/updates", {"action": "check", "extra": True})[0] == 400
+    assert not seen
+    assert api("/api/updates", {"action": "check"}) == (200, {"latest": "v1.0.0", "available": True})
+    assert seen == [True]
+
+
+def test_recovery_history_is_opt_in_private_and_survives_restart(api, tmp_path):
+    home = tmp_path / "home"
+    config = home / ".codex/config.toml"
+    original = b'[mcp_servers.demo]\nenabled = false\ncommand = "local-only-command"\n'
+    config.write_bytes(original)
+    endpoint = "/api/recovery"
+    location = {"scope": "personal"}
+    enable = dict(location, action="configure", enabled=True)
+    listing = dict(location, action="list")
+    assert api(endpoint, enable, token=False)[0] == 403
+    assert api(endpoint, listing)[1]["enabled"] is False
+    assert api(endpoint, dict(enable, path=str(config)))[0] == 400
+    assert api(endpoint, enable)[1]["enabled"] is True
+    item, = api("/api/workspace", location)[1]["items"]
+    assert api("/api/toggle", {"id": item["id"]}) == (200, {"changed": True})
+    assert config.read_bytes() != original
+    first = api(endpoint, listing)[1]
+    assert len(first["entries"]) == 1 and "local-only-command" not in json.dumps(first)
+    assert api(endpoint, {"action": "restore", "key": first["entries"][0]["key"]}, token=False)[0] == 403
+    with server.create_server(home=home, disable_metrics=True) as restarted:
+        # The first process's handles and cleartext are never persisted.
+        assert restarted.recovery.dispatch(listing)["entries"][0]["key"] != first["entries"][0]["key"]
+        restored = restarted.recovery.dispatch(dict(location, action="restore",
+            key=restarted.recovery.dispatch(listing)["entries"][0]["key"]))
+        assert restored["changed"] and restored["entries"] == []
+    assert config.read_bytes() == original
+    assert api(endpoint, {"action": "restore", "key": first["entries"][0]["key"]})[0] == 409
+    assert api(endpoint, dict(enable, enabled=False))[1]["enabled"] is False
+    assert "local-only-command" not in json.dumps(_records(tmp_path, "security"))
