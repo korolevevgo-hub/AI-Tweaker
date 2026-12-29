@@ -12,7 +12,8 @@ The original AI Agent Cleaner is now the **Cleanup** section.
 > [!IMPORTANT]
 > **Testing AI Tweaker?** Apple has not notarized the Mac app, and the Windows
 > app is unsigned. Your system may warn you or block the first launch.
-> [Download and verify the app](#desktop-downloads) or [run from source](#run-from-source).
+> [Download and verify the app](#desktop-downloads), [build it on your Mac](#build-on-macos)
+> or [run from source](#run-from-source).
 
 **Overview** adapts shortcuts to the current inventory. It offers MCP diagnostics
 for configured or unreadable connections, profiles for editable switches, and
@@ -474,6 +475,29 @@ AI-Tweaker/
 │   └── static/                    # index.html, JavaScript, and CSS
 └── tests/                         # application and safety tests
 ```
+
+## Build on macOS
+
+On Apple silicon or Intel, open Terminal in a trusted checkout of this repository.
+Use a graphical login session with the Xcode Command Line Tools installed.
+
+```sh
+./scripts/build-macos.sh
+```
+
+The first run downloads the pinned uv archive, Python and dependencies. The script
+checks the archive and package hashes, caches tools under `build/` and uses a
+fresh virtual environment for each build. It leaves your system Python and
+`.venv` alone. Local builds have the optional metrics relay disabled.
+
+The script replaces the generated app and disk image in `dist/desktop/`. It
+checks the image, copies the app from it to a temporary folder, then opens a
+test window using disposable data. Let the window close on its own. After a
+successful build, open `dist/desktop/AI Tweaker.app` or use the DMG and its
+matching `.sha256` file. The script does not install the app in Applications.
+
+The app has a local ad hoc signature. Distributing it to other Macs still
+requires Developer ID signing and notarization to avoid Gatekeeper warnings.
 
 ## Development and tests
 
