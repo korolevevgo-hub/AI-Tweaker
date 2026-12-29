@@ -28,6 +28,8 @@ def markup(version, candidate=False):
         if section == "platforms":
             html += (f'<a data-click="release_notes" href="{RELEASES}/tag/{version}" '
                      'referrerpolicy="no-referrer">Notes</a>')
+            html += (f'<a data-click="source_code" href="https://github.com/{checker["REPO"]}/archive/refs/tags/{version}.zip" '
+                     'referrerpolicy="no-referrer">Source ZIP</a>')
         html += "</section>"
     return html
 
@@ -77,6 +79,14 @@ class ReleaseTests(unittest.TestCase):
         for immutable in (False, None):
             with self.subTest(immutable=immutable), self.assertRaises(ValueError):
                 verify({**data, "immutable": immutable})
+
+    def test_build_guide_requires_the_featured_source_archive(self):
+        html = markup(RC, True)
+        for path in ("heads/main.zip", f"tags/{STABLE}.zip", f"tags/{RC}.tar.gz"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                validate(html.replace(f"tags/{RC}.zip", path))
+        with self.assertRaises(ValueError):
+            validate(html.replace('data-click="source_code"', 'data-click="content"'))
 
     def test_missing_or_incorrect_fallback_and_mixed_downloads(self):
         html = markup(RC, True)
