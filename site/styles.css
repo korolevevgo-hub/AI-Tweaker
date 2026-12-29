@@ -50,8 +50,8 @@ p { color: var(--subtle); line-height: 1.65; }
 .launch-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 15px; font-size: .88rem; line-height: 1.55; }
 .launch-note svg { width: 17px; height: 17px; margin-top: 2px; }
 .launch-note a { white-space: nowrap; }
-.launch-note a, #platforms p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.launch-note a:hover, #platforms p a:hover { color: var(--ink); }
+.launch-note a, #platforms :is(p, li) a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.launch-note a:hover, #platforms :is(p, li) a:hover { color: var(--ink); }
 .stable-option { margin-top: 15px; font-size: .9rem; }
 .stable-option a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .stable-option a:hover { color: var(--ink); }
@@ -145,11 +145,13 @@ h3 { font-weight: 640; font-size: 1.35rem; letter-spacing: -.03em; margin-bottom
 #platforms > .pair { padding-bottom: calc(var(--space) / 2); }
 #platforms > .launch-guide {
   align-items: start; border-top: 1px solid var(--line);
-  padding-block: calc(var(--space) / 2) var(--space);
+  padding-top: calc(var(--space) / 2);
 }
+#platforms > .launch-guide:last-child { padding-bottom: var(--space); }
 .launch-guide summary { justify-content: flex-start; }
 .launch-guide summary::after { margin-left: auto; }
 .launch-guide ol { padding-left: 1.5em; margin: 14px 0 0; color: var(--subtle); line-height: 1.6; overflow-wrap: anywhere; }
+.launch-guide > ol { min-width: 0; margin-top: 0; }
 .launch-guide li + li { margin-top: 12px; }
 .launch-guide li::marker { color: var(--accent); font-weight: 600; }
 .launch-guide strong { color: var(--ink); }

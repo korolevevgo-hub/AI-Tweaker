@@ -285,7 +285,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-Download [AI Tweaker 1.0.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.0)
+Download [AI Tweaker 1.0.1](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.1)
 from GitHub. Under **Assets**, save the package for your system and the file
 with the same name ending in `.sha256` in one folder. Run the commands below
 from that folder. Each desktop package includes Python. Close any older version
@@ -478,11 +478,13 @@ AI-Tweaker/
 
 ## Build on macOS
 
-On Apple silicon or Intel, open Terminal in a trusted checkout of this repository.
-Use a graphical login session with the Xcode Command Line Tools installed.
+On Apple silicon or Intel, follow the [Mac build guide](https://korolevevgo-hub.github.io/AI-Tweaker/#build-macos)
+to download and extract the source ZIP. If you already have a trusted checkout,
+open Terminal in the project folder. Use a graphical login session with the
+Xcode Command Line Tools installed.
 
 ```sh
-./scripts/build-macos.sh
+sh ./scripts/build-macos.sh
 ```
 
 The first run downloads the pinned uv archive, Python and dependencies. The script
@@ -561,8 +563,8 @@ publishes a prerelease and keeps the stable version marked as Latest.
 
 The website links directly to the four published packages. When updating the
 website for a release, change the version badge, the download URLs in both
-sections and the release notes URL in [the page](site/index.html). For release
-candidates, include the “Release candidate” label and a link to the current
+sections, the source ZIP and the release notes URL in [the page](site/index.html).
+For release candidates, include the “Release candidate” label and a link to the current
 stable version. Remove that fallback when featuring a stable version. Run
 `python scripts/check-site.py --check-release` with an authenticated GitHub
 CLI to verify both release channels, assets and checksum files before publishing. The default

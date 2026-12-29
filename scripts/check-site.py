@@ -62,7 +62,8 @@ class Website(HTMLParser):
                 raise ValueError("Invalid stable release link.")
             self.stable_version = stable
             self.in_stable = True
-        elif "data-asset" in values or "download" in values or values.get("data-click") in {"download", "release_notes"}:
+        elif ("data-asset" in values or "download" in values
+              or values.get("data-click") in {"download", "release_notes", "source_code"}):
             if tag != "a" or not self.sections or values.get("referrerpolicy") != "no-referrer":
                 raise ValueError("Expected a release anchor with no-referrer in a website section.")
             self.release_links.append((self.sections[-1], values))
@@ -97,13 +98,17 @@ class Website(HTMLParser):
             raise ValueError("Expected a stable version or a labeled release candidate.")
         expected = {(area, name) for area in ("hero", "platforms") for name in DESKTOP}
         expected.add(("platforms", "release_notes"))
+        expected.add(("platforms", "source_code"))
         for area, link in self.release_links:
             name = link.get("data-asset")
-            if link.get("data-click") == "release_notes":
+            if link.get("data-click") in {"release_notes", "source_code"}:
                 if "data-asset" in link or "download" in link:
-                    raise ValueError("Release notes must be a regular link.")
-                name = "release_notes"
-                url = f"{RELEASES}/tag/{self.version}"
+                    raise ValueError("Release notes and source code must use regular links.")
+                name = link["data-click"]
+                if name == "source_code":
+                    url = f"https://github.com/{REPO}/archive/refs/tags/{self.version}.zip"
+                else:
+                    url = f"{RELEASES}/tag/{self.version}"
             else:
                 if name not in DESKTOP or link.get("data-click") != "download" or "download" not in link:
                     raise ValueError(f"Invalid download anchor: {name}")

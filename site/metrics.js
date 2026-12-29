@@ -97,7 +97,7 @@
     ['hero', ['try_demo', 'open_screenshot', 'first_launch']],
     ['demo', ['mcp', 'extension', 'rule', 'undo', 'preview']],
     ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup']],
-    ['platforms', ['release_notes', 'first_launch', 'launch_macos', 'launch_windows', 'launch_linux']],
+    ['platforms', ['release_notes', 'source_code', 'first_launch', 'launch_macos', 'launch_windows', 'launch_linux']],
     ['faq', ['project_personal', 'undo_change', 'recovery_privacy', 'check_updates', 'paused_rule', 'server_execution']],
     ['footer', ['brand', 'back_to_top']],
     ['screenshot', ['close_button', 'image']]
