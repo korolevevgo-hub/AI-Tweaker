@@ -2,11 +2,31 @@
 
 [Установка по клиентам и команды для сборки на английском](INSTALL.md)
 
-Версия плагинов 0.2.0 для предварительного тестирования AI Tweaker 2.0. В каждом пакете есть три навыка и локальный MCP-сервер с шестью инструментами только для чтения. Агент сам запускает его через стандартные потоки ввода и вывода (stdio). Для готовой сборки не нужны отдельный Python, запущенное приложение AI Tweaker или дополнительный ключ модели.
+Версия плагинов 0.3.0 для предварительного тестирования AI Tweaker 2.0. В каждом пакете есть три навыка и локальный MCP-сервер с шестью инструментами только для чтения. Агент сам запускает его через стандартные потоки ввода и вывода (stdio). Для готовой сборки не нужны отдельный Python, запущенное приложение AI Tweaker или дополнительный ключ модели.
 
 Установку и обнаружение навыков проверили на macOS с Apple Silicon в Codex CLI, GitHub Copilot CLI, Gemini CLI, Qwen Code и GigaCode. В Copilot CLI проверили регистрацию сервера и отдельно запустили указанный им исполняемый файл. Остальные варианты подготовлены по документации клиентов. Сборка локальная, без подписи Developer ID и нотариализации Apple. На других платформах работу в клиентах пока не проверяли.
 
 ## Установка
+
+[Выберите агента на сайте](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) или запустите в терминале команду для Codex.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+```
+
+Вместо `codex` можно указать `qwen`, `gigacode`, `claude`, `cursor`, `gemini` или [другой вариант](INSTALL.md#quick-start). Нужны Node.js 22+, npm с npx, tar и командная утилита выбранного клиента, если он устанавливает плагины через неё. Поддерживаются macOS на Apple silicon и Intel, Windows x64 и Linux x64. Установщик скачает сборку с GitHub и проверит SHA-256. Проверьте запросы доверия. При блокировке системой или ошибке проверки остановитесь.
+
+После установки в терминале появится отчёт. Для Kimi Code и VS Code подключите подготовленную папку в самом клиенте. Для ручного подключения MCP перенесите в настройки только выведенную запись. При переходе со старого плагина или отдельного MCP сначала проверьте прежнее подключение и отключите его в клиенте. Установщик сохраняет исходные папки в `~/.local/share/ai-tweaker/plugins/0.3.0/` либо в каталоге плагинов Cursor, Vibe или OpenHands. Оставьте их на месте, пока пользуетесь подключением.
+
+### Первый отчёт без установки плагина
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --lang ru --html ai-tweaker.html
+```
+
+Откройте новый файл `ai-tweaker.html` в текущей папке. В нём видны размеры данных по агентам, повторы MCP и разрешения, которые стоит проверить. В категорию «К проверке» включаются полностью измеренные кэши и журналы, в том числе отладочные. Фактически освобождаемое место может отличаться. Отчёт ничего не удаляет, не запускает настроенные серверы MCP и не обращается к модели. [Пример на тестовых данных](https://korolevevgo-hub.github.io/AI-Tweaker/report.html).
+
+Флаг `--html` можно добавить к команде установки. Без него результат выводится только в терминал. Укажите новое имя файла, чтобы сохранить ещё один отчёт. Для установки без сканирования добавьте `--no-report`, для просмотра плана установки — `--dry-run`. npx может при этом скачать сам установщик.
 
 ### Отдельный MCP-сервер через Homebrew на macOS
 
@@ -52,7 +72,7 @@ codex mcp get ai-tweaker
 
 ```sh
 mkdir -p "$HOME/.local/share/ai-tweaker"
-tar -xzf "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.2.0-darwin-arm64.tar.gz" -C "$HOME/.local/share/ai-tweaker"
+tar -xzf "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.3.0-darwin-arm64.tar.gz" -C "$HOME/.local/share/ai-tweaker"
 codex plugin marketplace add "$HOME/.local/share/ai-tweaker/ai-tweaker-codex"
 codex plugin add ai-tweaker@ai-tweaker-local
 codex plugin list --marketplace ai-tweaker-local --json
@@ -69,7 +89,7 @@ codex plugin list --marketplace ai-tweaker-local --json
 #### Qwen Code
 
 ```sh
-qwen extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-qwen-0.2.0-darwin-arm64.tar.gz"
+qwen extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-qwen-0.3.0-darwin-arm64.tar.gz"
 qwen extensions list
 qwen mcp list
 ```
@@ -77,7 +97,7 @@ qwen mcp list
 #### GigaCode
 
 ```sh
-gigacode extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-gigacode-0.2.0-darwin-arm64.tar.gz"
+gigacode extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-gigacode-0.3.0-darwin-arm64.tar.gz"
 gigacode extensions list
 gigacode mcp list
 ```
@@ -124,12 +144,21 @@ python3.12 -m venv build/extension-venv
 source build/extension-venv/bin/activate
 python -m pip install -r extensions/requirements.txt pytest
 python extensions/build.py
-python -m pytest -q extensions/test_packages.py extensions/test_extension.py
+PYTHONPATH=src python -m pytest -q extensions
+node --test extensions/setup/test*.cjs
 AI_TWEAKER_TEST_BINARY=build/agent-extensions/runtime/dist/ai-tweaker-mcp/ai-tweaker-mcp python -m pytest -q extensions/test_extension.py
 (cd artifacts/extensions/darwin-arm64 && shasum -a 256 -c SHA256SUMS)
 ```
 
 Сборщик создаёт восемь архивов и файл `SHA256SUMS` в папке `artifacts/extensions/<платформа>-<архитектура>/`. Для одного клиента используйте `python extensions/build.py --client agent-plugin`, подставив нужный пакет. Доступны `codex`, `claude`, `cursor`, `gemini`, `kimi`, `qwen`, `gigacode` и `agent-plugin`. У всех клиентов одинаковые исходники сервера и навыков. Сервер запускается сразу из папки с зависимостями.
+
+Для локальной проверки установщика соберите единый архив своей платформы и используйте его без скачивания. Запускайте из корня проекта в активной среде Python. В настоящем релизе workflow `plugins.yml` собирает четыре архива, единый установщик и `SHA256SUMS`. Вариант `--local` предназначен только для проверки на своей платформе.
+
+```sh
+python extensions/build.py --bundle
+python extensions/package_setup.py artifacts/extensions build/local-preview --local
+npx --offline --yes --package=./build/local-preview/ai-tweaker-setup.tgz ai-tweaker-setup report --bundle build/local-preview/ai-tweaker-plugins-0.3.0-darwin-arm64.tar.gz --lang ru
+```
 
 Для проверки Gemini CLI и Copilot CLI распакуйте соответствующие архивы в разные каталоги. Передайте скрипту путь к папке с манифестом. По умолчанию он ищет установленный клиент в PATH. Если клиент вне PATH, добавьте `--gemini` или `--copilot` с путём к его исполняемому файлу.
 
@@ -143,7 +172,7 @@ python extensions/smoke_copilot.py /path/to/agent-plugin/ai-tweaker
 ```sh
 python extensions/build.py --codex-only
 test_dir="$(mktemp -d)"
-tar -xzf artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.2.0-darwin-arm64.tar.gz -C "$test_dir"
+tar -xzf artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.3.0-darwin-arm64.tar.gz -C "$test_dir"
 python extensions/smoke_codex.py "$test_dir/ai-tweaker-codex"
 ```
 

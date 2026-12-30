@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>AI Tweaker · Sample report</title><style>
+:root{color-scheme:dark;--paper:#142225;--muted:#a9bcbd;--line:#2c3c40;--accent:#bcf599;--blue:#8ebfc7}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1417;color:#f4f9f8;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(932px,92%);margin:38px auto;font-variant-numeric:tabular-nums}
+header,.head,.figures,.key{display:flex;align-items:center;gap:12px}
+header{margin-bottom:26px;font-size:19px;letter-spacing:-.03em}
+header i{display:flex;align-items:center;justify-content:center;height:34px;width:34px;border-radius:10px;
+ background:var(--accent);gap:3px}
+header i:before,header i:after{content:"";width:4px;height:15px;border-radius:4px;
+ background:#10251c;transform:skew(-16deg) translateY(3px)}
+header i:after{transform:skew(-16deg) translateY(-3px)}
+header span{font-size:13px;margin-left:auto;letter-spacing:0;border:1px solid var(--line);border-radius:100px;
+ padding:5px 13px;color:var(--accent)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.13;letter-spacing:-.04em;margin-bottom:22px}
+h2{font-size:19px;letter-spacing:-.02em}
+section{padding:24px 28px;background:var(--paper);border:1px solid var(--line);border-radius:18px;margin-bottom:16px}
+.figures{justify-content:space-between;align-items:end;flex-wrap:wrap;margin-bottom:20px;gap:18px}
+strong{font-size:clamp(22px,3vw,34px);line-height:1.3;letter-spacing:-.045em}
+.figures>div:first-child strong{font-size:clamp(36px,6vw,60px);line-height:1.1}
+.key,footer,p{color:var(--muted);font-size:14px}
+.key{gap:7px;margin-bottom:6px}
+.key:before{content:"";background:var(--blue);border-radius:3px;width:10px;height:10px}
+.figures>div:first-child .key:before{display:none}
+.review .key:before,.meter i{background:var(--accent)}
+.review{color:var(--accent)}
+.meter{height:9px;border-radius:10px;overflow:hidden;background:var(--line)}
+.meter span,.meter i{display:block;height:100%}
+.meter span{background-color:var(--blue)}
+.hero .meter{height:14px;margin-bottom:14px}
+.hero p{display:inline-block;margin-right:12px}
+.hero .note,.flag{color:#ffd196}
+.head{justify-content:space-between;margin-bottom:16px}
+.head span{color:var(--muted);font-size:15px;font-weight:400;margin-left:6px}
+.row{display:grid;grid-template-columns: minmax(0,1.1fr) minmax(0,1fr) 100px 100px;
+ align-items:center;text-align:right;gap:18px;padding:12px 0;border-top:1px solid var(--line)}
+.row>b{text-align:left;font-weight:500}
+.row>span{white-space:nowrap}
+.row.labels{font-size:13px;color:var(--muted);border:0;padding:0 0 8px}
+.next{color:var(--accent);margin-top:12px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.checks p{margin-top:8px}
+ul{padding:0;margin:15px 0 0;list-style:none}
+li{padding:9px 0 0 21px;position:relative}
+li:before{content:"→";color:#ffd196;position:absolute;left:0}
+footer{padding:4px 0;text-align:center}
+@media(max-width:700px){
+ main{margin:20px auto}
+ section{padding:18px}
+ .checks{display:block}
+ .figures>div:first-child{width:100%}
+ .figures{justify-content:flex-start;column-gap:28px}
+ .row{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px}
+ .row .meter{grid-row:2}
+ .row .review{grid-column:2;grid-row:2;font-size:12px}
+ .row.labels{display:none}
+ .row .review:before{content:attr(data-caption) " "}
+}
+@media print{
+ :root{color-scheme:light;--paper:white;--line:#dedede;--muted:#47515b;--blue:#97bfc3;--accent:#78bd68}
+ body{background:white;color:black}
+ main{width:100%;margin:0}
+ section{break-inside:avoid}
+ .meter,header i,.key:before{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .review,header span,.next,.hero .note,.flag,li:before{color:#235a54}
+}
+</style></head><body><main>
+<header><i aria-hidden="true"></i><b>AI Tweaker</b><span>Example · Sample data</span></header>
+<h1>Local agent report</h1><section class="hero"><div class="figures">
+<div class="total"><div class="key">Measured</div><strong>6.0 GiB</strong></div>
+<div class="review"><div class="key">To review</div><strong>2.3 GiB</strong></div>
+<div class="kept"><div class="key">Outside cleanup</div><strong>3.7 GiB</strong></div>
+</div>
+<div class="meter" aria-hidden="true"><span style="width:100.000%"><i style="width:37.997%"></i></span></div>
+<p>Cache 2.1 GiB  ·  Logs 160.0 MiB</p>
+</section><section><div class="head"><h2>Agent data <span>5</span></h2></div>
+<div class="row labels"><b></b><b></b><span>Measured</span><span>To review</span></div>
+<div class="row"><b>Claude Desktop / Claude Code</b><div class="meter" aria-hidden="true"><span style="width:100.000%"><i style="width:52.617%"></i></span></div><span>3.5 GiB</span><span class="review" data-caption="To review">1.9 GiB</span></div>
+<div class="row"><b>OpenAI Codex</b><div class="meter" aria-hidden="true"><span style="width:42.975%"><i style="width:26.923%"></i></span></div><span>1.5 GiB</span><span class="review" data-caption="To review">420.0 MiB</span></div>
+<div class="row"><b>Cursor / Grok Build</b><div class="meter" aria-hidden="true"><span style="width:17.906%"><i style="width:0.000%"></i></span></div><span>650.0 MiB</span><span class="review" data-caption="To review">0 B</span></div>
+<div class="row"><b>Qwen Code</b><div class="meter" aria-hidden="true"><span style="width:5.234%"><i style="width:0.000%"></i></span></div><span>190.0 MiB</span><span class="review" data-caption="To review">0 B</span></div>
+<div class="row"><b>GigaCode</b><div class="meter" aria-hidden="true"><span style="width:2.810%"><i style="width:0.000%"></i></span></div><span>102.0 MiB</span><span class="review" data-caption="To review">0 B</span></div>
+<p class="next">→ Preview caches and logs in AI Tweaker before cleanup.</p>
+</section><div class="checks">
+<section><h2>MCP</h2><p>Entries 2  ·  Duplicates 1  ·  Conflicts 0</p>
+<ul><li>GigaCode, Qwen Code · Check whether repeated targets are intentional.</li></ul>
+</section>
+<section><h2>Permissions</h2><p>Checked 2 of 2 files  ·  High risk 1</p>
+<ul><li>Codex · Limit full access to the workspace.</li></ul>
+</section>
+</div><footer><a style="color:var(--accent)" href="index.html#first-report">Run your own report →</a><br>Personal data only. Logical sizes. No files changed or MCP servers started.</footer></main></body></html>

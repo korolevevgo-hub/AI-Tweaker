@@ -1,10 +1,49 @@
 # Use AI Tweaker in your coding agent
 
-**Plugin preview 0.2.0** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
+**Plugin preview 0.3.0** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
 
 Ask your agent “Which tools left data on this computer?” or “Do any of my MCP servers point to the same place?” AI Tweaker runs on the computer that starts the server. It uses stdio, opens no port and needs no separate model key or desktop app. A remote workspace or container sees its own files.
 
 Choose **one** installation method per client. After installing, open a fresh session and ask “Call only AI Tweaker’s `get_capabilities` and list the available tools.” Expect six read-only tools. Your client can send reports to its model and may have separate file and terminal permissions. Only approve the access you intend to give it.
+
+## Quick start
+
+[Choose a client and copy the command](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker). For a fresh Codex install, run this in a trusted directory on your computer.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+```
+
+You need **Node.js 22+, npm with npx, tar** and the target CLI on PATH where applicable. Builds are available for Apple silicon and Intel Macs, Windows x64 and Linux x64 (built on Ubuntu 24.04). The Mac builds lack Apple notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch. Review the [release](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) and any npm or client trust prompts.
+
+Replace the last word to select the integration. A successful setup prints a local summary. Restart your client and check its plugin list.
+
+| Last word | What happens |
+| --- | --- |
+| `codex`, `claude`, `droid`, `copilot` | Adds a local marketplace and installs the plugin via the client CLI. |
+| `qwen`, `gigacode`, `gemini` | Registers the extension with the CLI and checks the listed version. |
+| `antigravity`, `kiro`, `devin`, `command-code` | Uses the client’s plugin or powers command. |
+| `cursor`, `vibe`, `openhands` | Copies the plugin into the client’s discovery folder. Reload the client to activate it. |
+| `kimi`, `vscode` | Prepares files. Complete installation in the editor using the printed instructions. |
+| `mcp`, `zed`, `opencode`, `opencode-v1`, `kilo` | Prints a private entry for [manual setup](#other-mcp-clients). Merge only the new entry. |
+| `report` | Runs the local scan without registering a client or keeping an installed plugin. |
+
+### First report
+
+[See an example with synthetic data](https://korolevevgo-hub.github.io/AI-Tweaker/report.html). For your own report, run the following command and open the new file in the current folder.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --html ai-tweaker.html
+```
+
+The bars compare logical sizes. **To review** includes fully measured caches and logs, including debug logs. It is an estimate, not guaranteed reclaimed space. The rest falls outside the cleanup selection. Installed plugins may contribute to an agent’s total. Partial results are flagged. The report never cleans up, launches configured MCP services or asks a model. Review the summary before sharing it.
+
+- Add `--html NEW.html` to an install or report command to save the same scan. Existing files are preserved. Omit it for terminal output only.
+- Set `--lang ru` or `--lang en` to override the report language. Add `--no-report` to skip the scan during setup.
+- Use `--dry-run` to inspect the selected build and destination before registering anything. npx itself can still download the launcher.
+- The launcher pins SHA-256 digests for the native archives. To supply a pre-downloaded archive from that same release, add `--bundle /path/to/bundle.tar.gz`. Verify downloads against `SHA256SUMS`. npm may cache the launcher.
+
+Keep the generated source folder under `~/.local/share/ai-tweaker/plugins/0.3.0/<target>/` in place. All manual JSON formats share the `mcp` directory. Cursor, Vibe and OpenHands use their own plugin folders listed below. A different existing folder is left intact. If switching from an earlier marketplace, plugin or manual server, review and disconnect that integration first. Use `report` to inspect your computer without switching.
 
 ## Homebrew on macOS
 
@@ -54,7 +93,7 @@ Find the archive and `SHA256SUMS` under `artifacts/extensions/<platform>-<archit
 cd artifacts/extensions/darwin-arm64
 shasum -a 256 -c SHA256SUMS
 mkdir -p "$HOME/.local/share/ai-tweaker/agent-plugin"
-tar -xzf ai-tweaker-agent-plugin-0.2.0-darwin-arm64.tar.gz -C "$HOME/.local/share/ai-tweaker/agent-plugin"
+tar -xzf ai-tweaker-agent-plugin-0.3.0-darwin-arm64.tar.gz -C "$HOME/.local/share/ai-tweaker/agent-plugin"
 ```
 
 Use a **separate, empty directory for each package**. Several archives contain a folder named `ai-tweaker`. Keep the whole extracted folder, including hidden files and `bin/_internal`, in a stable location. Run the setup commands from its parent directory. For Qwen Code and GigaCode use the archive directly.
@@ -112,7 +151,7 @@ gemini mcp list
 [Build](#build-locally) `qwen`. Run these commands in the directory containing the archive. If a cold start times out under load, let the other programs finish starting, then repeat `qwen mcp list`. Check for **Connected** before using the tools. [Qwen extensions](https://qwenlm.github.io/qwen-code-docs/en/users/extension/introduction/)
 
 ```sh
-qwen extensions install "$PWD/ai-tweaker-qwen-0.2.0-darwin-arm64.tar.gz"
+qwen extensions install "$PWD/ai-tweaker-qwen-0.3.0-darwin-arm64.tar.gz"
 qwen extensions list
 qwen mcp list
 ```
@@ -122,7 +161,7 @@ qwen mcp list
 [Build](#build-locally) `gigacode`. Run these commands in the directory containing the archive. Check for three [skills](https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/skills) and a connected server.
 
 ```sh
-gigacode extensions install "$PWD/ai-tweaker-gigacode-0.2.0-darwin-arm64.tar.gz"
+gigacode extensions install "$PWD/ai-tweaker-gigacode-0.3.0-darwin-arm64.tar.gz"
 gigacode extensions list
 gigacode mcp list
 ```
@@ -171,6 +210,9 @@ If the client supports standalone Agent Skills, import the three folders under `
 For Aider or another client that accepts text, [build](#build-locally) and extract `agent-plugin`. Run **one** command in the extracted `ai-tweaker` folder and review the output locally.
 
 ```sh
+./bin/ai-tweaker-mcp --report overview
+./bin/ai-tweaker-mcp --report overview --lang ru --format html
+./bin/ai-tweaker-mcp --report overview --format json
 ./bin/ai-tweaker-mcp --report agents
 ./bin/ai-tweaker-mcp --report mcp
 ./bin/ai-tweaker-mcp --report permissions
@@ -182,5 +224,5 @@ Share only the information you choose. For example, save a reviewed summary outs
 ## Scope, testing and removal
 
 - Storage checks cover known personal paths for Claude, Codex, Cursor, Copilot, Gemini, Qwen, GigaCode, Kimi, Aider and Continue. MCP diagnostics compare personal Codex, Claude Code, Gemini CLI, Cursor, Qwen Code and GigaCode settings. Permission checks cover Codex and Claude Code. The client you use to run these checks can be different.
-- We tested installation and discovery on macOS with Apple silicon in disposable Codex, Copilot CLI, Gemini CLI, Qwen Code and GigaCode profiles. For Copilot we also started the registered executable directly. The remaining integrations are based on their documented formats. Intel Mac, Windows and Linux builds still need client testing.
+- We tested the 0.3.0 launcher in disposable Codex, Qwen Code and GigaCode profiles on Apple silicon. We also tested installation and discovery on macOS with Apple silicon in disposable Codex, Copilot CLI, Gemini CLI, Qwen Code and GigaCode profiles. For Copilot we also started the registered executable directly. The remaining integrations are based on their documented formats. Intel Mac, Windows and Linux builds still need client testing.
 - To remove an integration, uninstall the plugin or extension through the same client. Remove its local marketplace registration if you added it just for AI Tweaker. For a manual connection, remove only the `ai-tweaker` server entry and any skills you imported. Keep shared folders until every dependent client has disconnected.

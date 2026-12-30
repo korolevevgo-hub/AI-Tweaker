@@ -67,62 +67,82 @@
         <div class="intro">
           <p class="badge">AI Tweaker 2.0 <span>Plugin preview</span></p>
           <h1 id="plugins-title">Ask your agent<br><em>what’s left.</em></h1>
-          <p class="lead">See what old agents left behind, spot duplicate MCP servers and review permissions right from your chat.</p>
+          <p class="lead">Install a plugin in one command. See what takes up space, spot duplicate MCP servers and review permissions.</p>
           <div class="actions">
             <a class="button primary" href="#plugin-picker" data-click="choose_plugin" aria-controls="plugin-picker"><svg aria-hidden="true"><use href="#ui-plug"/></svg>Choose an agent</a>
             <a class="button plain interactive" href="#plugin-demo" data-click="try_demo" aria-controls="plugin-demo"><svg aria-hidden="true"><use href="#ui-play"/></svg>Try demo</a>
           </div>
-          <p class="meta">Read-only · Local MCP · No extra API key</p>
+          <p class="meta">Read-only reports · Local MCP · No extra API key</p>
         </div>
         <div class="art">
           <section class="window chooser" data-preview id="plugin-picker" tabindex="-1" aria-labelledby="picker-title">
             <div class="panel-top">
               <h2 id="picker-title">Set up AI Tweaker</h2>
+              <a class="report-link" href="#first-report" aria-controls="first-report" data-click="first_report">Run a report only →</a>
             </div>
-            <p class="alpha-note">Build the plugin from source on the computer you want to inspect.</p>
             <div class="interactive">
               <label for="plugin-client" data-click="client_picker">Coding agent</label>
               <select id="plugin-client" data-click="client_picker" aria-describedby="plugin-format">
-                <option value="" selected disabled hidden data-guide="" data-note="Choose an agent for specific instructions, or open the full setup guide below.">Select an agent…</option>
                 <optgroup label="Plugins and extensions">
-                  <option data-guide="codex" data-note="Register the bundled Codex marketplace, then install AI Tweaker. Tested on macOS with Apple silicon.">Codex</option>
-                  <option data-guide="claude-code" data-note="Load the Claude plugin for one session or install it from the included local marketplace.">Claude Code</option>
-                  <option data-guide="cursor" data-note="Place the full Cursor plugin in the local plugins folder and reload the editor.">Cursor</option>
-                  <option data-guide="claude-code" data-note="Use the Claude package. Register its local marketplace with Droid, then install AI Tweaker.">Factory Droid</option>
-                  <option data-guide="gemini-cli" data-note="Validate and install the unpacked Gemini extension. Tested on macOS with Apple silicon.">Gemini CLI</option>
-                  <option data-guide="gigacode" data-note="Install the GigaCode archive directly with the CLI. Tested on macOS with Apple silicon.">GigaCode</option>
-                  <option data-guide="kimi-code" data-note="Install the unpacked Kimi plugin. Older Kimi CLI versions can connect over local MCP.">Kimi Code</option>
-                  <option data-guide="qwen-code" data-note="Install the Qwen archive directly with the CLI. Tested on macOS with Apple silicon.">Qwen Code</option>
+                  <option data-guide="codex" data-target="codex" data-note="Installs from a local Codex marketplace and prints your first report.">Codex</option>
+                  <option data-guide="claude-code" data-target="claude" data-note="Installs from a local Claude marketplace and prints your first report.">Claude Code</option>
+                  <option data-guide="cursor" data-target="cursor" data-note="Installs a local plugin and prints your first report. Reload the Cursor window to activate it.">Cursor</option>
+                  <option data-guide="claude-code" data-target="droid" data-note="Installs for your Droid user account and prints your first report.">Factory Droid</option>
+                  <option data-guide="gemini-cli" data-target="gemini" data-note="Installs the extension with Gemini CLI and prints your first report.">Gemini CLI</option>
+                  <option data-guide="gigacode" data-target="gigacode" data-note="Installs the extension with GigaCode CLI and prints your first report.">GigaCode</option>
+                  <option data-guide="kimi-code" data-target="kimi" data-note="Prepares the files. Finish with /plugins install in Kimi Code using the printed path.">Kimi Code</option>
+                  <option data-guide="qwen-code" data-target="qwen" data-note="Installs the extension with Qwen Code and prints your first report.">Qwen Code</option>
                 </optgroup>
                 <optgroup label="Agent Plugins">
-                  <option data-guide="agent-plugins" data-note="Use the Agent Plugins package. Add its extracted folder with the Command Code CLI.">Command Code</option>
-                  <option data-guide="agent-plugins" data-note="Install the Agent Plugins folder locally and keep it in place. The server sees files on that host.">Devin CLI</option>
-                  <option data-guide="agent-plugins" data-note="Register the local marketplace in the Agent Plugins package. Tested on macOS with Apple silicon.">GitHub Copilot CLI</option>
-                  <option data-guide="agent-plugins" data-note="Validate the Agent Plugins folder with the Antigravity CLI, then install it locally.">Google Antigravity</option>
-                  <option data-guide="agent-plugins" data-note="Import the extracted Agent Plugins folder as a Kiro power.">Kiro</option>
-                  <option data-guide="agent-plugins" data-note="Place the Agent Plugins folder in the Vibe plugins directory, then reload plugins.">Mistral Vibe</option>
-                  <option data-guide="agent-plugins" data-note="Install the Agent Plugins package where OpenHands runs. Scans inside a container cover that container.">OpenHands</option>
-                  <option data-guide="agent-plugins" data-note="Use Install Plugin from Source in the Command Palette. Check for an existing Copilot installation first.">VS Code</option>
+                  <option data-guide="agent-plugins" data-target="command-code" data-note="Adds the plugin with Command Code and prints your first report.">Command Code</option>
+                  <option data-guide="agent-plugins" data-target="devin" data-note="Installs the local plugin and prints your first report. Keep the plugin folder in place.">Devin CLI</option>
+                  <option data-guide="agent-plugins" data-target="copilot" data-note="Installs from a local Copilot marketplace and prints your first report.">GitHub Copilot CLI</option>
+                  <option data-guide="agent-plugins" data-target="antigravity" data-note="Installs the local plugin with the Antigravity CLI and prints your first report.">Google Antigravity</option>
+                  <option data-guide="agent-plugins" data-target="kiro" data-note="Installs a power with Kiro CLI and prints your first report.">Kiro</option>
+                  <option data-guide="agent-plugins" data-target="vibe" data-note="Installs a local plugin and prints your first report. Run /reload-plugins in Vibe.">Mistral Vibe</option>
+                  <option data-guide="agent-plugins" data-target="openhands" data-note="Installs a local plugin and prints your first report. Run on the machine that hosts OpenHands.">OpenHands</option>
+                  <option data-guide="agent-plugins" data-target="vscode" data-note="Prepares the files. In VS Code, choose Chat: Install Plugin from Source and select the printed folder.">VS Code</option>
                 </optgroup>
                 <optgroup label="Local MCP">
-                  <option data-guide="other-mcp-clients" data-note="Register the local executable with Amp’s MCP command. Add the skills separately if needed.">Amp</option>
-                  <option data-guide="other-mcp-clients" data-note="Merge the generated MCP entry into Cline’s server settings. Import the skills separately.">Cline</option>
-                  <option data-guide="other-mcp-clients" data-note="Use the generated MCP JSON in your workspace and switch to Agent mode.">Continue</option>
-                  <option data-guide="other-mcp-clients" data-note="Add the generated local server entry in the MCP settings for AI Assistant.">JetBrains AI Assistant</option>
-                  <option data-guide="other-mcp-clients" data-note="Generate the Kilo configuration and merge the server entry into your local Kilo CLI settings.">Kilo Code</option>
-                  <option data-guide="other-mcp-clients" data-note="Generate the configuration for your OpenCode version. The guide covers both v1 and v2.">OpenCode</option>
-                  <option data-guide="other-mcp-clients" data-note="Open the Cascade MCP configuration and merge the generated server entry.">Windsurf</option>
-                  <option data-guide="other-mcp-clients" data-note="Generate the Zed configuration and add it to context_servers in your settings.">Zed</option>
-                  <option data-guide="other-mcp-clients" data-note="Choose stdio and use the local executable as the command. Add the skills if your client supports them.">Other local MCP client</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Use the printed path with amp mcp add as shown in the guide.">Amp</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Add the printed entry to Cline’s MCP settings.">Cline</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Add its entry to your local workspace settings and use Agent mode.">Continue</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Add the printed entry to AI Assistant’s MCP settings.">JetBrains AI Assistant</option>
+                  <option data-guide="other-mcp-clients" data-target="kilo" data-note="Prepares the server. Merge the printed private JSON entry into mcp in your Kilo CLI settings.">Kilo Code</option>
+                  <option data-guide="other-mcp-clients" data-target="opencode" data-note="Merge the printed private JSON entry into mcp.servers. For OpenCode v1, replace opencode with opencode-v1 in the command.">OpenCode</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Add the printed entry to the Cascade MCP configuration.">Windsurf</option>
+                  <option data-guide="other-mcp-clients" data-target="zed" data-note="Prepares the server. Merge the printed private JSON entry into context_servers in your Zed settings.">Zed</option>
+                  <option data-guide="other-mcp-clients" data-target="mcp" data-note="Prepares the server. Set the transport to stdio and use the printed executable as the command.">Other local MCP client</option>
                 </optgroup>
                 <optgroup label="Offline report only">
-                  <option data-guide="offline-report" data-note="Generate a static report locally. Review it before sharing it with Aider. There is no live MCP connection.">Aider</option>
+                  <option data-guide="offline-report" data-target="report" data-note="Prints a one-time report without installing a plugin. Review it before sharing with Aider.">Aider</option>
                 </optgroup>
               </select>
               <p id="plugin-format" aria-live="polite"></p>
             </div>
-            <a class="button primary" id="plugin-guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md" data-click="client_guide" referrerpolicy="no-referrer">Open setup guide <svg aria-hidden="true"><use href="#ui-open"/></svg></a>
-            <a class="brew-link" href="#mcp-homebrew" aria-controls="mcp-homebrew" data-click="homebrew">Homebrew for MCP on macOS&nbsp;→</a>
+            <noscript><p>Run this command for Codex or open the guide for other agents.</p></noscript>
+            <div class="terminal">
+              <div><span>Terminal</span><button type="button" class="interactive" data-click="copy_plugin" aria-describedby="plugin-command" aria-live="polite">Copy</button></div>
+              <code id="plugin-command">npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz <b id="plugin-target">codex</b></code>
+            </div>
+            <p class="requirements">Node.js 22+ · npm · tar · <a href="#plugin-setup" data-click="plugin_setup">OS &amp; security notes</a></p>
+            <div class="panel-foot">
+              <a id="plugin-guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/plugins-v0.3.0/extensions/INSTALL.md" data-click="client_guide" referrerpolicy="no-referrer">Manual setup <svg aria-hidden="true"><use href="#ui-open"/></svg></a>
+              <a class="brew-link" href="#mcp-homebrew" aria-controls="mcp-homebrew" data-click="homebrew">Homebrew for MCP →</a>
+            </div>
+          </section>
+          <section class="window chooser" data-preview id="first-report" tabindex="-1" aria-labelledby="report-title">
+            <div class="panel-top">
+              <h2 id="report-title">Your first local report</h2>
+              <a class="close interactive" href="#plugin-picker" aria-label="Return to agent setup" data-click="close_panel"><svg aria-hidden="true"><use href="#ui-x"/></svg></a>
+            </div>
+            <p>Check disk usage, MCP conflicts and permissions without installing a plugin or opening a chat. <a class="report-link" href="report.html" data-click="content">View sample report →</a></p>
+            <div class="terminal">
+              <div><span>Terminal</span><button type="button" class="interactive" data-click="copy_report" aria-describedby="report-command" aria-live="polite">Copy</button></div>
+              <code id="report-command">npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz <b>report --html ai-tweaker.html</b></code>
+            </div>
+            <p class="requirements">Node.js 22+ · npm · tar · <a href="#plugin-setup" data-click="plugin_setup">OS &amp; security notes</a></p>
+            <p>Open <strong>ai-tweaker.html</strong> in the current folder to view your report offline. Choose a new name if the file already exists. Review it before sharing.</p>
           </section>
           <section class="window chooser" data-preview id="mcp-homebrew" tabindex="-1" aria-labelledby="mcp-brew-title">
             <div class="panel-top">
@@ -185,15 +205,16 @@
         </div>
       </section>
       <section class="shell pair info launch-guide" data-info id="plugin-setup" tabindex="-1">
-        <div><p class="eyebrow">From source · Alpha</p><h2>Connect your coding agent</h2>
-          <p>AI Tweaker runs on your computer. Your agent provides the model. The setup method depends on the client and its version.</p>
-          <p class="fine"><strong>Using Aider?</strong> Generate a static report locally and review it before sharing. You can skip the live connection steps.</p>
-          <a class="guide-link" data-click="source_guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md" referrerpolicy="no-referrer">Build and install guide →</a>
+        <div><p class="eyebrow">Plugin preview 0.3.0</p><h2>Before you run it</h2>
+          <p>Use Node.js 22+ with npm, npx and tar on macOS (Apple silicon or Intel), Windows x64 or Linux x64.</p>
+          <p class="fine">The Mac builds lack Apple notarization. Windows builds are unsigned. Stop if your system blocks the download or the checksum fails.</p>
+          <a class="guide-link" data-click="source_guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/plugins-v0.3.0/extensions/INSTALL.md" referrerpolicy="no-referrer">Full guide and source builds →</a>
         </div>
         <ol>
-          <li>Download the source revision shown on GitHub. Build AI Tweaker locally with Python 3.11 or later in a separate environment.</li>
-          <li>Choose your client’s plugin, the shared Agent Plugins package or a local MCP connection over stdio. Install just one of these per client.</li>
-          <li>Start a new chat and ask AI Tweaker to list its capabilities. You should see six read-only tools.</li>
+          <li><a href="#plugin-picker" data-click="choose_plugin">Choose your agent</a> and install its CLI if needed. To try the scan on its own, <a href="#first-report" data-click="first_report">run a report only</a>.</li>
+          <li>Run the command in a terminal on the computer you want to inspect. It downloads AI Tweaker from GitHub and verifies the platform package. Review any prompts before approving.</li>
+          <li>Read the local summary. For Kimi, VS Code or a manual MCP connection, follow the printed steps to finish setup. Use only one installation method per client.</li>
+          <li>Once connected, start a new chat and ask AI Tweaker to list its capabilities. Expect six read-only tools.</li>
         </ol>
       </section>
       <section class="shell pair info" data-info id="plugin-privacy" tabindex="-1">

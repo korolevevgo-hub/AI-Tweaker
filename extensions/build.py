@@ -37,7 +37,7 @@ def build_server():
     return work / "dist" / "ai-tweaker-mcp"
 
 
-def copy_shared(folder, runtime):
+def copy_runtime(folder, runtime):
     # Client plugin caches may drop links. Copy their file targets and omit
     # directory aliases from macOS frameworks to avoid recursive duplication.
     def skip_aliases(directory, names):
@@ -45,6 +45,9 @@ def copy_shared(folder, runtime):
                 and (Path(directory) / name).is_dir()]
 
     shutil.copytree(runtime, folder / "bin", ignore=skip_aliases)
+
+
+def copy_shared(folder):
     shutil.copy2(ROOT / "LICENSE", folder)
     for skill in sorted((HERE / "skills").glob("*/SKILL.md")):
         target = folder / "skills" / skill.parent.name
@@ -69,6 +72,8 @@ def codex_marketplace(root, executable):
 
 
 def public_metadata(info):
+    if not (info.isdir() or info.isfile()):
+        raise ValueError(f"Unexpected link or special file in plugin: {info.name}")
     info.uid = info.gid = 0
     info.uname = info.gname = ""
     return info
@@ -134,7 +139,7 @@ def plugin_files(client, folder, manifest, executable):
     return folder
 
 
-def package(runtime, *, clients=CLIENTS):
+def package(runtime, *, clients=CLIENTS, bundle=False):
     manifest = json.loads((HERE / "extension.json").read_text(encoding="utf-8"))
     executable = "ai-tweaker-mcp.exe" if os.name == "nt" else "ai-tweaker-mcp"
     if not (runtime / executable).is_file():
@@ -148,17 +153,30 @@ def package(runtime, *, clients=CLIENTS):
     if codex["version"] != version or codex["name"] != manifest["name"]:
         raise ValueError("Inconsistent extension name or version")
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+        root = Path(tmp)
         for client in clients:
+            base = root / "clients" / client
             if client == "codex":
-                folder = Path(tmp) / "ai-tweaker-codex"
+                folder = base / "ai-tweaker-codex"
                 plugin = codex_marketplace(folder, executable)
             else:
-                folder = Path(tmp) / client / ("ai-tweaker-local" if client == "claude" else "ai-tweaker")
+                folder = base / ("ai-tweaker-local" if client == "claude" else "ai-tweaker")
                 plugin = plugin_files(client, folder, manifest, executable)
-            copy_shared(plugin, runtime)
+            copy_shared(plugin)
+            if bundle:
+                continue
+            copy_runtime(plugin, runtime)
             archive = DIST / f"ai-tweaker-{client}-{version}-{TARGET}.tar.gz"
-            with tarfile.open(archive, "w:gz") as bundle:
-                bundle.add(folder, arcname=folder.name, filter=public_metadata)
+            with tarfile.open(archive, "w:gz") as output:
+                output.add(folder, arcname=folder.name, filter=public_metadata)
+            print(archive)
+        if bundle:
+            # The installer puts this single runtime inside the selected client.
+            copy_runtime(root, runtime)
+            archive = DIST / f"ai-tweaker-plugins-{version}-{TARGET}.tar.gz"
+            with tarfile.open(archive, "w:gz") as output:
+                for name in ("bin", "clients"):
+                    output.add(root / name, arcname=name, filter=public_metadata)
             print(archive)
     sums = []
     for archive in sorted(DIST.glob(f"ai-tweaker-*-{version}-{TARGET}.tar.gz")):
@@ -171,8 +189,11 @@ def package(runtime, *, clients=CLIENTS):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group()
+    target.add_argument("--bundle", action="store_true",
+                        help="Package all client templates with one shared runtime for the installer")
     target.add_argument("--client", choices=CLIENTS, help="Build one package instead of the full set")
     target.add_argument("--codex-only", dest="client", action="store_const", const="codex",
                         help="Alias for --client codex")
     options = parser.parse_args()
-    package(build_server(), clients=(options.client,) if options.client else CLIENTS)
+    package(build_server(), clients=(options.client,) if options.client else CLIENTS,
+            bundle=options.bundle)

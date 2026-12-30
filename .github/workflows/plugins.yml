@@ -1,0 +1,134 @@
+name: Build agent plugins
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "extensions/**"
+      - "src/**"
+      - "assets/ai-tweaker-icon.png"
+      - "LICENSE"
+      - ".github/workflows/plugins.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Plugins for ${{ matrix.target }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: darwin-arm64
+            uv-sha: "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+          - runner: macos-15-intel
+            target: darwin-x86_64
+            uv-sha: "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45"
+          - runner: windows-2025
+            target: win32-amd64
+            uv-sha: "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f"
+          - runner: ubuntu-24.04
+            target: linux-x86_64
+            uv-sha: "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          checksum: ${{ matrix.uv-sha }}
+          require-checksums: true
+          enable-cache: false
+          cache-python: false
+
+      - name: Install plugin build dependencies
+        shell: bash
+        run: |
+          uv venv --no-cache --managed-python --python 3.14.11
+          uv pip install --no-cache --only-binary=:all: -r extensions/requirements.txt pytest==9.2.0
+          uv pip check
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            echo "$GITHUB_WORKSPACE/.venv/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Test the MCP server, first report and installer
+        if: runner.os == 'Linux'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pytest -q extensions/test_extension.py extensions/test_first_report.py extensions/test_package_setup.py
+          node --test extensions/setup/test*.cjs
+
+      - name: Test layouts and build a native installer bundle
+        run: |
+          python -m pytest -q extensions/test_packages.py
+          python extensions/build.py --bundle
+          python extensions/package_setup.py artifacts/extensions build/local-preview --local
+
+      - name: Run the packaged installer offline with a disposable profile
+        shell: python
+        run: |
+          import os
+          import shutil
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          packages = Path("build/local-preview").resolve()
+          [bundle] = packages.glob("*.tar.gz")
+          with tempfile.TemporaryDirectory() as tmp:
+              home = Path(tmp).resolve()
+              (home / ".qwen").mkdir()
+              (home / ".qwen/settings.json").write_text("{}", encoding="utf-8")
+              env = dict(os.environ, HOME=str(home), USERPROFILE=str(home),
+                         npm_config_cache=str(home / "npm-cache"))
+              subprocess.run([
+                  shutil.which("npx"), "--offline", "--yes",
+                  "--package=" + (packages / "ai-tweaker-setup.tgz").as_uri(),
+                  "ai-tweaker-setup", "report", "--bundle", bundle, "--lang", "en", "--html", "smoke.html",
+              ], cwd=home, env=env, check=True, timeout=90)
+              assert "Qwen Code" in (home / "smoke.html").read_text(encoding="utf-8")
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: native-plugin-${{ matrix.target }}
+          path: artifacts/extensions/${{ matrix.target }}/ai-tweaker-plugins-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  assemble:
+    name: Assemble verified plugin downloads
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: native-plugin-*
+          path: bundles
+          merge-multiple: true
+      - name: Package the installer and verify the complete set
+        run: |
+          python3 extensions/package_setup.py bundles release
+          cd release
+          sha256sum --strict --check SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: plugin-downloads
+          path: release/*
+          if-no-files-found: error
+          compression-level: 0
