@@ -1,6 +1,6 @@
 {
   "name": "ai-tweaker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Review personal MCP settings, Codex and Claude Code permissions, and local AI agent storage. Read-only.",
   "author": {
     "name": "AI Tweaker",

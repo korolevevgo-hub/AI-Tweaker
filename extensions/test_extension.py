@@ -112,3 +112,39 @@ def test_stdio(tmp_path):
     home = tmp_path.resolve() / "Тест профиля private_marker"
     home.mkdir()
     asyncio.run(_exercise(home))
+
+
+def test_client_exports(tmp_path):
+    import subprocess
+
+    home = tmp_path.resolve() / "Тест профиля private_marker"
+    home.mkdir()
+    executable = os.environ.get("AI_TWEAKER_TEST_BINARY")
+    launch = ([str(Path(executable).resolve())] if executable
+              else [sys.executable, str(HERE / "ai_tweaker_mcp.py")])
+
+    def run(*args):
+        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+        env.pop("PYTHONPATH", None)
+        return json.loads(subprocess.check_output([*launch, *args], env=env, cwd=home, timeout=20))
+
+    for fmt, section in (("mcp", "mcpServers"), ("zed", "context_servers"), ("vscode", "servers")):
+        entry = run("--config", fmt)[section]["ai-tweaker"]
+        assert [entry["command"], *entry["args"]] == launch
+        if fmt == "vscode":
+            assert entry["type"] == "stdio"
+    for fmt in ("opencode", "opencode-v1", "kilo"):
+        block = run("--config", fmt)["mcp"]
+        servers = block["servers"] if fmt == "opencode" else block
+        assert servers == {"ai-tweaker": {"type": "local", "command": launch}}
+    assert not list(home.iterdir())
+    _write(home, ".claude/cache/private_marker", MIB)
+    config = _write(home, ".qwen/settings.json", '{"mcpServers":{"private_marker":{"command":"private_marker"}}}')
+    before = config.read_bytes()
+    reports = [run("--report", name) for name in ("agents", "mcp", "permissions")]
+    assert set(reports[0]["detected"]) == {"claude", "qwen"}
+    assert reports[1]["entries"] == 1 and reports[2]["missing"] == 2
+    storage = run("--storage", "claude")
+    assert storage["eligible_bytes"] == MIB and storage["candidate_count"] == 1
+    assert "candidates" not in storage and "private_marker" not in json.dumps([reports, storage])
+    assert config.read_bytes() == before

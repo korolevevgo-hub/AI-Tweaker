@@ -20,6 +20,16 @@ for configured or unreadable connections, profiles for editable switches, and
 usage for supported personal agents. Reading session logs requires opening
 **Usage**. No account or cloud connection is required.
 
+## Use AI Tweaker from your agent
+
+The [2.0 plugin preview](extensions/INSTALL.md) includes three skills and six
+read-only local MCP tools. Choose a client package for Codex, Claude Code,
+Cursor, Gemini CLI, Kimi Code, Qwen Code or GigaCode. Copilot CLI, VS Code,
+Kiro and other compatible clients can use the shared Agent Plugins package.
+[Connect another stdio client](extensions/INSTALL.md#other-mcp-clients) or
+[review an offline report](extensions/INSTALL.md#offline-report) before sharing it.
+These alpha packages are built separately from the desktop downloads.
+
 ## Interface language
 
 Use the globe at the bottom of the sidebar to choose English, Русский,

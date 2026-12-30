@@ -1,6 +1,9 @@
 """Read-only stdio adapter for the AI Tweaker desktop core. No HTTP service."""
 
+import argparse
+import json
 import secrets
+import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
@@ -8,11 +11,15 @@ from typing import Literal
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
+if __name__ == "__main__" and not getattr(sys, "frozen", False):
+    # A config printed from a checkout must also work outside its working directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from ai_agent_cleaner import catalog, doctor, scanner, security_audit, workspace
 from ai_agent_cleaner.models import Finding
 
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 server = MCPServer("ai-tweaker", version=VERSION, log_level="CRITICAL")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                             idempotentHint=True, openWorldHint=False)
@@ -141,5 +148,43 @@ def preview_cleanup(item_ids: list[str]) -> dict:
                 excluded_changed=excluded, incomplete=incomplete or bool(excluded))
 
 
+def client_config(format_name):
+    """Print a local snippet on demand. Never read or edit a client's settings."""
+    command = sys.executable
+    args = [] if getattr(sys, "frozen", False) else [str(Path(__file__).resolve())]
+    entry = {"command": command, "args": args}
+    if format_name in ("opencode", "opencode-v1", "kilo"):
+        servers = {"ai-tweaker": {"type": "local", "command": [command, *args]}}
+        return {"mcp": {"servers": servers} if format_name == "opencode" else servers}
+    if format_name == "vscode":
+        return {"servers": {"ai-tweaker": {"type": "stdio", **entry}}}
+    if format_name == "zed":
+        return {"context_servers": {"ai-tweaker": entry}}
+    return {"mcpServers": {"ai-tweaker": entry}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--config", choices=("mcp", "vscode", "zed", "opencode", "opencode-v1", "kilo"),
+                       help="Print local client JSON including the absolute launch path, then exit")
+    reports = {"agents": list_agents, "mcp": diagnose_mcp, "permissions": audit_permissions}
+    modes.add_argument("--report", choices=reports, help="Print one read-only JSON report, then exit")
+    modes.add_argument("--storage", choices=PROFILES, help="Print a read-only storage summary, then exit")
+    options = parser.parse_args()
+    if options.config:
+        result = client_config(options.config)
+    elif options.report:
+        result = reports[options.report]()
+    elif options.storage:
+        result = scan_storage(options.storage)
+        # Candidate IDs expire when this process exits.
+        result["candidate_count"] = len(result.pop("candidates"))
+    else:
+        server.run(transport="stdio")
+        return
+    print(json.dumps(result, indent=2))
+
+
 if __name__ == "__main__":
-    server.run(transport="stdio")
+    main()

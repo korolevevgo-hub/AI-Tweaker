@@ -1,6 +1,7 @@
 """Install trusted local release archives in disposable CLI profiles, without model calls."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -62,11 +63,12 @@ def main() -> None:
     args = parser.parse_args()
     if not (args.qwen or args.gigacode):
         parser.error("provide at least one of --qwen or --gigacode")
+    version = json.loads(Path(__file__).with_name("extension.json").read_text(encoding="utf-8"))["version"]
     for client in ("qwen", "gigacode"):
         executable = getattr(args, client)
         if executable is None:
             continue
-        archives = list(args.dist.resolve().glob(f"ai-tweaker-{client}-*.tar.gz"))
+        archives = list(args.dist.resolve().glob(f"ai-tweaker-{client}-{version}-*.tar.gz"))
         if len(archives) != 1:
             parser.error(f"expected exactly one {client} archive in {args.dist}, got {len(archives)}")
         smoke(client, executable.absolute(), archives[0])

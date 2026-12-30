@@ -5,9 +5,9 @@ description: Estimate local AI agent storage and preview a cleanup with AI Tweak
 
 # Cleanup Inspector
 
-Use only the AI Tweaker MCP tools for this read-only preview. If unavailable, explain how to check the extension with `/mcp` and stop. Do not inspect files through the shell, ask for a config dump or delete anything.
+Use only the AI Tweaker MCP tools for this read-only preview. If unavailable, explain how to check the AI Tweaker connection in the client’s MCP server list and stop. Do not inspect files through the shell, ask for a config dump or delete anything.
 
-1. Use `get_capabilities` to check scope. If the agent is unclear, call `list_agents` and clarify which profile to inspect. Finding data does not prove that the agent is installed or running.
+1. Use `get_capabilities` to check `storage_agents`. If the requested profile is missing from this list, explain the limit and stop. If the agent is unclear, call `list_agents` and clarify which profile to inspect. Finding data does not prove that the agent is installed or running.
 2. Call `scan_storage` for one supported agent at a time. Separate protected bytes from eligible cache and logs. A missing cleanup rule leaves the data protected. Mention partial scans and avoid extrapolating to the whole machine.
 3. If the user wants a preview, select only matching candidate IDs. Exclude items marked `debug` when asked to keep debug logs. Call `preview_cleanup` before scanning another agent. Never expose IDs as filenames. If the selection expired or files changed, explain the exclusion and rescan before quoting a fresh estimate.
 4. Report logical sizes in MiB (1 MiB = 1,048,576 bytes). Actual free space can differ. Answer in the user's language and make clear that nothing changed.
