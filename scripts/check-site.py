@@ -59,7 +59,7 @@ class Website(HTMLParser):
                 self.in_badge = True
         if tag == "select":
             self.in_picker = values.get("id") == "plugin-client"
-        if tag == "option" and self.in_picker:
+        if tag == "option" and self.in_picker and "disabled" not in values:
             self.guide_sections.add(values.get("data-guide"))
         if values.get("id") == "plugin-guide" and (tag != "a" or values.get("href") != PLUGIN_GUIDE):
             raise ValueError("The client picker needs a fallback link to the full setup guide.")

@@ -99,7 +99,7 @@
     ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup', 'features']],
     ['platforms', ['release_notes', 'source_code', 'first_launch', 'launch_macos', 'launch_windows',
       'launch_linux', 'guide_macos', 'guide_windows', 'guide_linux', 'build_macos']],
-    ['plugins', ['choose_plugin', 'view_skills', 'keep_debug', 'client_picker', 'client_guide',
+    ['plugins', ['choose_plugin', 'try_demo', 'keep_debug', 'client_picker', 'client_guide',
       'source_guide', 'close_panel', 'plugin_setup', 'skills', 'plugin_privacy']],
     ['faq', ['project_personal', 'undo_change', 'recovery_privacy', 'check_updates', 'paused_rule',
       'server_execution', 'privacy_faq']],

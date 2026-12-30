@@ -91,7 +91,7 @@ h1 { font-size: min(5.57vw, 4.8rem); line-height: 1.045; letter-spacing: -.036em
 .bar b { font-size: clamp(10px, .92vw, 12px); font-weight: 570; }
 .bar i { min-width: 6px; }
 .bar .close { margin-left: auto; }
-#demo .bar { height: 36px; }
+#demo .bar, #plugin-demo .bar { height: 36px; }
 .close { display: grid; place-items: center; width: 34px; height: 34px; margin-right: -6px; border-radius: 8px; color: var(--subtle); }
 .close svg { width: 20px; height: 20px; margin: 0; }
 .close:hover { background: var(--tint); color: var(--accent); }

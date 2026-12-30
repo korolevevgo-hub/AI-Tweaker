@@ -79,11 +79,10 @@ updatePluginGuide();
 // The fragment is the shareable state of the page, including first-launch links.
 function showSection() {
   const target = byId(location.hash.slice(1));
-  const surface = target?.closest('[data-surface]') || byId('desktop');
+  const surface = target?.closest('[data-surface]') || document.querySelector('[data-surface]');
   const info = target?.closest('[data-info]');
   let preview = target?.closest('[data-preview]');
   if (info?.matches('#first-launch, #build-macos')) preview = picker;
-  if (info?.id === 'plugin-setup') preview = byId('plugin-picker');
   preview ||= surface.querySelector('[data-preview]');
 
   for (const section of document.querySelectorAll('[data-surface], [data-preview], [data-info]')) {
@@ -93,6 +92,7 @@ function showSection() {
     if (link.hash === '#' + surface.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  byId('back-to-top').hash = surface.id;
   for (const link of surface.querySelectorAll('[aria-controls]')) {
     const panel = byId(link.getAttribute('aria-controls'));
     link.setAttribute('aria-expanded', String(!panel.hidden));
@@ -128,6 +128,11 @@ document.addEventListener('click', event => {
     catch { location.hash = hash; }
   }
   showSection();
+  if (link.hash === '#plugin-picker' && !link.matches('.close')) {
+    pluginClient.focus();
+    // Some browsers only allow opening the native menu from the select itself.
+    try { pluginClient.showPicker?.(); } catch { /* Leave the select focused. */ }
+  }
   if (link.matches('.close')) {
     const panel = link.closest('[data-preview]');
     document.querySelector('.actions [aria-controls="' + panel.id + '"]').focus({ preventScroll: true });
