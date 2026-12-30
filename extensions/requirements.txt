@@ -1,0 +1,4 @@
+# Separate build environment for the CLI extensions, Python 3.11+.
+mcp==2.4.1
+tomlkit==0.15.3
+pyinstaller==6.22.3

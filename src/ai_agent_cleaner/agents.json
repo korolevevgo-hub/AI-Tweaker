@@ -95,7 +95,7 @@
     {
       "id": "gigacode",
       "name": "GigaCode",
-      "paths": ["~/.config/gigacode", "~/.local/share/gigacode"],
+      "paths": ["~/.gigacode", "~/.config/gigacode", "~/.local/share/gigacode"],
       "commands": ["gigacode"],
       "project_markers": [".gigacode", "gigacode.md", "GIGACODE.md", "gigacode-prompts"],
       "darwin": {

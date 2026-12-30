@@ -1,0 +1,28 @@
+{
+  "name": "ai-tweaker",
+  "version": "0.1.0",
+  "description": "Review personal MCP settings, Codex and Claude Code permissions, and local AI agent storage. Read-only.",
+  "author": {
+    "name": "AI Tweaker",
+    "url": "https://github.com/korolevevgo-hub/AI-Tweaker"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AI Tweaker",
+    "shortDescription": "Inspect agent storage, permissions and MCP settings",
+    "longDescription": "Find duplicate MCP entries, review broad permissions and preview cache cleanup. Your local AI Tweaker server returns summaries to Codex and leaves your files in place.",
+    "developerName": "AI Tweaker",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://korolevevgo-hub.github.io/AI-Tweaker/",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Проверь личные настройки MCP на дубли и конфликты.",
+      "Покажи, сколько места занимают данные Claude. Оставь журналы debug.",
+      "Какие разрешения Codex и Claude Code стоит пересмотреть?"
+    ]
+  }
+}
