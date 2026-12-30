@@ -52,9 +52,98 @@ byId('undo-demo').addEventListener('click', () => {
 // Static links work without JavaScript or a release API request.
 // Emphasize the OS locally. A Mac browser may hide the actual processor.
 const system = navigator.userAgentData?.platform || navigator.platform || '';
+const picker = byId('platforms');
 if (!navigator.userAgentData?.mobile && !/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
-  const grid = document.querySelector('.download-grid');
-  if (/^Win/.test(system)) grid.dataset.os = 'windows';
-  if (/^Linux/.test(system) && !/arm|aarch/i.test(system)) grid.dataset.os = 'linux';
-  if (/^Mac/.test(system) && navigator.maxTouchPoints < 2) grid.dataset.os = 'macos';
+  if (/^Win/i.test(system)) picker.dataset.os = 'windows';
+  if (/^Linux/i.test(system) && !/arm|aarch/i.test(system)) picker.dataset.os = 'linux';
+  if (/^Mac/i.test(system) && navigator.maxTouchPoints < 2) picker.dataset.os = 'macos';
 }
+
+const keepDebug = byId('keep-debug');
+function updatePreview() {
+  byId('preview-size').textContent = (keepDebug.checked ? 477 : 496) + ' MiB in preview';
+}
+keepDebug.addEventListener('change', updatePreview);
+updatePreview();
+
+// Only the fragment changes. Without JavaScript the link opens the complete guide.
+const pluginClient = byId('plugin-client');
+function updatePluginGuide() {
+  const option = pluginClient.selectedOptions[0];
+  byId('plugin-guide').hash = option.dataset.guide;
+  byId('plugin-format').textContent = option.dataset.note;
+}
+pluginClient.addEventListener('change', updatePluginGuide);
+updatePluginGuide();
+
+// The fragment is the shareable state of the page, including first-launch links.
+function showSection() {
+  const target = byId(location.hash.slice(1));
+  const surface = target?.closest('[data-surface]') || document.querySelector('[data-surface]');
+  const info = target?.closest('[data-info]');
+  let preview = target?.closest('[data-preview]');
+  if (info?.matches('#first-launch, #build-macos')) preview = picker;
+  preview ||= surface.querySelector('[data-preview]');
+
+  for (const section of document.querySelectorAll('[data-surface], [data-preview], [data-info]')) {
+    section.hidden = section !== surface && section !== preview && section !== info;
+  }
+  for (const link of document.querySelectorAll('.modes a')) {
+    if (link.hash === '#' + surface.id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  byId('back-to-top').hash = surface.id;
+  for (const link of surface.querySelectorAll('[aria-controls]')) {
+    const panel = byId(link.getAttribute('aria-controls'));
+    link.setAttribute('aria-expanded', String(!panel.hidden));
+  }
+  if (target?.matches('details[name="launch"]')) target.open = true;
+  if (target?.id === 'first-launch' && picker.dataset.os && !target.querySelector('details[open]')) {
+    byId('launch-' + picker.dataset.os).open = true;
+  }
+
+  if (info) {
+    info.focus({ preventScroll: true });
+    info.scrollIntoView();
+  } else if (target === preview) {
+    preview.focus({ preventScroll: true });
+    preview.scrollIntoView({ block: 'nearest' });
+  } else if (surface === target || target === document.body) {
+    window.scrollTo(0, 0);
+  }
+}
+
+// Without JavaScript, the same links lead to ordinary sections in document order.
+document.documentElement.classList.add('enhanced');
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || !byId(link.hash.slice(1))) return;
+  event.preventDefault();
+  const collapse = link.matches('.explore a[aria-expanded="true"]');
+  const hash = collapse ? '#' + link.closest('[data-surface]').id : link.hash;
+  if (location.hash !== hash) {
+    try { history.pushState(history.state, '', hash); }
+    catch { location.hash = hash; }
+  }
+  showSection();
+  if (link.hash === '#plugin-picker' && !link.matches('.close')) {
+    pluginClient.focus();
+    // Some browsers only allow opening the native menu from the select itself.
+    try { pluginClient.showPicker?.(); } catch { /* Leave the select focused. */ }
+  }
+  if (link.matches('.close')) {
+    const panel = link.closest('[data-preview]');
+    document.querySelector('.actions [aria-controls="' + panel.id + '"]').focus({ preventScroll: true });
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !screenshot.open && event.target !== pluginClient) {
+    document.querySelector('[data-preview]:not([hidden]) .close')?.click();
+  }
+});
+window.addEventListener('hashchange', showSection);
+showSection();
+// On a fresh deep link, native fragment scrolling can skip the checksum instructions.
+if (location.hash) window.addEventListener('load', () => requestAnimationFrame(showSection), { once: true });

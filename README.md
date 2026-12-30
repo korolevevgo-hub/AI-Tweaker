@@ -572,8 +572,8 @@ target passes and the checksums are verified. A tag such as `v1.0.0-rc.5`
 publishes a prerelease and keeps the stable version marked as Latest.
 
 The website links directly to the four published packages. When updating the
-website for a release, change the version badge, the download URLs in both
-sections, the source ZIP and the release notes URL in [the page](site/index.html).
+website for a release, change the version badge, all four URLs in the download
+picker, the source ZIP and the release notes URL in [the page](site/index.html).
 For release candidates, include the “Release candidate” label and a link to the current
 stable version. Remove that fallback when featuring a stable version. Run
 `python scripts/check-site.py --check-release` with an authenticated GitHub

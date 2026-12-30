@@ -93,12 +93,16 @@
 
   // Never send arbitrary DOM text, attributes, URLs or cursor positions.
   const targets = new Map([
-    ['header', ['brand', 'demo', 'support', 'platforms', 'faq']],
-    ['hero', ['try_demo', 'open_screenshot', 'first_launch']],
+    ['header', ['brand', 'desktop', 'plugins', 'github']],
+    ['hero', ['try_demo', 'open_screenshot', 'first_launch', 'downloads']],
     ['demo', ['mcp', 'extension', 'rule', 'undo', 'preview']],
-    ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup']],
-    ['platforms', ['release_notes', 'source_code', 'first_launch', 'launch_macos', 'launch_windows', 'launch_linux']],
-    ['faq', ['project_personal', 'undo_change', 'recovery_privacy', 'check_updates', 'paused_rule', 'server_execution']],
+    ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup', 'features']],
+    ['platforms', ['release_notes', 'source_code', 'first_launch', 'launch_macos', 'launch_windows',
+      'launch_linux', 'guide_macos', 'guide_windows', 'guide_linux', 'build_macos']],
+    ['plugins', ['choose_plugin', 'try_demo', 'keep_debug', 'client_picker', 'client_guide',
+      'source_guide', 'close_panel', 'plugin_setup', 'skills', 'plugin_privacy']],
+    ['faq', ['project_personal', 'undo_change', 'recovery_privacy', 'check_updates', 'paused_rule',
+      'server_execution', 'privacy_faq']],
     ['footer', ['brand', 'back_to_top']],
     ['screenshot', ['close_button', 'image']]
   ]);
@@ -143,7 +147,7 @@
       properties.click_state = control.closest('details')?.open ? 'close' : 'open';
     }
     if (node.id === 'screenshot') properties.click_target = 'backdrop';
-    if ((section === 'hero' || section === 'platforms') && properties.click_kind === 'link') {
+    if (section === 'platforms' && properties.click_kind === 'link') {
       const platform = platforms.get(control.dataset?.asset);
       if (platform) {
         properties.click_target = 'download';
