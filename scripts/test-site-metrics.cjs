@@ -89,9 +89,11 @@ function hit(section, target, control, ancestors = {}) {
 
 const { get, click, scripts, commands, store, location } = visit();
 const heroLink = hit('hero', 'try_demo', 'a');
+const pluginLink = hit('plugins', 'guide_codex', 'a');
 assert.equal(get('site-consent').hidden, false);
 click(heroLink);
 click(heroLink, 1);
+click(pluginLink);
 assert.equal(store.size, 0);
 get('site-decline').click();
 assert.ok(visit({ store }).get('site-consent').hidden);
@@ -136,14 +138,21 @@ function expectClick(node, section, target, kind, extra = {}, button = 0) {
   }]]);
 }
 
-// Check the actual markup against the allowlist. Label clicks forward to
-// inputs, and the details default action runs after a summary click.
-let section;
+// Follow the closest section even when a demo or download panel is nested.
+// Label clicks forward to inputs. A disclosure opens after its summary click.
+const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link',
+  'meta', 'param', 'source', 'track', 'wbr']);
+const parents = [];
 const sections = new Set();
-for (const [markup, tag] of html.matchAll(/<(\w+)[^>]*>/g)) {
+for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
+  if (closing) {
+    assert.equal(parents.pop()?.tag, tag, 'Unexpected closing tag ' + markup);
+    continue;
+  }
   const area = markup.match(/data-click-section="([^"]+)"/)?.[1];
+  const section = area || parents.at(-1)?.section;
+  if (!voidTags.has(tag) && !markup.endsWith('/>')) parents.push({ tag, section });
   if (area) {
-    section = area;
     sections.add(area);
     expectClick(hit(area), area, 'content', 'content');
   }
@@ -182,7 +191,12 @@ for (const [markup, tag] of html.matchAll(/<(\w+)[^>]*>/g)) {
     expectClick(hit(section, key, tag), section, key, kind);
   }
 }
-assert.equal(sections.size, 8);
+assert.equal(parents.length, 0, 'Unclosed tags can change the click section');
+assert.deepEqual(sections, new Set(['header', 'hero', 'demo', 'support', 'platforms', 'plugins',
+  'faq', 'footer', 'screenshot']));
+expectClick(pluginLink, 'plugins', 'guide_codex', 'link');
+expectClick(hit('plugins', 'private', 'a'), 'plugins', 'content', 'link');
+expectClick(hit('plugins', 'guide_windows', 'a'), 'plugins', 'content', 'link');
 for (const button of [1, 2, 3]) expectClick(heroLink, 'hero', 'try_demo', 'link', {}, button);
 expectClick({ ...hit('screenshot'), id: 'screenshot' }, 'screenshot', 'backdrop', 'content');
 expectClick(hit('private', 'private'), 'page', 'content', 'content');

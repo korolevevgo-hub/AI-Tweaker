@@ -14,24 +14,24 @@ RC = "v1.0.0-rc.4"
 STABLE = "v0.6.0"
 
 
+def download(version, name):
+    return (f'<a data-click="download" data-asset="{name}" download="{name}" '
+            f'href="{RELEASES}/download/{version}/{name}" referrerpolicy="no-referrer">Get</a>')
+
+
 def markup(version, candidate=False):
     label = "Release candidate" if candidate else "Desktop app"
     html = f'<p id="version">{label} <span id="release-version">{version}</span></p>'
     if candidate:
         html += (f'<a id="stable-release" data-click="content" data-stable-version="{STABLE}" '
                  f'href="{RELEASES}/tag/{STABLE}" referrerpolicy="no-referrer">Get {STABLE}</a>')
-    for section in ("hero", "platforms"):
-        html += f'<section data-click-section="{section}">'
-        for name in sorted(DESKTOP):
-            html += (f'<a data-click="download" data-asset="{name}" download="{name}" '
-                     f'href="{RELEASES}/download/{version}/{name}" referrerpolicy="no-referrer">Get</a>')
-        if section == "platforms":
-            html += (f'<a data-click="release_notes" href="{RELEASES}/tag/{version}" '
-                     'referrerpolicy="no-referrer">Notes</a>')
-            html += (f'<a data-click="source_code" href="https://github.com/{checker["REPO"]}/archive/refs/tags/{version}.zip" '
-                     'referrerpolicy="no-referrer">Source ZIP</a>')
-        html += "</section>"
-    return html
+    html += '<section data-click-section="platforms">'
+    html += "".join(download(version, name) for name in sorted(DESKTOP))
+    html += (f'<a data-click="release_notes" href="{RELEASES}/tag/{version}" '
+             'referrerpolicy="no-referrer">Notes</a>')
+    html += (f'<a data-click="source_code" href="https://github.com/{checker["REPO"]}/archive/refs/tags/{version}.zip" '
+             'referrerpolicy="no-referrer">Source ZIP</a>')
+    return html + "</section>"
 
 
 def validate(html):
@@ -96,6 +96,20 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 validate(html.replace(old, new))
 
+    def test_exactly_one_pinned_download_per_platform(self):
+        html = markup(STABLE)
+        for name in DESKTOP:
+            anchor = download(STABLE, name)
+            for replacement in ("", anchor * 2, download("v0.5.0", name),
+                                anchor.replace('referrerpolicy="no-referrer"', ""),
+                                anchor.replace(f'download="{name}"', 'download="other.exe"')):
+                with self.subTest(name=name, replacement=replacement), self.assertRaises(ValueError):
+                    validate(html.replace(anchor, replacement))
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                validate(html + f'<section data-click-section="hero">{anchor}</section>')
+        with self.assertRaises(ValueError):
+            validate(html.replace('data-click-section="platforms"', 'data-click-section="hero"'))
+
     def test_unpublished_or_wrong_channel(self):
         for tag, candidate in ((STABLE, False), (RC, True)):
             for change in ({"draft": True}, {"published_at": None}, {"prerelease": not candidate}):
@@ -114,6 +128,31 @@ class ReleaseTests(unittest.TestCase):
 
 
 class OfflineGuideTests(unittest.TestCase):
+    def test_only_exact_project_anchors_can_leave_the_offline_bundle(self):
+        repo = f'https://github.com/{checker["REPO"]}'
+        guide = checker["PLUGIN_GUIDE"]
+
+        def link(url):
+            return f'<a href="{url}" referrerpolicy="no-referrer">Read</a>'
+
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            (site / "styles.css").touch()
+            page = site / "index.html"
+            valid = [repo, guide, guide + "#codex", guide + "#qwen-code", guide + "#gigacode"]
+            page.write_text(markup(STABLE) + "".join(map(link, valid)))
+            checker["check"](site=site)
+            for broken in (
+                link(repo + "-other"), link(repo + "/issues"), link(guide + "#unknown"),
+                link(guide + "?tracking=1"), link(repo + "/blob/main/extensions/README.md"),
+                link(guide).replace('referrerpolicy="no-referrer"', ""),
+                link(repo).replace("no-referrer", "origin"),
+                f'<img src="{guide}">', f'<link rel="stylesheet" href="{repo}">',
+            ):
+                with self.subTest(broken=broken), self.assertRaises(ValueError):
+                    page.write_text(markup(STABLE) + broken)
+                    checker["check"](site=site)
+
     def test_links_between_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             site = Path(directory)

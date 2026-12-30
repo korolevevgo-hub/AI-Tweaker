@@ -11,7 +11,12 @@ from urllib.parse import urlsplit
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "korolevevgo-hub/AI-Tweaker"
-RELEASES = f"https://github.com/{REPO}/releases"
+PROJECT = f"https://github.com/{REPO}"
+RELEASES = f"{PROJECT}/releases"
+PLUGIN_GUIDE = f"{PROJECT}/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md"
+PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE} | {
+    f"{PLUGIN_GUIDE}#{slug}" for slug in ("codex", "qwen-code", "gigacode")
+}
 STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 CANDIDATE = re.compile(STABLE.pattern + r"-rc\.[1-9][0-9]*")
 DESKTOP = {
@@ -67,6 +72,9 @@ class Website(HTMLParser):
             if tag != "a" or not self.sections or values.get("referrerpolicy") != "no-referrer":
                 raise ValueError("Expected a release anchor with no-referrer in a website section.")
             self.release_links.append((self.sections[-1], values))
+        elif tag == "a" and values.get("href") in PROJECT_LINKS:
+            if values.get("referrerpolicy") != "no-referrer":
+                raise ValueError("Expected no-referrer on a GitHub project link.")
         elif "href" in values:
             self.links.append(values["href"])
 
@@ -96,9 +104,7 @@ class Website(HTMLParser):
                 raise ValueError("Provide a labeled fallback to the stable release.")
         elif not STABLE.fullmatch(self.version) or self.stable_version or "Release candidate" in self.badge:
             raise ValueError("Expected a stable version or a labeled release candidate.")
-        expected = {(area, name) for area in ("hero", "platforms") for name in DESKTOP}
-        expected.add(("platforms", "release_notes"))
-        expected.add(("platforms", "source_code"))
+        expected = {("platforms", name) for name in DESKTOP | {"release_notes", "source_code"}}
         for area, link in self.release_links:
             name = link.get("data-asset")
             if link.get("data-click") in {"release_notes", "source_code"}:
@@ -106,7 +112,7 @@ class Website(HTMLParser):
                     raise ValueError("Release notes and source code must use regular links.")
                 name = link["data-click"]
                 if name == "source_code":
-                    url = f"https://github.com/{REPO}/archive/refs/tags/{self.version}.zip"
+                    url = f"{PROJECT}/archive/refs/tags/{self.version}.zip"
                 else:
                     url = f"{RELEASES}/tag/{self.version}"
             else:

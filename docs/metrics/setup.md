@@ -24,18 +24,18 @@ The Google tag sends one initial `page_view`. The website sends one `site_click`
 
 | Event parameter | Meaning |
 | --- | --- |
-| `click_section` | `header`, `hero`, `demo`, `support`, `platforms`, `faq`, `footer`, `screenshot` or `page` outside these areas |
+| `click_section` | `header`, `hero`, `demo`, `support`, `platforms`, `plugins`, `faq`, `footer`, `screenshot` or `page` outside these areas |
 | `click_target` | Stable item within the section, such as `try_demo`, `mcp`, `undo`, `release_notes`, `download` or `back_to_top`. Unmarked areas share `content`. |
-| `click_kind` | `link`, `button`, `switch`, `disclosure` for FAQ questions, or `content` for text, images and other areas |
+| `click_kind` | `link`, `button`, `switch`, `disclosure` for expandable questions and guides, or `content` for text, images and other areas |
 | `click_button` | `primary` includes taps and keyboard activations. Auxiliary buttons are `middle`, `secondary` or `other`. |
-| `click_state` | Primary demo activation sets `on` or `off`. FAQ questions report the requested action, `open` or `close`. |
-| `download_platform` | `macos-arm64`, `macos-x86_64`, `windows-x86_64` or `linux-x86_64` for a package link on the first screen or in the installation section |
+| `click_state` | Primary demo activation sets `on` or `off`. Expandable questions and guides report the requested action, `open` or `close`. |
+| `download_platform` | `macos-arm64`, `macos-x86_64`, `windows-x86_64` or `linux-x86_64` for a package link in the download picker |
 
 #### Questions to explore
 
-- **Download interest** — Filter `click_target=download` and group by `download_platform`. Compare `click_section=hero` with `click_section=platforms` to see whether visitors use the quick downloads or the installation instructions. Each whole row is a single download link. A click does not confirm a completed download or installation.
-- **Demo use** — Filter `click_kind=switch` and group by `click_target` and `click_state`. The three switches are `mcp`, `extension` and `rule`. Clicking a label and its forwarded switch activation count once.
-- **FAQ interest** — Filter `click_kind=disclosure` and `click_state=open`. A click inside the answer uses the same topic with `click_kind=content`.
+- **Download interest** — Filter `click_target=download` and group by `download_platform`. The `downloads` target opens the picker. The `guide_macos`, `guide_windows` and `guide_linux` targets open the corresponding instructions. A click does not confirm a completed download or installation.
+- **Demo use** — Filter `click_kind=switch` and group by `click_target` and `click_state`. The desktop demo uses `mcp`, `extension` and `rule`. The plugin preview uses `keep_debug`. Clicking a label and its forwarded switch activation count once.
+- **FAQ interest** — Filter `click_section=faq`, `click_kind=disclosure` and `click_state=open`. A click inside the answer uses the same topic with `click_kind=content`.
 - **Potential usability issues** — Filter `click_kind=content` to find frequent clicks on cards, text and images. A click alone cannot tell you what the visitor intended.
 
 ### Check consent and delivery
