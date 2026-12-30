@@ -56,3 +56,19 @@ def test_subset_only_allowed_for_local_smoke(tmp_path):
     bundle(source / "duplicate", setup.TARGETS[0])
     with pytest.raises(ValueError):
         setup.package(source, output, local=True)
+
+
+def test_launcher_normalizes_windows_checkout(tmp_path, monkeypatch):
+    source = tmp_path / "extensions"
+    (source / "setup").mkdir(parents=True)
+    monkeypatch.setattr(setup, "HERE", source)
+    launcher = source / "setup" / "install.cjs"
+    license_file = tmp_path / "LICENSE"
+    result = tmp_path / "setup.tgz"
+    outputs = []
+    for ending in (b"\r\n", b"\n"):
+        launcher.write_bytes(ending.join([b"#!/usr/bin/env node", b"'use strict'", b""]))
+        license_file.write_bytes(b"License" + ending)
+        setup.write_launcher(result, {})
+        outputs.append(result.read_bytes())
+    assert outputs[0] == outputs[1]

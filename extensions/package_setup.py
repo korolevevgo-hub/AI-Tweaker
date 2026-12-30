@@ -31,8 +31,10 @@ def write_launcher(path, hashes):
     files = {
         "package.json": json.dumps(package, indent=2).encode(),
         "bundles.json": json.dumps(hashes, indent=2, sort_keys=True).encode(),
-        "install.cjs": (HERE / "setup" / "install.cjs").read_bytes(),
-        "LICENSE": (HERE.parent / "LICENSE").read_bytes(),
+        # A Windows checkout may use CRLF. Keep the Unix shebang executable
+        # and the release payload identical across checkout configurations.
+        "install.cjs": (HERE / "setup" / "install.cjs").read_text(encoding="utf-8").encode(),
+        "LICENSE": (HERE.parent / "LICENSE").read_text(encoding="utf-8").encode(),
     }
     with path.open("wb") as stream, gzip.GzipFile(filename="", fileobj=stream, mode="wb", mtime=0) as zipped:
         with tarfile.open(fileobj=zipped, mode="w") as archive:
