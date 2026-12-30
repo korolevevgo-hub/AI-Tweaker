@@ -8,25 +8,51 @@
 
 ## Установка
 
-[Выберите агента на сайте](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) или запустите в терминале команду для Codex.
+[Выберите агента и ОС на сайте](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) или воспользуйтесь командой для Codex. Для установки AI Tweaker и просмотра отчёта **не нужно отдельно устанавливать Node.js или Python**. У самого агента могут быть свои требования. Если плагин подключается через командную утилиту клиента, она должна быть доступна в PATH.
+
+Команда скачивает и запускает скрипт от имени вашего пользователя. Перед запуском проверьте его исходный код для [macOS и Linux](../site/install.sh) или [Windows](../site/install.ps1). Скрипт проверяет контрольную сумму SHA-256 архива до распаковки. Подтверждайте только понятные запросы клиента. Если система блокирует запуск или не совпадает контрольная сумма, остановитесь.
+
+**macOS (Apple silicon или Intel) и Linux x64 · Терминал**
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- codex
 ```
 
-Вместо `codex` можно указать `qwen`, `gigacode`, `claude`, `cursor`, `gemini` или [другой вариант](INSTALL.md#quick-start). Нужны Node.js 22+, npm с npx, tar и командная утилита выбранного клиента, если он устанавливает плагины через неё. Поддерживаются macOS на Apple silicon и Intel, Windows x64 и Linux x64. Установщик скачает сборку с GitHub и проверит SHA-256. Проверьте запросы доверия. При блокировке системой или ошибке проверки остановитесь.
+**Windows x64 · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) codex
+```
+
+Вместо `codex` можно указать `qwen`, `gigacode`, `claude`, `cursor`, `gemini` или [другой вариант](INSTALL.md#quick-start). В macOS и Linux используются sh, curl, tar с gzip, shasum или sha256sum и стандартные системные утилиты. Для Windows нужны 64-битная PowerShell 5.1 или 7, встроенные curl.exe и tar.exe.
 
 После установки в терминале появится отчёт. Для Kimi Code и VS Code подключите подготовленную папку в самом клиенте. Для ручного подключения MCP перенесите в настройки только выведенную запись. При переходе со старого плагина или отдельного MCP сначала проверьте прежнее подключение и отключите его в клиенте. Установщик сохраняет исходные папки в `~/.local/share/ai-tweaker/plugins/0.3.0/` либо в каталоге плагинов Cursor, Vibe или OpenHands. Оставьте их на месте, пока пользуетесь подключением.
 
 ### Первый отчёт без установки плагина
 
+**macOS и Linux · Терминал**
+
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --lang ru --html ai-tweaker.html
+curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- report --lang ru --html ai-tweaker.html
+```
+
+**Windows x64 · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) report --lang ru --html ai-tweaker.html
 ```
 
 Откройте новый файл `ai-tweaker.html` в текущей папке. В нём видны размеры данных по агентам, повторы MCP и разрешения, которые стоит проверить. В категорию «К проверке» включаются полностью измеренные кэши и журналы, в том числе отладочные. Фактически освобождаемое место может отличаться. Отчёт ничего не удаляет, не запускает настроенные серверы MCP и не обращается к модели. [Пример на тестовых данных](https://korolevevgo-hub.github.io/AI-Tweaker/report.html).
 
-Флаг `--html` можно добавить к команде установки. Без него результат выводится только в терминал. Укажите новое имя файла, чтобы сохранить ещё один отчёт. Для установки без сканирования добавьте `--no-report`, для просмотра плана установки — `--dry-run`. npx может при этом скачать сам установщик.
+Флаг `--html` можно добавить к команде установки. Без него результат выводится только в терминал. Укажите новое имя файла, чтобы сохранить ещё один отчёт. Для установки без сканирования добавьте `--no-report`, для просмотра плана установки — `--dry-run`. Сама команда всё равно скачает скрипт. Если скрипт и архив для вашей системы уже скачаны, используйте [автономную установку](INSTALL.md#first-report) с параметром `--bundle`.
+
+### Альтернатива через npx
+
+Если у вас уже есть Node.js 22+, npm и tar, можно выбрать прежний способ. Доступны те же клиенты и флаги.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+```
 
 ### Отдельный MCP-сервер через Homebrew на macOS
 

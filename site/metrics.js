@@ -102,7 +102,7 @@
       'mac_download', 'homebrew', 'copy_brew', 'tap_guide']],
     ['plugins', ['choose_plugin', 'try_demo', 'keep_debug', 'client_picker', 'client_guide',
       'source_guide', 'close_panel', 'plugin_setup', 'skills', 'plugin_privacy',
-      'first_report', 'copy_report', 'copy_plugin',
+      'first_report', 'copy_report', 'copy_plugin', 'setup_method',
       'homebrew', 'copy_brew', 'copy_config', 'copy_path', 'tap_guide']],
     ['faq', ['project_personal', 'undo_change', 'recovery_privacy', 'check_updates', 'paused_rule',
       'server_execution', 'privacy_faq']],

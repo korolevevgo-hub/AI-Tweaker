@@ -15,8 +15,14 @@ PROJECT = f"https://github.com/{REPO}"
 RELEASES = f"{PROJECT}/releases"
 PLUGIN_VERSION = "0.3.0"
 PLUGIN_TAG = f"plugins-v{PLUGIN_VERSION}"
-PLUGIN_GUIDE = f"{PROJECT}/blob/{PLUGIN_TAG}/extensions/INSTALL.md"
-PLUGIN_SETUP = f"npx {RELEASES}/download/{PLUGIN_TAG}/ai-tweaker-setup.tgz"
+PLUGIN_GUIDE = f"{PROJECT}/blob/main/extensions/INSTALL.md"
+NATIVE_INSTALLERS = {"install.sh", "install.ps1"}
+PAGES = "https://korolevevgo-hub.github.io/AI-Tweaker"
+PLUGIN_LAUNCHERS = {
+    "shell": f"curl -fsSL {PAGES}/install.sh | sh -s --",
+    "windows": f"& ([scriptblock]::Create((irm {PAGES}/install.ps1)))",
+    "npx": f"npx {RELEASES}/download/{PLUGIN_TAG}/ai-tweaker-setup.tgz",
+}
 PLUGIN_ASSETS = {"ai-tweaker-setup.tgz", "SHA256SUMS"} | {
     f"ai-tweaker-plugins-{PLUGIN_VERSION}-{platform}.tar.gz"
     for platform in ("darwin-arm64", "darwin-x86_64", "linux-x86_64", "win32-amd64")
@@ -30,11 +36,13 @@ PLUGIN_TARGETS = {
                      "openhands", "vscode"), "agent-plugins"),
 }
 PLUGIN_COMMANDS = {
-    "plugin-command": f"{PLUGIN_SETUP} codex",
-    "report-command": f"{PLUGIN_SETUP} report --html ai-tweaker.html",
+    "plugin-command": f"{PLUGIN_LAUNCHERS['shell']} codex",
+    "report-command": f"{PLUGIN_LAUNCHERS['shell']} report --html ai-tweaker.html",
 }
 TAP_GUIDE = "https://github.com/korolevevgo-hub/homebrew-tap#readme"
-PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE}
+PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE} | {
+    f"{PROJECT}/blob/main/site/{name}" for name in NATIVE_INSTALLERS
+}
 STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 CANDIDATE = re.compile(STABLE.pattern + r"-rc\.[1-9][0-9]*")
 DESKTOP = {
@@ -52,6 +60,7 @@ class Website(HTMLParser):
         self.release_links = []
         self.in_picker = False
         self.plugin_targets = set()
+        self.launchers = {}
         self.commands = {}
         self.in_command = None
         self.version = ""
@@ -82,6 +91,11 @@ class Website(HTMLParser):
             if target not in PLUGIN_TARGETS or PLUGIN_TARGETS[target] != values.get("data-guide"):
                 raise ValueError(f"Unknown plugin command or incorrect guide for {target}.")
             self.plugin_targets.add(target)
+        if "data-method" in values or "data-launcher" in values:
+            method = values.get("data-method")
+            if tag != "button" or method not in PLUGIN_LAUNCHERS or method in self.launchers:
+                raise ValueError(f"Unknown or duplicate installation method: {method}")
+            self.launchers[method] = values.get("data-launcher")
         if tag == "code" and values.get("id") in PLUGIN_COMMANDS:
             self.in_command = values["id"]
             self.commands[self.in_command] = ""
@@ -140,8 +154,8 @@ class Website(HTMLParser):
         if "plugin-client" in self.ids:
             if "plugin-guide" not in self.ids or self.plugin_targets != PLUGIN_TARGETS.keys():
                 raise ValueError("Expected the complete setup guide and all supported plugin targets.")
-            if self.commands != PLUGIN_COMMANDS:
-                raise ValueError("Use the pinned installer for both setup and the standalone report.")
+            if self.commands != PLUGIN_COMMANDS or self.launchers != PLUGIN_LAUNCHERS:
+                raise ValueError("Expected the native setup and report commands plus all trusted launchers.")
         if CANDIDATE.fullmatch(self.version):
             if self.badge.strip() != f"Release candidate {self.version}":
                 raise ValueError("Label the featured version as a release candidate.")
@@ -206,7 +220,9 @@ def check(release_source=None, *, site=SITE):
     references = []
     for path in site.rglob("*"):
         suffix = path.suffix.lower()
-        if path.is_symlink() or not path.is_file() or suffix not in {".html", ".js", ".css", ".svg", ".png", ".jpg"}:
+        if (path.is_symlink() or not path.is_file()
+                or suffix not in {".html", ".js", ".css", ".svg", ".png", ".jpg"}
+                and path.name not in NATIVE_INSTALLERS):
             raise ValueError(f"Unexpected entry in the public site folder: {path.name}")
         if suffix == ".html":
             document = Website()
@@ -226,6 +242,11 @@ def check(release_source=None, *, site=SITE):
             raise ValueError(f"Missing website asset: {required}")
     page = pages[site / "index.html"]
     page.check_downloads()
+    if "plugin-client" in page.ids:
+        for name in NATIVE_INSTALLERS:
+            installer = site / name
+            if not installer.is_file() or not installer.stat().st_size:
+                raise ValueError(f"Missing native installer: {name}")
     # Resolve fragments only after all documents have supplied their own IDs.
     for source, link in references:
         link = (link or "").strip()

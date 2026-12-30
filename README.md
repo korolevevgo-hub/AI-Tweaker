@@ -22,29 +22,45 @@ usage for supported personal agents. Reading session logs requires opening
 
 ## Install a plugin and get your first report
 
-[Choose your agent](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) or run this command for **Codex**.
+[Choose your agent](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) or use the **Codex** commands below.
+AI Tweaker includes its runtime. You can install the plugin and run the first report
+without installing Node.js or Python. Have the chosen agent’s CLI available if required.
+
+These commands download and run a script in your user account.
+Review the [shell](site/install.sh) or [PowerShell](site/install.ps1) installer first.
+Each checks the native archive’s SHA-256 before extraction. Approve only prompts you trust.
+
+**macOS (Apple silicon or Intel) and Linux x64 · Terminal**
+
+```sh
+curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- codex
+```
+
+**Windows x64 · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) codex
+```
+
+Replace `codex` with `qwen`, `gigacode`, `claude`, `cursor`, `gemini` or
+[another target](extensions/INSTALL.md#quick-start). Kimi Code, VS Code and
+manual MCP connections need a final step in the client. The Mac builds lack
+notarization and Windows builds are unsigned. Stop if your OS blocks execution.
+
+**Try it without installing a plugin.** Replace `codex` with
+`report --html ai-tweaker.html` to print the local summary and save an offline
+report in the current folder. It shows storage by agent, MCP duplicates and
+permission findings. It never deletes data or calls a model.
+[View sample](https://korolevevgo-hub.github.io/AI-Tweaker/report.html) ·
+[Copy a report command](https://korolevevgo-hub.github.io/AI-Tweaker/#first-report)
+
+**Alternatives.** Use [Homebrew](#homebrew-on-macos) for the standalone MCP
+server or desktop app on macOS. To install the plugin with Node.js 22+ and npm,
+use the optional npx command.
 
 ```sh
 npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
 ```
-
-Replace `codex` with `qwen`, `gigacode`, `claude`, `cursor`, `gemini` or
-[another target](extensions/INSTALL.md#quick-start). Use Node.js 22+ with npm,
-tar and the target CLI where needed. Review any installation prompts.
-The preview supports macOS on Apple silicon and Intel, and x64 Windows and Linux.
-
-**Just looking?** [Preview a sample](https://korolevevgo-hub.github.io/AI-Tweaker/report.html) or run a local
-scan without setting up a plugin. It prints a summary and writes a new offline
-HTML file showing storage by agent, MCP duplicates and permission findings.
-
-```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --html ai-tweaker.html
-```
-
-The report only reads known personal locations. It never deletes data or calls
-a model. The installer downloads its platform bundle from GitHub and checks
-its SHA-256 before extraction. Mac builds lack notarization. Windows builds
-are unsigned. Stop if your OS blocks execution.
 
 ## Homebrew on macOS
 

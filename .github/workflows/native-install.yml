@@ -1,0 +1,33 @@
+name: Test native plugin installers
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "site/install.sh"
+      - "site/install.ps1"
+      - ".github/tests/native_install.py"
+      - ".github/workflows/native-install.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Native installation on ${{ matrix.runner }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-26, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test piped sh with the published bundle
+        if: runner.os != 'Windows'
+        run: python3 .github/tests/native_install.py
+      - name: Test Windows PowerShell and PowerShell 7 with the published bundle
+        if: runner.os == 'Windows'
+        run: python .github/tests/native_install.py
