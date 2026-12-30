@@ -34,7 +34,7 @@ body { background: var(--page); }
 .nav { display: grid; grid-template-columns: 1fr auto 1fr; border-bottom: 1px solid var(--line); }
 .nav .brand { justify-self: start; white-space: nowrap; }
 .modes, .github { font-size: .9rem; font-weight: 580; letter-spacing: -.015em; }
-.modes { background: var(--band); border-radius: 12px; gap: 2px; padding: 4px; color: var(--subtle); }
+.modes, .mac-method { background: var(--band); border-radius: 12px; gap: 2px; padding: 4px; color: var(--subtle); }
 .modes a, .github, .actions, .explore a, .compatibility, .compatibility b, .panel-top,
 .platform h3, .packages, .packages a, .panel-foot, .guide-links, .reply, .conversation label {
   display: flex;
@@ -42,7 +42,7 @@ body { background: var(--page); }
   gap: 7px;
 }
 .modes a { padding: 9px 14px; border-radius: 9px; justify-content: center; white-space: nowrap; }
-.modes [aria-current] { color: var(--ink); background: var(--card); box-shadow: 0 1px 5px #19224c1c, 0 0 0 1px var(--line); }
+.modes [aria-current], .mac-method [aria-current] { color: var(--ink); background: var(--card); box-shadow: 0 1px 5px #19224c1c, 0 0 0 1px var(--line); }
 .modes [aria-current] svg, .github:hover, .plain:hover, .plain svg, .explore a[aria-expanded=true] { color: var(--accent); }
 .modes span { font-size: .66rem; font-weight: 650; color: var(--accent); padding: 2px 6px; border-radius: 5px; background: var(--tint); }
 .github { justify-self: end; }
@@ -109,6 +109,10 @@ dialog, dialog form { background: var(--card); }
 .platform h3 { font-size: 1rem; margin: 0; }
 .platform p { grid-column: 1/-1; grid-row: 2; font-size: .87rem; line-height: 1.45; }
 .platform p a { display: inline-block; }
+.platform[data-os=macos] { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.mac-head { display: flex; width: 100%; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.mac-method { font-size: .82rem; font-weight: 580; }
+.mac-method a { padding: 7px 10px; border-radius: 8px; }
 .packages { justify-self: end; flex-wrap: wrap; }
 .packages a {
   background: var(--band); min-height: 36px; padding: 6px 11px; border-radius: 8px;
@@ -139,6 +143,24 @@ dialog, dialog form { background: var(--card); }
 #plugin-format { margin-top: 10px; font-size: .88rem; }
 #plugin-guide { height: 45px; font-size: .91rem; }
 #plugin-guide svg { width: 16px; height: 16px; }
+
+/* Homebrew is optional. Commands stay visible and selectable without JavaScript. */
+.brew-link { display: block; width: fit-content; margin: 16px auto 0; text-align: center; font-size: .86rem; font-weight: 560; }
+.brew-link, #mcp-homebrew a:not(.close) { color: var(--accent); }
+.brew-link:hover, #mcp-homebrew p a { text-decoration: underline; text-underline-offset: 3px; }
+#homebrew { width: 100%; }
+#mcp-homebrew p { font-size: .88rem; line-height: 1.48; }
+.brew-command {
+  display: flex; align-items: center; gap: 8px; background: var(--band);
+  border: 1px solid var(--line); border-radius: 9px; margin-top: 8px; padding: 7px 7px 7px 12px;
+}
+#mcp-homebrew .brew-command { margin-bottom: 15px; }
+.brew-command code { flex: 1; font-size: .83rem; line-height: 1.5; overflow-wrap: anywhere; user-select: all; }
+.brew-command button {
+  flex: none; max-width: 6em; border: 1px solid var(--line); border-radius: 7px;
+  padding: 9px; color: var(--accent); background: var(--card); font-size: .8rem; font-weight: 570;
+}
+.brew-command button:hover { background: var(--tint); }
 
 .band { border-block: 1px solid var(--line); }
 .compatibility { padding-block: clamp(26px, 3.1vw, 42px); justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: clamp(.88rem, 1.47vw, 1.18rem); }

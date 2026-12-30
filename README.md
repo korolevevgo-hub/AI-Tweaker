@@ -12,13 +12,40 @@ The original AI Agent Cleaner is now the **Cleanup** section.
 > [!IMPORTANT]
 > **Testing AI Tweaker?** Apple has not notarized the Mac app, and the Windows
 > app is unsigned. Your system may warn you or block the first launch.
-> [Download and verify the app](#desktop-downloads), [build it on your Mac](#build-on-macos)
-> or [run from source](#run-from-source).
+> [Install with Homebrew](#homebrew-on-macos), [download and verify the app](#desktop-downloads),
+> [build it on your Mac](#build-on-macos) or [run from source](#run-from-source).
 
 **Overview** adapts shortcuts to the current inventory. It offers MCP diagnostics
 for configured or unreadable connections, profiles for editable switches, and
 usage for supported personal agents. Reading session logs requires opening
 **Usage**. No account or cloud connection is required.
+
+## Homebrew on macOS
+
+The [AI Tweaker tap](https://github.com/korolevevgo-hub/homebrew-tap) offers two
+independent packages. Install either or both.
+
+**Desktop app** for Apple silicon and Intel Macs
+
+```sh
+brew install --cask korolevevgo-hub/tap/ai-tweaker
+```
+
+Open **AI Tweaker** from **Applications**. Homebrew checks the download, but
+macOS may still warn on [first launch](#first-launch-on-macos). Update with
+`brew upgrade --cask ai-tweaker` or remove with `brew uninstall --cask ai-tweaker`.
+
+**Local MCP server** with six read-only tools
+
+```sh
+brew install korolevevgo-hub/tap/ai-tweaker-mcp
+```
+
+[Connect your client over stdio](extensions/INSTALL.md#homebrew-on-macos).
+The server works without the desktop app. Skip manual registration if your
+client already uses the plugin, which includes its own server and three skills.
+Update with `brew upgrade ai-tweaker-mcp`. To remove it, disconnect the server in
+each client, then run `brew uninstall ai-tweaker-mcp`.
 
 ## Use AI Tweaker from your agent
 
@@ -306,6 +333,9 @@ malware or damage, or a device policy blocks the app. Keep security protections 
 
 ### First launch on macOS
 
+If you installed the app with Homebrew, open it from **Applications** and skip
+to step 4 if macOS warns you. For a manual download, start at step 1.
+
 1. Check **Apple menu → About This Mac**. For an Apple chip, choose the
    `arm64` DMG. For an Intel processor, choose the `x86_64` DMG.
 2. In Terminal, run the command for your Mac and check that it reports `OK`.
@@ -570,6 +600,12 @@ and Linux x86-64. Pull requests touching the app and manual runs produce test
 artifacts. A tag such as `v1.0.0` publishes a stable GitHub Release after every
 target passes and the checksums are verified. A tag such as `v1.0.0-rc.5`
 publishes a prerelease and keeps the stable version marked as Latest.
+
+The [Homebrew sync workflow](https://github.com/korolevevgo-hub/homebrew-tap/actions/workflows/update.yml)
+checks for a new immutable stable release every four hours. Run it manually
+after a release for an earlier update. It verifies both Mac downloads and
+pins the MCP source to the same release commit. Prereleases leave the tap
+unchanged.
 
 The website links directly to the four published packages. When updating the
 website for a release, change the version badge, all four URLs in the download

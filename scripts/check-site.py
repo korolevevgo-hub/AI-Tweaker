@@ -18,7 +18,8 @@ PLUGIN_SECTIONS = {
     "codex", "claude-code", "cursor", "gemini-cli", "kimi-code", "qwen-code", "gigacode",
     "agent-plugins", "other-mcp-clients", "offline-report",
 }
-PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE}
+TAP_GUIDE = "https://github.com/korolevevgo-hub/homebrew-tap#readme"
+PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE}
 STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 CANDIDATE = re.compile(STABLE.pattern + r"-rc\.[1-9][0-9]*")
 DESKTOP = {
