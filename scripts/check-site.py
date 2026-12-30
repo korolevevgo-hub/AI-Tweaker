@@ -40,7 +40,7 @@ PLUGIN_COMMANDS = {
     "report-command": f"{PLUGIN_LAUNCHERS['shell']} report --html ai-tweaker.html",
 }
 TAP_GUIDE = "https://github.com/korolevevgo-hub/homebrew-tap#readme"
-PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE} | {
+PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE, f"{RELEASES}/tag/{PLUGIN_TAG}"} | {
     f"{PROJECT}/blob/main/site/{name}" for name in NATIVE_INSTALLERS
 }
 STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
@@ -189,8 +189,8 @@ class Website(HTMLParser):
 
 def check_release(version, source, *, require_immutable=True):
     plugin = version == PLUGIN_TAG
-    candidate = plugin or bool(CANDIDATE.fullmatch(version))
-    if not candidate and not STABLE.fullmatch(version):
+    candidate = bool(CANDIDATE.fullmatch(version))
+    if not (plugin or candidate or STABLE.fullmatch(version)):
         raise ValueError("Unsupported release tag.")
     if source == "github":
         data = subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/tags/{version}"])

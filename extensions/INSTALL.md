@@ -1,6 +1,6 @@
 # Use AI Tweaker in your coding agent
 
-**Plugin preview 0.3.0** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
+**[Plugins 0.3.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0)** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
 
 Ask your agent “Which tools left data on this computer?” or “Do any of my MCP servers point to the same place?” AI Tweaker runs on the computer that starts the server. It uses stdio, opens no port and needs no separate model key or desktop app. A remote workspace or container sees its own files.
 

@@ -91,8 +91,8 @@ each client, then run `brew uninstall ai-tweaker-mcp`.
 
 ## Use AI Tweaker from your agent
 
-The [2.0 plugin preview](extensions/INSTALL.md) includes three skills and six
-read-only local MCP tools. Choose a client package for Codex, Claude Code,
+[AI Tweaker plugins 0.3.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) include three skills and six
+read-only local MCP tools. [Choose a client package](extensions/INSTALL.md) for Codex, Claude Code,
 Cursor, Gemini CLI, Kimi Code, Qwen Code or GigaCode. Copilot CLI, VS Code,
 Kiro and other compatible clients can use the shared Agent Plugins package.
 [Connect another stdio client](extensions/INSTALL.md#other-mcp-clients) or

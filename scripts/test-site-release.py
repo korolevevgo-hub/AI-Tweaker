@@ -129,16 +129,19 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(data)
 
-    def test_plugin_preview_requires_all_platforms_launcher_and_checksums(self):
+    def test_plugin_release_requires_all_platforms_launcher_and_checksums(self):
         tag = checker["PLUGIN_TAG"]
         assets = checker["PLUGIN_ASSETS"]
-        verify(metadata(tag, True, assets))
+        release = metadata(tag, False, assets)
+        verify(release)
         for missing in assets:
             with self.subTest(missing=missing), self.assertRaises(ValueError):
-                verify(metadata(tag, True, assets - {missing}))
-        for change in ({"prerelease": False}, {"draft": True}, {"immutable": False}):
+                verify(metadata(tag, False, assets - {missing}))
+        for change in ({"prerelease": True}, {"prerelease": None}, {"draft": True}, {"immutable": False}):
             with self.subTest(change=change), self.assertRaises(ValueError):
-                verify({**metadata(tag, True, assets), **change})
+                verify({**release, **change})
+        with self.assertRaises(ValueError):
+            verify(metadata("plugins-v99.0.0", False, assets))
 
 
 class OfflineGuideTests(unittest.TestCase):
@@ -154,7 +157,8 @@ class OfflineGuideTests(unittest.TestCase):
             (site / "styles.css").touch()
             page = site / "index.html"
             tap = checker["TAP_GUIDE"]
-            valid = [repo, guide, tap] + [f"{repo}/blob/main/site/{name}" for name in checker["NATIVE_INSTALLERS"]]
+            plugins = f'{RELEASES}/tag/{checker["PLUGIN_TAG"]}'
+            valid = [repo, guide, tap, plugins] + [f"{repo}/blob/main/site/{name}" for name in checker["NATIVE_INSTALLERS"]]
             page.write_text(markup(STABLE) + "".join(map(link, valid)))
             checker["check"](site=site)
             for broken in (
@@ -163,6 +167,7 @@ class OfflineGuideTests(unittest.TestCase):
                 link(repo + "/blob/main/site/install.sh?source=other"), link(repo + "/blob/main/site/install.cmd"),
                 link(guide).replace('referrerpolicy="no-referrer"', ""),
                 link(tap + "-other"), link(tap).replace('referrerpolicy="no-referrer"', ""),
+                link(plugins + "-rc.1"), link(plugins).replace("no-referrer", "origin"),
                 link(repo).replace("no-referrer", "origin"),
                 f'<img src="{guide}">', f'<link rel="stylesheet" href="{repo}">',
             ):
