@@ -8,13 +8,23 @@ Choose **one** installation method per client. After installing, open a fresh se
 
 ## Quick start
 
-[Choose a client and copy the command](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker). For a fresh Codex install, run this in a trusted directory on your computer.
+[Choose your client and operating system](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) or use the Codex example below. The installer and the packaged server require **no separate Node.js or Python installation**. Your coding agent still needs its own prerequisites. Put its CLI on PATH if your integration uses it.
+
+The commands download and run code as your user. Review the [shell script](../site/install.sh), [PowerShell script](../site/install.ps1) and [release](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) before you run them. The scripts verify the native archive against a pinned SHA-256 before unpacking it. Only accept client prompts you trust. Mac builds lack notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch.
+
+**macOS (Apple silicon or Intel) and Linux x64 · Terminal**
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- codex
 ```
 
-You need **Node.js 22+, npm with npx, tar** and the target CLI on PATH where applicable. Builds are available for Apple silicon and Intel Macs, Windows x64 and Linux x64 (built on Ubuntu 24.04). The Mac builds lack Apple notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch. Review the [release](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) and any npm or client trust prompts.
+**Windows x64 · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) codex
+```
+
+On macOS or Linux use a POSIX shell, curl, tar with gzip, shasum or sha256sum, and standard command-line utilities. The Linux binary is built on Ubuntu 24.04. On Windows use 64-bit Windows PowerShell 5.1 or PowerShell 7 with the system curl.exe and tar.exe. For other platforms, see [local builds](#build-locally).
 
 Replace the last word to select the integration. A successful setup prints a local summary. Restart your client and check its plugin list.
 
@@ -30,20 +40,36 @@ Replace the last word to select the integration. A successful setup prints a loc
 
 ### First report
 
-[See an example with synthetic data](https://korolevevgo-hub.github.io/AI-Tweaker/report.html). For your own report, run the following command and open the new file in the current folder.
+[See a sample with synthetic data](https://korolevevgo-hub.github.io/AI-Tweaker/report.html). To check your computer without registering a plugin, run the command for your OS and open the new file in the current folder.
+
+**macOS and Linux · Terminal**
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --html ai-tweaker.html
+curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- report --html ai-tweaker.html
+```
+
+**Windows x64 · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) report --html ai-tweaker.html
 ```
 
 The bars compare logical sizes. **To review** includes fully measured caches and logs, including debug logs. It is an estimate, not guaranteed reclaimed space. The rest falls outside the cleanup selection. Installed plugins may contribute to an agent’s total. Partial results are flagged. The report never cleans up, launches configured MCP services or asks a model. Review the summary before sharing it.
 
 - Add `--html NEW.html` to an install or report command to save the same scan. Existing files are preserved. Omit it for terminal output only.
 - Set `--lang ru` or `--lang en` to override the report language. Add `--no-report` to skip the scan during setup.
-- Use `--dry-run` to inspect the selected build and destination before registering anything. npx itself can still download the launcher.
-- The launcher pins SHA-256 digests for the native archives. To supply a pre-downloaded archive from that same release, add `--bundle /path/to/bundle.tar.gz`. Verify downloads against `SHA256SUMS`. npm may cache the launcher.
+- Use `--dry-run` to inspect the selected build and destination before registering anything. The one-line commands still fetch the installer script.
+- To use a local archive, add `--bundle /path/to/bundle.tar.gz`. For offline use, save and inspect the script as well. Run `sh ./install.sh report --bundle /path/to/bundle.tar.gz` or `.\install.ps1 report --bundle C:\path\to\bundle.tar.gz` if your Windows policy permits it. Use the archive for your OS and CPU from the same release. The scripts also verify local archives.
 
 Keep the generated source folder under `~/.local/share/ai-tweaker/plugins/0.3.0/<target>/` in place. All manual JSON formats share the `mcp` directory. Cursor, Vibe and OpenHands use their own plugin folders listed below. A different existing folder is left intact. If switching from an earlier marketplace, plugin or manual server, review and disconnect that integration first. Use `report` to inspect your computer without switching.
+
+### Optional npx installer
+
+If you already use Node.js 22+, npm and tar, the same targets and arguments work with the original launcher. npm may cache it. For the standalone server on macOS, use [Homebrew](#homebrew-on-macos).
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+```
 
 ## Homebrew on macOS
 
@@ -224,5 +250,6 @@ Share only the information you choose. For example, save a reviewed summary outs
 ## Scope, testing and removal
 
 - Storage checks cover known personal paths for Claude, Codex, Cursor, Copilot, Gemini, Qwen, GigaCode, Kimi, Aider and Continue. MCP diagnostics compare personal Codex, Claude Code, Gemini CLI, Cursor, Qwen Code and GigaCode settings. Permission checks cover Codex and Claude Code. The client you use to run these checks can be different.
-- We tested the 0.3.0 launcher in disposable Codex, Qwen Code and GigaCode profiles on Apple silicon. We also tested installation and discovery on macOS with Apple silicon in disposable Codex, Copilot CLI, Gemini CLI, Qwen Code and GigaCode profiles. For Copilot we also started the registered executable directly. The remaining integrations are based on their documented formats. Intel Mac, Windows and Linux builds still need client testing.
+- On Apple silicon we tested the shell and npx installers in disposable Codex, Qwen Code and GigaCode profiles. We also tested the original Gemini CLI and Copilot CLI packages. For Copilot we verified registration and launched its configured executable separately. Other client integrations follow their documented formats.
+- The native installer workflow checks the report, Cursor files and manual MCP setup on all four builds. End-to-end tests with real clients on Intel Mac, Windows and Linux are still pending.
 - To remove an integration, uninstall the plugin or extension through the same client. Remove its local marketplace registration if you added it just for AI Tweaker. For a manual connection, remove only the `ai-tweaker` server entry and any skills you imported. Keep shared folders until every dependent client has disconnected.

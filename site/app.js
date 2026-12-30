@@ -79,6 +79,30 @@ function updatePluginGuide() {
 pluginClient.addEventListener('change', updatePluginGuide);
 updatePluginGuide();
 
+// Choose once across both panels. A command can target a different computer.
+for (const group of document.querySelectorAll('.setup-modes')) {
+  group.append(byId('setup-methods').content.cloneNode(true));
+}
+const setupMethods = document.querySelectorAll('.setup-modes button');
+function selectSetupMethod(selected) {
+  for (const button of setupMethods) {
+    button.setAttribute('aria-pressed', String(button.dataset.method === selected.method));
+  }
+  const note = {
+    shell: 'Terminal · No Node.js or Python required',
+    windows: 'PowerShell · No Node.js or Python required',
+    npx: 'Node.js 22+ · npm · tar'
+  }[selected.method];
+  for (const code of document.querySelectorAll('.terminal code span')) code.textContent = selected.launcher;
+  for (const label of document.querySelectorAll('.requirements span')) label.textContent = note;
+  for (const copy of document.querySelectorAll('.terminal button[data-click^="copy_"]')) copy.textContent = 'Copy';
+}
+for (const button of setupMethods) {
+  button.addEventListener('click', () => selectSetupMethod(button.dataset));
+}
+const initialMethod = picker.dataset.os === 'windows' ? 'windows' : 'shell';
+selectSetupMethod(document.querySelector('[data-method="' + initialMethod + '"]').dataset);
+
 // Only copy the command the visitor can see. Keep it selectable in offline previews.
 for (const button of document.querySelectorAll('button[data-click^="copy_"]')) {
   const command = byId(button.getAttribute('aria-describedby'));

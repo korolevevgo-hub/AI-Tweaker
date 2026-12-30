@@ -4,6 +4,7 @@ import json
 import runpy
 import tempfile
 import unittest
+from html import escape
 from pathlib import Path
 
 
@@ -153,12 +154,13 @@ class OfflineGuideTests(unittest.TestCase):
             (site / "styles.css").touch()
             page = site / "index.html"
             tap = checker["TAP_GUIDE"]
-            valid = [repo, guide, tap]
+            valid = [repo, guide, tap] + [f"{repo}/blob/main/site/{name}" for name in checker["NATIVE_INSTALLERS"]]
             page.write_text(markup(STABLE) + "".join(map(link, valid)))
             checker["check"](site=site)
             for broken in (
                 link(repo + "-other"), link(repo + "/issues"), link(guide + "#unknown"),
-                link(guide + "?tracking=1"), link(repo + "/blob/main/extensions/INSTALL.md"),
+                link(guide + "?tracking=1"), link(repo + "/blob/other/extensions/INSTALL.md"),
+                link(repo + "/blob/main/site/install.sh?source=other"), link(repo + "/blob/main/site/install.cmd"),
                 link(guide).replace('referrerpolicy="no-referrer"', ""),
                 link(tap + "-other"), link(tap).replace('referrerpolicy="no-referrer"', ""),
                 link(repo).replace("no-referrer", "origin"),
@@ -174,7 +176,9 @@ class OfflineGuideTests(unittest.TestCase):
         options = "".join(f'<option data-guide="{slug}" data-target="{target}">Client</option>'
                           for target, slug in checker["PLUGIN_TARGETS"].items())
         commands = "".join(f'<code id="{key}">{text}</code>' for key, text in checker["PLUGIN_COMMANDS"].items())
-        picker = f'<select id="plugin-client">{options}</select>' + commands
+        methods = "".join(f'<button data-method="{key}" data-launcher="{escape(text)}"></button>'
+                          for key, text in checker["PLUGIN_LAUNCHERS"].items())
+        picker = f'<select id="plugin-client">{options}</select>' + commands + methods
         validate(markup(STABLE) + picker + fallback)
         for broken in (
             picker, picker.replace('data-guide="codex"', "") + fallback,
@@ -185,13 +189,31 @@ class OfflineGuideTests(unittest.TestCase):
             *(picker.replace(f'data-target="{client}"', 'data-target="mcp"') + fallback
               for client in ("kilo", "opencode", "zed")),
             picker.replace("npx https://github.com", "npx https://example.org") + fallback,
+            picker.replace("install.sh | sh", "unsafe.sh | sh") + fallback,
+            picker.replace("install.ps1", "other.ps1") + fallback,
+            picker.replace("curl -fsSL", "curl -k") + fallback,
+            picker.replace(methods, "") + fallback, picker + methods + fallback,
             picker.replace("report --html", "codex --html") + fallback,
-            picker.replace("ai-tweaker-setup.tgz codex", "ai-tweaker-setup.tgz codex; echo hi") + fallback,
+            picker.replace("sh -s -- codex", "sh -s -- codex; echo hi") + fallback,
             picker + fallback.replace(guide, checker["PROJECT"]),
             picker + fallback.replace(guide, guide + "#codex"),
         ):
             with self.subTest(broken=broken), self.assertRaises(ValueError):
                 validate(markup(STABLE) + broken)
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            (site / "styles.css").touch()
+            (site / "index.html").write_text(markup(STABLE) + picker + fallback)
+            for name in checker["NATIVE_INSTALLERS"]:
+                with self.assertRaisesRegex(ValueError, "Missing native installer"):
+                    checker["check"](site=site)
+                (site / name).write_text("# Test installer")
+            checker["check"](site=site)
+            for name in ("extra.sh", "extra.ps1", "install.bat", "install.sh.txt"):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Unexpected entry"):
+                    (site / name).touch()
+                    checker["check"](site=site)
+                (site / name).unlink()
 
     def test_links_between_pages(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -144,7 +144,7 @@ const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'in
   'meta', 'param', 'source', 'track', 'wbr']);
 const parents = [];
 const sections = new Set();
-const setup = 'npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz';
+const setup = 'curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s --';
 const copyCommands = new Map([
   ['plugin-command', ['plugins', setup + ' codex']],
   ['report-command', ['plugins', setup + ' report --html ai-tweaker.html']],
@@ -172,7 +172,7 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
     const [where, command] = copyCommands.get(id);
     assert.equal(section, where);
     const code = html.split(`<code id="${id}">`)[1]?.split('</code>')[0];
-    assert.equal(code?.replace(/<\/?b\b[^>]*>/g, ''), command, 'Check command ' + id);
+    assert.equal(code?.replace(/<\/?(?:b|span)\b[^>]*>/g, ''), command, 'Check command ' + id);
     copyCommands.delete(id);
   }
   if (['a', 'label', 'select', 'details', 'button'].includes(tag) && !markup.includes('id="site-')) {
@@ -227,7 +227,7 @@ expectClick(hit('hero', 'private'), 'hero', 'content', 'content');
 const spoofedLink = { localName: 'a', dataset: { asset: 'private-file.exe' } };
 const unknown = hit('hero', 'download', null, { 'a, button, input, summary': spoofedLink });
 expectClick(unknown, 'hero', 'content', 'link');
-assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id|korolevevgo-hub\/|brew install|npx |--html/);
+assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id|korolevevgo-hub\/|install\.(?:sh|ps1)|brew install|npx |curl |scriptblock|--html/);
 
 const other = visit({ store, path: '/AI-Tweaker/index.html' });
 assert.equal(other.scripts.length, 1);
