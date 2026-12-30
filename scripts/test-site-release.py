@@ -139,12 +139,12 @@ class OfflineGuideTests(unittest.TestCase):
             site = Path(directory)
             (site / "styles.css").touch()
             page = site / "index.html"
-            valid = [repo, guide, guide + "#codex", guide + "#qwen-code", guide + "#gigacode"]
+            valid = [repo, guide]
             page.write_text(markup(STABLE) + "".join(map(link, valid)))
             checker["check"](site=site)
             for broken in (
                 link(repo + "-other"), link(repo + "/issues"), link(guide + "#unknown"),
-                link(guide + "?tracking=1"), link(repo + "/blob/main/extensions/README.md"),
+                link(guide + "?tracking=1"), link(repo + "/blob/main/extensions/INSTALL.md"),
                 link(guide).replace('referrerpolicy="no-referrer"', ""),
                 link(repo).replace("no-referrer", "origin"),
                 f'<img src="{guide}">', f'<link rel="stylesheet" href="{repo}">',
@@ -152,6 +152,22 @@ class OfflineGuideTests(unittest.TestCase):
                 with self.subTest(broken=broken), self.assertRaises(ValueError):
                     page.write_text(markup(STABLE) + broken)
                     checker["check"](site=site)
+
+    def test_plugin_picker_uses_only_known_sections_and_has_an_offline_fallback(self):
+        guide = checker["PLUGIN_GUIDE"]
+        fallback = f'<a id="plugin-guide" href="{guide}" referrerpolicy="no-referrer">Guide</a>'
+        options = "".join(f'<option data-guide="{slug}">Client</option>' for slug in checker["PLUGIN_SECTIONS"])
+        picker = f'<select id="plugin-client">{options}</select>'
+        validate(markup(STABLE) + picker + fallback)
+        for broken in (
+            picker, picker.replace('data-guide="codex"', "") + fallback,
+            picker.replace("codex", "unknown") + fallback,
+            picker.replace("codex", "https://example.org/") + fallback,
+            picker + fallback.replace(guide, checker["PROJECT"]),
+            picker + fallback.replace(guide, guide + "#codex"),
+        ):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                validate(markup(STABLE) + broken)
 
     def test_links_between_pages(self):
         with tempfile.TemporaryDirectory() as directory:

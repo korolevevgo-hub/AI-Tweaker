@@ -66,6 +66,16 @@ function updatePreview() {
 keepDebug.addEventListener('change', updatePreview);
 updatePreview();
 
+// Only the fragment changes. Without JavaScript the link opens the complete guide.
+const pluginClient = byId('plugin-client');
+function updatePluginGuide() {
+  const option = pluginClient.selectedOptions[0];
+  byId('plugin-guide').hash = option.dataset.guide;
+  byId('plugin-format').textContent = option.dataset.note;
+}
+pluginClient.addEventListener('change', updatePluginGuide);
+updatePluginGuide();
+
 // The fragment is the shareable state of the page, including first-launch links.
 function showSection() {
   const target = byId(location.hash.slice(1));
@@ -124,7 +134,7 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !screenshot.open) {
+  if (event.key === 'Escape' && !screenshot.open && event.target !== pluginClient) {
     document.querySelector('[data-preview]:not([hidden]) .close')?.click();
   }
 });

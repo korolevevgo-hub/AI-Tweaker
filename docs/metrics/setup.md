@@ -35,6 +35,7 @@ The Google tag sends one initial `page_view`. The website sends one `site_click`
 
 - **Download interest** — Filter `click_target=download` and group by `download_platform`. The `downloads` target opens the picker. The `guide_macos`, `guide_windows` and `guide_linux` targets open the corresponding instructions. A click does not confirm a completed download or installation.
 - **Demo use** — Filter `click_kind=switch` and group by `click_target` and `click_state`. The desktop demo uses `mcp`, `extension` and `rule`. The plugin preview uses `keep_debug`. Clicking a label and its forwarded switch activation count once.
+- **Plugin setup** — The `client_picker` and `client_guide` targets count interactions with the selector and guide. They do not include the selected client or confirm installation.
 - **FAQ interest** — Filter `click_section=faq`, `click_kind=disclosure` and `click_state=open`. A click inside the answer uses the same topic with `click_kind=content`.
 - **Potential usability issues** — Filter `click_kind=content` to find frequent clicks on cards, text and images. A click alone cannot tell you what the visitor intended.
 

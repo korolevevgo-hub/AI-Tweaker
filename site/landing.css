@@ -36,7 +36,7 @@ body { background: var(--page); }
 .modes, .github { font-size: .9rem; font-weight: 580; letter-spacing: -.015em; }
 .modes { background: var(--band); border-radius: 12px; gap: 2px; padding: 4px; color: var(--subtle); }
 .modes a, .github, .actions, .explore a, .compatibility, .compatibility b, .panel-top,
-.platform h3, .packages, .packages a, .client, .panel-foot, .guide-links, .reply, .conversation label {
+.platform h3, .packages, .packages a, .panel-foot, .guide-links, .reply, .conversation label {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -126,23 +126,27 @@ dialog, dialog form { background: var(--card); }
 .reply { margin: 1.6em 0 .6em; font-weight: 650; }
 .reply small { margin: 0 0 0 auto; font-weight: 400; }
 .conversation > p { line-height: 1.5; }
-.conversation label, .result, .client { padding-block: 1.15em; border-top: 1px solid var(--line); font-weight: 570; }
+.conversation label, .result { padding-block: 1.15em; border-top: 1px solid var(--line); font-weight: 570; }
 .conversation label { margin-top: 1.2em; cursor: pointer; }
 .result { font-size: .93em; color: var(--green); padding-bottom: 0; }
 .result svg { vertical-align: middle; margin-right: 3px; }
-.client { gap: 12px; }
-.client span { display: flex; align-items: center; gap: 5px; color: var(--subtle); margin-left: auto; font-size: .88em; font-weight: 440; }
-.client:hover, .client svg { color: var(--accent); }
-.client svg { width: 15px; height: 15px; }
-.alpha-note { margin-bottom: 17px; font-size: .94rem; line-height: 1.5; }
+#plugin-picker label { display: block; font-size: .9rem; font-weight: 600; }
+#plugin-client {
+  width: 100%; margin-top: 8px; padding: 11px 12px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--band); color: var(--ink); font: inherit;
+}
+.alpha-note, #plugin-format { margin-bottom: 18px; font-size: .94rem; line-height: 1.5; }
+#plugin-format { margin-top: 10px; font-size: .88rem; }
+#plugin-guide { height: 45px; font-size: .91rem; }
+#plugin-guide svg { width: 16px; height: 16px; }
 
 .band { border-block: 1px solid var(--line); }
 .compatibility { padding-block: clamp(26px, 3.1vw, 42px); justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: clamp(.88rem, 1.47vw, 1.18rem); }
 .compatibility span { font-size: .74rem; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; color: var(--subtle); }
 .compatibility b { letter-spacing: -.03em; font-weight: 610; white-space: nowrap; }
 .compatibility svg { width: 1.48em; height: 1.48em; }
-.compatibility .qwen { stroke: #8d68ea; fill: none; }
-.compatibility .giga { stroke: var(--green); fill: none; }
+.compatibility a { color: var(--accent); font-weight: 580; font-size: .9em; }
+.compatibility a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .explore { padding-block: clamp(17px, 2vw, 29px); justify-content: space-between; color: var(--ink); }
 .explore a { padding-block: 10px; font-weight: 550; letter-spacing: -.017em; }
 .explore svg { width: 17px; color: var(--subtle); }
@@ -209,7 +213,6 @@ dialog, dialog form { background: var(--card); }
   .packages { justify-self: start; }
   .packages a { min-height: 40px; }
   .panel-foot { gap: 13px; }
-  .client { flex-wrap: wrap; gap: 6px; }
   .conversation { font-size: .85rem; }
   .result svg { height: 15px; width: 15px; }
 }

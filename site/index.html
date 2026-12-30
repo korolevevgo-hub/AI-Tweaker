@@ -304,7 +304,7 @@
           <h1 id="plugins-title">Ask your agent<br><em>what’s left.</em></h1>
           <p class="lead">See what old agents left behind, spot duplicate MCP servers and review permissions right from your chat.</p>
           <div class="actions">
-            <a class="button primary" href="#plugin-picker" data-click="choose_plugin" aria-controls="plugin-picker"><svg aria-hidden="true"><use href="#ui-plug"/></svg>Choose a plugin</a>
+            <a class="button primary" href="#plugin-picker" data-click="choose_plugin" aria-controls="plugin-picker"><svg aria-hidden="true"><use href="#ui-plug"/></svg>Choose an agent</a>
             <a class="button plain" href="#skills" data-click="view_skills" aria-controls="skills"><svg aria-hidden="true"><use href="#ui-right"/></svg>View skills</a>
           </div>
           <p class="meta">Read-only · Local MCP · No extra API key</p>
@@ -322,23 +322,63 @@
           </div>
           <section class="window chooser" data-preview id="plugin-picker" tabindex="-1" aria-labelledby="picker-title">
             <div class="panel-top">
-              <h2 id="picker-title">Choose your client</h2>
-              <a class="close interactive" href="#plugins" aria-label="Close plugin list" data-click="close_panel"><svg aria-hidden="true"><use href="#ui-x"/></svg></a>
+              <h2 id="picker-title">Set up AI Tweaker</h2>
+              <a class="close interactive" href="#plugins" aria-label="Close setup" data-click="close_panel"><svg aria-hidden="true"><use href="#ui-x"/></svg></a>
             </div>
-            <p class="alpha-note">Build the alpha from source. Tested on Macs with Apple silicon. The setup guides are in Russian.</p>
-            <a class="client" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md#codex" data-click="guide_codex" referrerpolicy="no-referrer" hreflang="ru">Codex <span>Local marketplace <svg aria-hidden="true"><use href="#ui-open"/></svg></span></a>
-            <a class="client" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md#qwen-code" data-click="guide_qwen" referrerpolicy="no-referrer" hreflang="ru">Qwen Code <span>CLI extension <svg aria-hidden="true"><use href="#ui-open"/></svg></span></a>
-            <a class="client" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md#gigacode" data-click="guide_gigacode" referrerpolicy="no-referrer" hreflang="ru">GigaCode <span>CLI extension <svg aria-hidden="true"><use href="#ui-open"/></svg></span></a>
-            <div class="panel-foot"><a data-click="plugin_setup" href="#plugin-setup">How to build and install →</a></div>
+            <p class="alpha-note">Build the alpha from source on the computer you want to inspect.</p>
+            <div class="interactive">
+              <label for="plugin-client" data-click="client_picker">Coding agent</label>
+              <select id="plugin-client" data-click="client_picker" aria-describedby="plugin-format">
+                <optgroup label="Plugins and extensions">
+                  <option data-guide="codex" data-note="Register the bundled Codex marketplace, then install AI Tweaker. Tested on macOS with Apple silicon.">Codex</option>
+                  <option data-guide="claude-code" data-note="Load the Claude plugin for one session or install it from the included local marketplace.">Claude Code</option>
+                  <option data-guide="cursor" data-note="Place the full Cursor plugin in the local plugins folder and reload the editor.">Cursor</option>
+                  <option data-guide="claude-code" data-note="Use the Claude package. Register its local marketplace with Droid, then install AI Tweaker.">Factory Droid</option>
+                  <option data-guide="gemini-cli" data-note="Validate and install the unpacked Gemini extension. Tested on macOS with Apple silicon.">Gemini CLI</option>
+                  <option data-guide="gigacode" data-note="Install the GigaCode archive directly with the CLI. Tested on macOS with Apple silicon.">GigaCode</option>
+                  <option data-guide="kimi-code" data-note="Install the unpacked Kimi plugin. Older Kimi CLI versions can connect over local MCP.">Kimi Code</option>
+                  <option data-guide="qwen-code" data-note="Install the Qwen archive directly with the CLI. Tested on macOS with Apple silicon.">Qwen Code</option>
+                </optgroup>
+                <optgroup label="Agent Plugins">
+                  <option data-guide="agent-plugins" data-note="Use the Agent Plugins package. Add its extracted folder with the Command Code CLI.">Command Code</option>
+                  <option data-guide="agent-plugins" data-note="Install the Agent Plugins folder locally and keep it in place. The server sees files on that host.">Devin CLI</option>
+                  <option data-guide="agent-plugins" data-note="Register the local marketplace in the Agent Plugins package. Tested on macOS with Apple silicon.">GitHub Copilot CLI</option>
+                  <option data-guide="agent-plugins" data-note="Validate the Agent Plugins folder with the Antigravity CLI, then install it locally.">Google Antigravity</option>
+                  <option data-guide="agent-plugins" data-note="Import the extracted Agent Plugins folder as a Kiro power.">Kiro</option>
+                  <option data-guide="agent-plugins" data-note="Place the Agent Plugins folder in the Vibe plugins directory, then reload plugins.">Mistral Vibe</option>
+                  <option data-guide="agent-plugins" data-note="Install the Agent Plugins package where OpenHands runs. Scans inside a container cover that container.">OpenHands</option>
+                  <option data-guide="agent-plugins" data-note="Use Install Plugin from Source in the Command Palette. Check for an existing Copilot installation first.">VS Code</option>
+                </optgroup>
+                <optgroup label="Local MCP">
+                  <option data-guide="other-mcp-clients" data-note="Register the local executable with Amp’s MCP command. Add the skills separately if needed.">Amp</option>
+                  <option data-guide="other-mcp-clients" data-note="Merge the generated MCP entry into Cline’s server settings. Import the skills separately.">Cline</option>
+                  <option data-guide="other-mcp-clients" data-note="Use the generated MCP JSON in your workspace and switch to Agent mode.">Continue</option>
+                  <option data-guide="other-mcp-clients" data-note="Add the generated local server entry in the MCP settings for AI Assistant.">JetBrains AI Assistant</option>
+                  <option data-guide="other-mcp-clients" data-note="Generate the Kilo configuration and merge the server entry into your local Kilo CLI settings.">Kilo Code</option>
+                  <option data-guide="other-mcp-clients" data-note="Generate the configuration for your OpenCode version. The guide covers both v1 and v2.">OpenCode</option>
+                  <option data-guide="other-mcp-clients" data-note="Open the Cascade MCP configuration and merge the generated server entry.">Windsurf</option>
+                  <option data-guide="other-mcp-clients" data-note="Generate the Zed configuration and add it to context_servers in your settings.">Zed</option>
+                  <option data-guide="other-mcp-clients" data-note="Choose stdio and use the local executable as the command. Add the skills if your client supports them.">Other local MCP client</option>
+                </optgroup>
+                <optgroup label="Offline report only">
+                  <option data-guide="offline-report" data-note="Generate a static report locally. Review it before sharing it with Aider. There is no live MCP connection.">Aider</option>
+                </optgroup>
+              </select>
+              <p id="plugin-format" aria-live="polite"></p>
+            </div>
+            <a class="button primary" id="plugin-guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md" data-click="client_guide" referrerpolicy="no-referrer">Open setup guide <svg aria-hidden="true"><use href="#ui-open"/></svg></a>
           </section>
         </div>
       </div>
       <div class="band">
         <div class="shell compatibility">
-          <span>Available for</span>
+          <span>Connect with</span>
           <b><svg aria-hidden="true"><use href="#ui-codex"/></svg>Codex</b>
-          <b><svg class="qwen" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3.6 6.1 6.3-.1-3.5 6 2 5.2-6.2-1.3L10 22l-2.1-5.5-6.1-1.1L6 10.6 4.5 5l5.2 1z"/><path d="m8 11 4-2 4 2-1 4-5 1Z"/></svg>Qwen Code</b>
-          <b><svg class="giga" aria-hidden="true" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>GigaCode</b>
+          <b><svg aria-hidden="true"><use href="#ui-claude"/></svg>Claude Code</b>
+          <b><svg aria-hidden="true"><use href="#ui-cursor"/></svg>Cursor</b>
+          <b><svg aria-hidden="true"><use href="#ui-gemini"/></svg>Gemini CLI</b>
+          <b><svg aria-hidden="true"><use href="#ui-copilot"/></svg>Copilot</b>
+          <a href="#plugin-picker" data-click="choose_plugin" aria-label="See all coding agents">+ more</a>
         </div>
       </div>
       <nav class="shell explore" aria-label="About the plugins">
@@ -354,20 +394,21 @@
         </div>
       </section>
       <section class="shell pair info launch-guide" data-info id="plugin-setup" tabindex="-1">
-        <div><p class="eyebrow">From source · Alpha</p><h2>Run a local plugin</h2>
-          <p>Each plugin bundles three skills and a local MCP server. Your coding agent provides the model.</p>
-          <a class="guide-link" data-click="source_guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md" hreflang="ru" referrerpolicy="no-referrer">Build and install guide (RU) →</a>
+        <div><p class="eyebrow">From source · Alpha</p><h2>Connect your coding agent</h2>
+          <p>AI Tweaker runs on your computer. Your agent provides the model. The setup method depends on the client and its version.</p>
+          <p class="fine"><strong>Using Aider?</strong> Generate a static report locally and review it before sharing. You can skip the live connection steps.</p>
+          <a class="guide-link" data-click="source_guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md" referrerpolicy="no-referrer">Build and install guide →</a>
         </div>
         <ol>
-          <li>Open the linked revision on GitHub and download its source. Use Python 3.11 or later in a separate environment.</li>
-          <li>Follow the build instructions in the guide to create the archives for your system. The alpha has been tested on macOS with Apple silicon.</li>
-          <li>In Codex, register the unpacked local marketplace and install AI Tweaker from it. For Qwen Code or GigaCode, install the matching archive with the CLI.</li>
+          <li>Download the source revision shown on GitHub. Build AI Tweaker locally with Python 3.11 or later in a separate environment.</li>
+          <li>Choose your client’s plugin, the shared Agent Plugins package or a local MCP connection over stdio. Install just one of these per client.</li>
           <li>Start a new chat and ask AI Tweaker to list its capabilities. You should see six read-only tools.</li>
         </ol>
       </section>
       <section class="shell pair info" data-info id="plugin-privacy" tabindex="-1">
         <div><p class="eyebrow">Plugin FAQ</p><h2>What gets shared?</h2></div>
         <div class="questions">
+          <details data-click="plugin_privacy"><summary>Can I inspect every agent in the setup list?</summary><p>The list shows where you can use AI Tweaker. Coverage varies by check. Ask for <code>get_capabilities</code> to see which agents support storage scans, MCP checks and permission reviews.</p></details>
           <details data-click="plugin_privacy"><summary>Can the plugin delete my files?</summary><p>AI Tweaker’s six tools only inspect data and preview changes. Your coding agent may have separate access to the terminal or filesystem.</p></details>
           <details data-click="plugin_privacy"><summary>What can my model see?</summary><p>Your client may send the report to its model. Summaries can include agent names, sizes, relative configuration labels and warnings. AI Tweaker excludes full profile paths, raw settings and secrets from its reports.</p></details>
           <details data-click="plugin_privacy"><summary>Do I need a separate API key?</summary><p>No. The server runs on your computer. Your existing client handles model access and any applicable usage charges.</p></details>

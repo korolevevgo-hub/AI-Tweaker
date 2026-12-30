@@ -89,7 +89,7 @@ function hit(section, target, control, ancestors = {}) {
 
 const { get, click, scripts, commands, store, location } = visit();
 const heroLink = hit('hero', 'try_demo', 'a');
-const pluginLink = hit('plugins', 'guide_codex', 'a');
+const pluginLink = hit('plugins', 'client_guide', 'a');
 assert.equal(get('site-consent').hidden, false);
 click(heroLink);
 click(heroLink, 1);
@@ -157,7 +157,7 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
     expectClick(hit(area), area, 'content', 'content');
   }
   const key = markup.match(/data-click="([^"]+)"/)?.[1];
-  if (['a', 'label', 'details', 'button'].includes(tag) && !markup.includes('id="site-')) {
+  if (['a', 'label', 'select', 'details', 'button'].includes(tag) && !markup.includes('id="site-')) {
     assert.ok(key, 'Missing click target on ' + markup);
   }
   if (!key) continue;
@@ -167,7 +167,11 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
     const download_platform = asset.slice('ai-tweaker-'.length).split('.')[0];
     const icon = hit(section, key, null, { 'a, button, input, summary': link });
     expectClick(icon, section, 'download', 'link', { download_platform });
-  } else if (tag === 'label') {
+  } else if (tag === 'select') {
+    const select = hit(section, key, tag);
+    select.value = 'private client';
+    expectClick(select, section, key, 'content');
+  } else if (tag === 'label' && !markup.includes('for="plugin-client"')) {
     const label = {};
     const input = hit(section, key, null, { label });
     input.localName = 'input';
@@ -194,7 +198,7 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
 assert.equal(parents.length, 0, 'Unclosed tags can change the click section');
 assert.deepEqual(sections, new Set(['header', 'hero', 'demo', 'support', 'platforms', 'plugins',
   'faq', 'footer', 'screenshot']));
-expectClick(pluginLink, 'plugins', 'guide_codex', 'link');
+expectClick(pluginLink, 'plugins', 'client_guide', 'link');
 expectClick(hit('plugins', 'private', 'a'), 'plugins', 'content', 'link');
 expectClick(hit('plugins', 'guide_windows', 'a'), 'plugins', 'content', 'link');
 for (const button of [1, 2, 3]) expectClick(heroLink, 'hero', 'try_demo', 'link', {}, button);

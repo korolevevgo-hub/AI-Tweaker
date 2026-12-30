@@ -13,10 +13,12 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "korolevevgo-hub/AI-Tweaker"
 PROJECT = f"https://github.com/{REPO}"
 RELEASES = f"{PROJECT}/releases"
-PLUGIN_GUIDE = f"{PROJECT}/blob/331302c86dab065c16e031b73554f5a3e286b101/extensions/README.md"
-PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE} | {
-    f"{PLUGIN_GUIDE}#{slug}" for slug in ("codex", "qwen-code", "gigacode")
+PLUGIN_GUIDE = f"{PROJECT}/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md"
+PLUGIN_SECTIONS = {
+    "codex", "claude-code", "cursor", "gemini-cli", "kimi-code", "qwen-code", "gigacode",
+    "agent-plugins", "other-mcp-clients", "offline-report",
 }
+PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE}
 STABLE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 CANDIDATE = re.compile(STABLE.pattern + r"-rc\.[1-9][0-9]*")
 DESKTOP = {
@@ -32,6 +34,8 @@ class Website(HTMLParser):
         self.links = []
         self.sections = []
         self.release_links = []
+        self.in_picker = False
+        self.guide_sections = set()
         self.version = ""
         self.in_version = False
         self.badge = ""
@@ -53,6 +57,12 @@ class Website(HTMLParser):
                 self.in_version = True
             if key == "version" and tag == "p":
                 self.in_badge = True
+        if tag == "select":
+            self.in_picker = values.get("id") == "plugin-client"
+        if tag == "option" and self.in_picker:
+            self.guide_sections.add(values.get("data-guide"))
+        if values.get("id") == "plugin-guide" and (tag != "a" or values.get("href") != PLUGIN_GUIDE):
+            raise ValueError("The client picker needs a fallback link to the full setup guide.")
         if tag == "section":
             self.sections.append(values.get("data-click-section"))
         if "src" in values:
@@ -79,6 +89,8 @@ class Website(HTMLParser):
             self.links.append(values["href"])
 
     def handle_endtag(self, tag):
+        if tag == "select":
+            self.in_picker = False
         if tag == "p":
             self.in_badge = False
         if tag == "a":
@@ -97,6 +109,9 @@ class Website(HTMLParser):
             self.version += data
 
     def check_downloads(self):
+        if "plugin-client" in self.ids:
+            if "plugin-guide" not in self.ids or self.guide_sections != PLUGIN_SECTIONS:
+                raise ValueError("Expected the complete setup guide and all supported plugin sections.")
         if CANDIDATE.fullmatch(self.version):
             if self.badge.strip() != f"Release candidate {self.version}":
                 raise ValueError("Label the featured version as a release candidate.")
