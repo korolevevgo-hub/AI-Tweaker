@@ -144,6 +144,12 @@ const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'in
   'meta', 'param', 'source', 'track', 'wbr']);
 const parents = [];
 const sections = new Set();
+const brewCommands = new Map([
+  ['brew-app', ['platforms', 'brew install --cask korolevevgo-hub/tap/ai-tweaker']],
+  ['brew-mcp', ['plugins', 'brew install korolevevgo-hub/tap/ai-tweaker-mcp']],
+  ['brew-config', ['plugins', 'ai-tweaker-mcp --config mcp']],
+  ['brew-path', ['plugins', 'echo "$(brew --prefix)/bin/ai-tweaker-mcp"']]
+]);
 for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
   if (closing) {
     assert.equal(parents.pop()?.tag, tag, 'Unexpected closing tag ' + markup);
@@ -157,6 +163,14 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
     expectClick(hit(area), area, 'content', 'content');
   }
   const key = markup.match(/data-click="([^"]+)"/)?.[1];
+  if (key?.startsWith('copy_')) {
+    const id = markup.match(/aria-describedby="([^"]+)"/)?.[1];
+    assert.ok(brewCommands.has(id), 'Missing or duplicate command for ' + markup);
+    const [where, command] = brewCommands.get(id);
+    assert.equal(section, where);
+    assert.ok(html.includes(`<code id="${id}">${command}</code>`), 'Check Homebrew command ' + id);
+    brewCommands.delete(id);
+  }
   if (['a', 'label', 'select', 'details', 'button'].includes(tag) && !markup.includes('id="site-')) {
     assert.ok(key, 'Missing click target on ' + markup);
   }
@@ -196,6 +210,7 @@ for (const [markup, closing, tag] of html.matchAll(/<(\/?)([\w-]+)[^>]*>/g)) {
   }
 }
 assert.equal(parents.length, 0, 'Unclosed tags can change the click section');
+assert.equal(brewCommands.size, 0, 'Every Homebrew command needs a copy button');
 assert.deepEqual(sections, new Set(['header', 'hero', 'demo', 'support', 'platforms', 'plugins',
   'faq', 'footer', 'screenshot']));
 expectClick(pluginLink, 'plugins', 'client_guide', 'link');
@@ -208,7 +223,7 @@ expectClick(hit('hero', 'private'), 'hero', 'content', 'content');
 const spoofedLink = { localName: 'a', dataset: { asset: 'private-file.exe' } };
 const unknown = hit('hero', 'download', null, { 'a, button, input, summary': spoofedLink });
 expectClick(unknown, 'hero', 'content', 'link');
-assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id/);
+assert.doesNotMatch(JSON.stringify(commands()), /secret|private|ai-tweaker-|\.dmg|distinct_id|korolevevgo-hub\/tap|brew install/);
 
 const other = visit({ store, path: '/AI-Tweaker/index.html' });
 assert.equal(other.scripts.length, 1);

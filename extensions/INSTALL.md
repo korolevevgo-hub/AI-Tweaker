@@ -1,10 +1,31 @@
 # Use AI Tweaker in your coding agent
 
-**Plugin preview 0.2.0** · [Build locally](#build-locally) · [Русская инструкция](README.md)
+**Plugin preview 0.2.0** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
 
 Ask your agent “Which tools left data on this computer?” or “Do any of my MCP servers point to the same place?” AI Tweaker runs on the computer that starts the server. It uses stdio, opens no port and needs no separate model key or desktop app. A remote workspace or container sees its own files.
 
 Choose **one** installation method per client. After installing, open a fresh session and ask “Call only AI Tweaker’s `get_capabilities` and list the available tools.” Expect six read-only tools. Your client can send reports to its model and may have separate file and terminal permissions. Only approve the access you intend to give it.
+
+## Homebrew on macOS
+
+The [AI Tweaker tap](https://github.com/korolevevgo-hub/homebrew-tap) installs the standalone server. It leaves client settings unchanged. If you want the three bundled skills, choose a [client package](#client-packages) instead. Register the server only once per client.
+
+```sh
+brew install korolevevgo-hub/tap/ai-tweaker-mcp
+```
+
+For [Codex](https://developers.openai.com/codex/mcp/), run the following in Terminal.
+
+```sh
+codex mcp add ai-tweaker -- "$(brew --prefix)/bin/ai-tweaker-mcp"
+codex mcp get ai-tweaker
+```
+
+For **other stdio clients**, run `ai-tweaker-mcp --config mcp` to print a JSON example. Choose the [format for your client](#other-mcp-clients) and merge only the `ai-tweaker` entry. If your client asks for a command instead, paste the output of `echo "$(brew --prefix)/bin/ai-tweaker-mcp"` and leave the arguments empty.
+
+Update with `brew upgrade ai-tweaker-mcp` and restart the client. Before uninstalling, disconnect the server in each client (`codex mcp remove ai-tweaker` for the manual Codex setup above), then run `brew uninstall ai-tweaker-mcp`.
+
+## Client packages
 
 | Client | Package to build |
 | --- | --- |
@@ -16,7 +37,7 @@ Choose **one** installation method per client. After installing, open a fresh se
 
 ## Build locally
 
-The alpha ships as source. In the GitHub file view, open **Browse files** at this revision and download the source ZIP from **Code**, or use a checkout containing this guide. Build on your target OS and architecture. In a terminal at the repository root, use Python 3.11+ in a dedicated environment. The following example uses macOS or Linux.
+Build the plugin packages from source. In the GitHub file view, open **Browse files** at this revision and download the source ZIP from **Code**, or use a checkout containing this guide. Build on your target OS and architecture. In a terminal at the repository root, use Python 3.11+ in a dedicated environment. The following example uses macOS or Linux.
 
 ```sh
 python3.12 -m venv build/extension-venv
@@ -123,7 +144,7 @@ gigacode mcp list
 
 ## Other MCP clients
 
-[Build](#build-locally) and extract `agent-plugin`. Run the following in the extracted `ai-tweaker` folder, replacing `mcp` with the format for your client. On Windows use `.\bin\ai-tweaker-mcp.exe`.
+With [Homebrew](#homebrew-on-macos), run `ai-tweaker-mcp --config mcp` from any directory. For a local build, [build](#build-locally) and extract `agent-plugin`, then run the following in the extracted `ai-tweaker` folder. In either case, replace `mcp` with the format for your client. On Windows use `.\bin\ai-tweaker-mcp.exe`.
 
 ```sh
 ./bin/ai-tweaker-mcp --config mcp

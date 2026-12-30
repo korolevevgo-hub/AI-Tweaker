@@ -139,13 +139,15 @@ class OfflineGuideTests(unittest.TestCase):
             site = Path(directory)
             (site / "styles.css").touch()
             page = site / "index.html"
-            valid = [repo, guide]
+            tap = checker["TAP_GUIDE"]
+            valid = [repo, guide, tap]
             page.write_text(markup(STABLE) + "".join(map(link, valid)))
             checker["check"](site=site)
             for broken in (
                 link(repo + "-other"), link(repo + "/issues"), link(guide + "#unknown"),
                 link(guide + "?tracking=1"), link(repo + "/blob/main/extensions/INSTALL.md"),
                 link(guide).replace('referrerpolicy="no-referrer"', ""),
+                link(tap + "-other"), link(tap).replace('referrerpolicy="no-referrer"', ""),
                 link(repo).replace("no-referrer", "origin"),
                 f'<img src="{guide}">', f'<link rel="stylesheet" href="{repo}">',
             ):

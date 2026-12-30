@@ -79,7 +79,7 @@
             <div class="panel-top">
               <h2 id="picker-title">Set up AI Tweaker</h2>
             </div>
-            <p class="alpha-note">Build the alpha from source on the computer you want to inspect.</p>
+            <p class="alpha-note">Build the plugin from source on the computer you want to inspect.</p>
             <div class="interactive">
               <label for="plugin-client" data-click="client_picker">Coding agent</label>
               <select id="plugin-client" data-click="client_picker" aria-describedby="plugin-format">
@@ -122,6 +122,29 @@
               <p id="plugin-format" aria-live="polite"></p>
             </div>
             <a class="button primary" id="plugin-guide" href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md" data-click="client_guide" referrerpolicy="no-referrer">Open setup guide <svg aria-hidden="true"><use href="#ui-open"/></svg></a>
+            <a class="brew-link" href="#mcp-homebrew" aria-controls="mcp-homebrew" data-click="homebrew">Homebrew for MCP on macOS&nbsp;→</a>
+          </section>
+          <section class="window chooser" data-preview id="mcp-homebrew" tabindex="-1" aria-labelledby="mcp-brew-title">
+            <div class="panel-top">
+              <h2 id="mcp-brew-title">Homebrew for MCP</h2>
+              <a class="close interactive" href="#plugin-picker" aria-label="Return to agent setup" data-click="close_panel"><svg aria-hidden="true"><use href="#ui-x"/></svg></a>
+            </div>
+            <p>On macOS, run this in Terminal to install the local server from <a data-click="tap_guide" href="https://github.com/korolevevgo-hub/homebrew-tap#readme" referrerpolicy="no-referrer">our tap</a>. Plugins and skills are separate.</p>
+            <div class="brew-command">
+              <code id="brew-mcp">brew install korolevevgo-hub/tap/ai-tweaker-mcp</code>
+              <button type="button" class="interactive" data-click="copy_brew" aria-describedby="brew-mcp" aria-live="polite">Copy</button>
+            </div>
+            <p>Generate a server entry for clients using <code>mcpServers</code>.</p>
+            <div class="brew-command">
+              <code id="brew-config">ai-tweaker-mcp --config mcp</code>
+              <button type="button" class="interactive" data-click="copy_config" aria-describedby="brew-config" aria-live="polite">Copy</button>
+            </div>
+            <p>Add the entry to your agent’s settings, or register a stdio server with the path printed by this command.</p>
+            <div class="brew-command">
+              <code id="brew-path">echo "$(brew --prefix)/bin/ai-tweaker-mcp"</code>
+              <button type="button" class="interactive" data-click="copy_path" aria-describedby="brew-path" aria-live="polite">Copy</button>
+            </div>
+            <p>Start a new chat and ask for <code>get_capabilities</code>. Expect six read-only tools. Aider uses an offline report instead.</p>
           </section>
           <div class="window interactive" id="plugin-demo" data-preview tabindex="-1">
             <div class="bar">
@@ -207,12 +230,25 @@
               <a class="close interactive" href="#desktop" aria-label="Close downloads" data-click="content"><svg aria-hidden="true"><use href="#ui-x"/></svg></a>
             </div>
             <div class="platform" data-os="macos">
-              <h3><svg aria-hidden="true"><use href="#apple"/></svg>macOS</h3>
-              <p>Not notarized by Apple. <a href="#launch-macos" data-click="guide_macos">Mac first launch →</a></p>
-              <div class="packages">
+              <div class="mac-head">
+                <h3><svg aria-hidden="true"><use href="#apple"/></svg>macOS</h3>
+                <nav class="mac-method interactive" aria-label="macOS installation">
+                  <a href="#mac-download" data-click="mac_download">Download</a>
+                  <a href="#homebrew" data-click="homebrew">Homebrew</a>
+                </nav>
+              </div>
+              <div class="packages" id="mac-download">
                 <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-macos-arm64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Apple silicon DMG">Apple silicon<svg aria-hidden="true"><use href="#arrow"/></svg></a>
                 <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-macos-x86_64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Intel DMG">Intel<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
+              <div id="homebrew">
+                <p>Run in Terminal. <a data-click="tap_guide" href="https://github.com/korolevevgo-hub/homebrew-tap#readme" referrerpolicy="no-referrer">Our Homebrew tap</a> picks the right build for your Mac.</p>
+                <div class="brew-command">
+                  <code id="brew-app">brew install --cask korolevevgo-hub/tap/ai-tweaker</code>
+                  <button type="button" class="interactive" data-click="copy_brew" aria-describedby="brew-app" aria-live="polite">Copy</button>
+                </div>
+              </div>
+              <p>Not notarized by Apple. <a href="#launch-macos" data-click="guide_macos">Mac first launch →</a></p>
             </div>
             <div class="platform" data-os="windows">
               <h3><svg aria-hidden="true"><use href="#windows"/></svg>Windows</h3>
@@ -335,6 +371,7 @@
           <div class="questions">
             <details id="launch-macos" name="launch" data-click="launch_macos">
               <summary><svg aria-hidden="true"><use href="#apple"/></svg>macOS</summary>
+              <p><strong>Installed with <a href="#homebrew" data-click="homebrew">Homebrew</a>?</strong> Homebrew verifies the download and installs the app. Open AI Tweaker from Applications and go straight to step 3 if macOS warns you.</p>
               <ol>
                 <li>The Mac build has an ad hoc signature and hasn’t been notarized by Apple. Check <strong>Apple menu → About This Mac</strong>. In Terminal, run the command for your chip. Continue only if the result is <code>OK</code>.
                   <div class="chip">Apple silicon</div>

@@ -72,9 +72,27 @@ function updatePluginGuide() {
   const option = pluginClient.selectedOptions[0];
   byId('plugin-guide').hash = option.dataset.guide;
   byId('plugin-format').textContent = option.dataset.note;
+  document.querySelector('.brew-link').hidden = option.dataset.guide === 'offline-report';
 }
 pluginClient.addEventListener('change', updatePluginGuide);
 updatePluginGuide();
+
+// Only copy the command the visitor can see. Keep it selectable in offline previews.
+for (const button of document.querySelectorAll('.brew-command button')) {
+  const command = byId(button.getAttribute('aria-describedby'));
+  let reset;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      button.textContent = 'Copied';
+    } catch {
+      window.getSelection()?.selectAllChildren(command);
+      button.textContent = 'Copy manually';
+    }
+    clearTimeout(reset);
+    reset = setTimeout(() => { button.textContent = 'Copy'; }, 3000);
+  });
+}
 
 // The fragment is the shareable state of the page, including first-launch links.
 function showSection() {
@@ -92,6 +110,13 @@ function showSection() {
     if (link.hash === '#' + surface.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  const macMethod = target?.closest('#homebrew') || byId('mac-download');
+  for (const link of document.querySelectorAll('.mac-method a')) {
+    const panel = byId(link.hash.slice(1));
+    panel.hidden = panel !== macMethod;
+    if (panel.hidden) link.removeAttribute('aria-current');
+    else link.setAttribute('aria-current', 'true');
+  }
   byId('back-to-top').hash = surface.id;
   for (const link of surface.querySelectorAll('[aria-controls]')) {
     const panel = byId(link.getAttribute('aria-controls'));
@@ -105,8 +130,8 @@ function showSection() {
   if (info) {
     info.focus({ preventScroll: true });
     info.scrollIntoView();
-  } else if (target === preview) {
-    preview.focus({ preventScroll: true });
+  } else if (target === preview || target?.matches('#homebrew, #mac-download')) {
+    if (target === preview) preview.focus({ preventScroll: true });
     preview.scrollIntoView({ block: 'nearest' });
   } else if (surface === target || target === document.body) {
     window.scrollTo(0, 0);
@@ -135,7 +160,8 @@ document.addEventListener('click', event => {
   }
   if (link.matches('.close')) {
     const panel = link.closest('[data-preview]');
-    document.querySelector('.actions [aria-controls="' + panel.id + '"]').focus({ preventScroll: true });
+    const opener = document.querySelector('[aria-controls="' + panel.id + '"]');
+    (opener.hidden ? pluginClient : opener).focus({ preventScroll: true });
   }
 });
 document.addEventListener('keydown', event => {
