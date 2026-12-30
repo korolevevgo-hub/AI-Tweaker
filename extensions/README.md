@@ -1,0 +1,136 @@
+# AI Tweaker для ИИ-агентов
+
+[Установка по клиентам и команды для сборки на английском](INSTALL.md)
+
+Версия плагинов 0.2.0 для предварительного тестирования AI Tweaker 2.0. В каждом пакете есть три навыка и локальный MCP-сервер с шестью инструментами только для чтения. Агент сам запускает его через стандартные потоки ввода и вывода (stdio). Для готовой сборки не нужны отдельный Python, запущенное приложение AI Tweaker или дополнительный ключ модели.
+
+Установку и обнаружение навыков проверили на macOS с Apple Silicon в Codex CLI, GitHub Copilot CLI, Gemini CLI, Qwen Code и GigaCode. В Copilot CLI проверили регистрацию сервера и отдельно запустили указанный им исполняемый файл. Остальные варианты подготовлены по документации клиентов. Сборка локальная, без подписи Developer ID и нотариализации Apple. На других платформах работу в клиентах пока не проверяли.
+
+## Установка
+
+[Соберите пакет](#сборка-и-тестирование) и выберите один вариант подключения. Команды ниже выполняются из корня репозитория. Архивы разных клиентов распаковывайте в отдельные пустые каталоги. Не переносите исполняемый файл без папки `bin/_internal`.
+
+| Клиент | Пакет и способ подключения |
+| --- | --- |
+| [Claude Code и Factory Droid](INSTALL.md#claude-code) | `claude`, локальный каталог плагинов |
+| [Cursor](INSTALL.md#cursor) | `cursor`, распакованная папка плагина |
+| [Gemini CLI](INSTALL.md#gemini-cli) и [Kimi Code](INSTALL.md#kimi-code) | `gemini` или `kimi`, расширение из локальной папки |
+| [Copilot CLI, VS Code, Kiro, Antigravity, Mistral Vibe, OpenHands, Devin CLI, Command Code](INSTALL.md#agent-plugins) | `agent-plugin`, общий формат Agent Plugins 1.0 |
+| [Cline, Continue, JetBrains, Zed, OpenCode, Windsurf, Kilo Code, Amp и другие клиенты со stdio](INSTALL.md#other-mcp-clients) | `agent-plugin`, ручное подключение MCP |
+| [Aider и текстовые клиенты](INSTALL.md#offline-report) | Отдельный отчёт без подключения к MCP |
+
+Из папки распакованного `agent-plugin` запустите `./bin/ai-tweaker-mcp --config mcp`, чтобы получить готовый фрагмент JSON. Для других форматов используйте `--config vscode`, `zed`, `opencode`, `opencode-v1` или `kilo`. Команда показывает абсолютный путь к локальному серверу и не меняет настройки. Переносите только запись `ai-tweaker`, сохраняя остальные серверы.
+
+Для отдельного отчёта запустите `./bin/ai-tweaker-mcp --report agents`, `--report mcp`, `--report permissions` или `--storage claude`. Проверьте результат перед отправкой модели. В удалённой среде сервер видит данные этой среды.
+
+Список клиентов для подключения и список проверяемых профилей отличаются. Точные границы каждой проверки возвращает `get_capabilities`.
+
+### Codex
+
+Архив содержит локальный каталог плагинов Codex. При первой установке распакуйте его в постоянную папку, зарегистрируйте каталог и включите AI Tweaker.
+
+```sh
+mkdir -p "$HOME/.local/share/ai-tweaker"
+tar -xzf "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.2.0-darwin-arm64.tar.gz" -C "$HOME/.local/share/ai-tweaker"
+codex plugin marketplace add "$HOME/.local/share/ai-tweaker/ai-tweaker-codex"
+codex plugin add ai-tweaker@ai-tweaker-local
+codex plugin list --marketplace ai-tweaker-local --json
+```
+
+Для установленного плагина поля `installed` и `enabled` должны быть равны `true`. Сохраните распакованный каталог на месте. Откройте новый локальный чат Codex. Если инструменты не появились, перезапустите приложение, как описано в [OpenAI Docs](https://developers.openai.com/plugins/build/plugins).
+
+Для первой проверки попросите «Вызови только get_capabilities плагина AI Tweaker и перечисли его инструменты». Этот вызов возвращает версию, область работы и доступные проверки без сканирования данных агентов.
+
+### Qwen Code и GigaCode
+
+Оба CLI принимают архив напрямую.
+
+#### Qwen Code
+
+```sh
+qwen extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-qwen-0.2.0-darwin-arm64.tar.gz"
+qwen extensions list
+qwen mcp list
+```
+
+#### GigaCode
+
+```sh
+gigacode extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-gigacode-0.2.0-darwin-arm64.tar.gz"
+gigacode extensions list
+gigacode mcp list
+```
+
+Подтвердите установку после проверки источника архива и запустите новую сессию клиента. В списке расширений должны появиться три навыка, а у сервера `ai-tweaker` в списке MCP должен быть статус `Connected`. При ошибке проверьте, что архив соответствует платформе и выбранному CLI. При одновременном запуске нескольких клиентов Qwen может не успеть подключиться за 10 секунд. Дождитесь окончания запуска и повторите `qwen mcp list`. Если другая копия сервера уже подключена вручную, проверьте, какой экземпляр активен.
+
+## Что попробовать
+
+| Навык | Пример запроса | Границы проверки |
+| --- | --- | --- |
+| `ai-tweaker-mcp-doctor` | «Через AI Tweaker найди дубли MCP в Qwen и GigaCode. Ничего не меняй». | Сравнивает личные настройки Qwen, GigaCode, Codex, Claude Code, Gemini CLI и Cursor. Содержимое манифестов установленных расширений и проектные настройки в отчёт не входят. |
+| `ai-tweaker-cleanup` | «Сколько места занимают данные Claude? Покажи предварительный список очистки, оставь журналы debug». | Считает логический объём известных папок в домашнем каталоге. В предварительный список попадают только разрешённые кэши и журналы. У Qwen и GigaCode весь обнаруженный профиль защищён. |
+| `ai-tweaker-security` | «Проверь, какие разрешения Codex и Claude Code стоит пересмотреть». | Проверяет явные личные настройки этих двух агентов. Права самого Qwen и GigaCode не оценивает. |
+
+## Какие данные получает клиент
+
+Сервер использует локальные модули AI Tweaker. Он не запускает команды из найденных конфигураций и не открывает сетевой порт. В ответ могут попасть названия агентов, стандартные относительные имена конфигураций, номера записей, коды и описания проблем, размеры и временные идентификаторы. Полные пути профиля, команды, аргументы, URL, токены и текст файлов в отчёты не включаются.
+
+Клиент может передать эти сводки своей модели. Права клиента на терминал и файлы настраиваются отдельно. Для использования AI Tweaker достаточно разрешить его инструменты. Запросить у сервера произвольный путь, удаление файлов или изменение настроек нельзя.
+
+| Инструмент | Результат |
+| --- | --- |
+| `get_capabilities` | Версия, режим, список операций и поддерживаемые агенты |
+| `list_agents` | Признаки локальных данных без проверки запущенных процессов |
+| `diagnose_mcp` | Возможные дубли, конфликты, ошибки формата и риски подключения |
+| `audit_permissions` | Количество проверенных и отсутствующих файлов, замечания и рекомендации |
+| `scan_storage(agent)` | Размеры в байтах и временные идентификаторы кандидатов для одного агента |
+| `preview_cleanup(item_ids)` | Повторная проверка выбранных папок и итоговый объём с исключением изменившихся данных |
+
+Новый вызов `scan_storage` или перезапуск процесса отменяет прежние идентификаторы. Поле `incomplete` указывает на неполную проверку. Результат предварительного просмотра не перемещает файлы и не гарантирует, сколько места освободится на диске.
+
+## Удаление расширения
+
+В Codex выполните `codex plugin remove ai-tweaker@ai-tweaker-local`, затем `codex plugin marketplace remove ai-tweaker-local`. Исходная папка распакованного каталога останется на диске.
+
+Для расширений выполните `qwen extensions uninstall ai-tweaker`, `gigacode extensions uninstall ai-tweaker` или `gemini extensions uninstall ai-tweaker`. В Copilot CLI выполните `copilot plugin uninstall ai-tweaker@ai-tweaker-local`, затем `copilot plugin marketplace remove ai-tweaker-local`. Для остальных клиентов используйте менеджер плагинов. При ручном подключении уберите только добавленную запись MCP и установленные вами навыки. Если папка используется несколькими клиентами, сохраните её до отключения последнего. Перезапустите текущую сессию.
+
+## Сборка и тестирование
+
+Используйте отдельную среду Python 3.11 или новее. Команды для macOS из корня репозитория приведены ниже.
+
+```sh
+python3.12 -m venv build/extension-venv
+source build/extension-venv/bin/activate
+python -m pip install -r extensions/requirements.txt pytest
+python extensions/build.py
+python -m pytest -q extensions/test_packages.py extensions/test_extension.py
+AI_TWEAKER_TEST_BINARY=build/agent-extensions/runtime/dist/ai-tweaker-mcp/ai-tweaker-mcp python -m pytest -q extensions/test_extension.py
+(cd artifacts/extensions/darwin-arm64 && shasum -a 256 -c SHA256SUMS)
+```
+
+Сборщик создаёт восемь архивов и файл `SHA256SUMS` в папке `artifacts/extensions/<платформа>-<архитектура>/`. Для одного клиента используйте `python extensions/build.py --client agent-plugin`, подставив нужный пакет. Доступны `codex`, `claude`, `cursor`, `gemini`, `kimi`, `qwen`, `gigacode` и `agent-plugin`. У всех клиентов одинаковые исходники сервера и навыков. Сервер запускается сразу из папки с зависимостями.
+
+Для проверки Gemini CLI и Copilot CLI распакуйте соответствующие архивы в разные каталоги. Передайте скрипту путь к папке с манифестом. По умолчанию он ищет установленный клиент в PATH. Если клиент вне PATH, добавьте `--gemini` или `--copilot` с путём к его исполняемому файлу.
+
+```sh
+python extensions/smoke_gemini.py /path/to/gemini/ai-tweaker
+python extensions/smoke_copilot.py /path/to/agent-plugin/ai-tweaker
+```
+
+Для сборки и проверки только Codex выполните следующие команды в активной среде Python. Проверка устанавливает распакованный плагин в одноразовый профиль, вызывает все шесть инструментов через `codex app-server` и удаляет тестовую установку. Сценарий использует синтетические данные и не отправляет запросов модели.
+
+```sh
+python extensions/build.py --codex-only
+test_dir="$(mktemp -d)"
+tar -xzf artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.2.0-darwin-arm64.tar.gz -C "$test_dir"
+python extensions/smoke_codex.py "$test_dir/ai-tweaker-codex"
+```
+
+Для проверки установки Qwen Code и GigaCode используйте только доверенные тестовые архивы. Команда ниже создаёт временные домашние каталоги, автоматически подтверждает установку в них, проверяет регистрацию навыков и подключение к MCP, затем удаляет расширения. Можно передать только один из двух клиентов. Авторизация и запросы к модели для этой проверки не нужны.
+
+```sh
+python extensions/smoke_install.py --dist artifacts/extensions/darwin-arm64 \
+  --qwen "$(command -v qwen)" --gigacode "$(command -v gigacode)"
+```
+
+Справочные материалы — [расширения Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/extension/introduction/), [навыки GigaCode](https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/skills) и [настройка MCP в GigaCode](https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/mcp).

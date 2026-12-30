@@ -33,6 +33,20 @@ def test_empty_and_approval_only_are_never_scored(home):
     assert result["score"] is None and _codes(result) == ["approval"]
 
 
+def test_optional_cli_sources_personal_only(home):
+    target = {"httpUrl": "https://private_host.example/private_api"}
+    _write(home, ".qwen/settings.json", {"mcpServers": {"private_name": target}})
+    _write(home, ".gigacode/settings.json", {"mcpServers": {"other": dict(target, trust=True)}})
+    assert doctor.diagnose(home)["files"] == []
+    result = doctor.diagnose(home, include_cli=True)
+    assert result["files"] == [".qwen/settings.json", ".gigacode/settings.json"]
+    assert _codes(result) == ["trusted", "duplicate"]
+    assert "private_" not in json.dumps(result)
+    project = home / "project"
+    _write(project, ".qwen/settings.json", {"mcpServers": {"private_name": target}})
+    assert doctor.diagnose(home, project, include_cli=True)["files"] == []
+
+
 def test_reports_never_return_config_values_or_run_tools(home, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("No network or command execution allowed")

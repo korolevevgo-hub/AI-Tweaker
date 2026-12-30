@@ -1,0 +1,12 @@
+{
+  "name": "ai-tweaker-local",
+  "interface": { "displayName": "AI Tweaker" },
+  "plugins": [
+    {
+      "name": "ai-tweaker",
+      "source": { "source": "local", "path": "./plugins/ai-tweaker" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

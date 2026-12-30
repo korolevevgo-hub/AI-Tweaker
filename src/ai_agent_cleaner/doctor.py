@@ -22,6 +22,9 @@ from .workspace import PERSONAL, _read, _root
 
 _MAX_ENTRIES = 256
 _MAX_ROWS = 64
+_QWEN = ".qwen/settings.json"
+_GIGACODE = ".gigacode/settings.json"
+_CLI_CONFIGS = (_QWEN, _GIGACODE)
 _LEVELS = {
     "unreadable": "incomplete", "invalid": "incomplete", "limit": "incomplete",
     "transport": "incomplete", "command": "incomplete", "address": "incomplete",
@@ -51,15 +54,15 @@ def _load(source, data):
 
 def _transport(source, server, flag):
     """Compare only destinations in memory. Never resolve a host, executable or variable."""
-    keys = ("command", "url", "httpUrl") if source == formats.GEMINI else ("command", "url")
+    keys = ("command", "url", "httpUrl") if source in (formats.GEMINI, *_CLI_CONFIGS) else ("command", "url")
     try:
-        if source != formats.GEMINI and "httpUrl" in server:
+        if "httpUrl" not in keys and "httpUrl" in server:
             raise ValueError
         if not formats._transport(server, keys):
             raise ValueError
         if source == formats.CODEX:
             formats._boolean(server.get("enabled", True))
-        if source == formats.GEMINI and formats._boolean(server.get("trust", False)):
+        if source in (formats.GEMINI, _GIGACODE) and formats._boolean(server.get("trust", False)):
             flag("trusted")
         if "type" in server:
             expected = ("stdio",) if "command" in server else ("http", "sse", "streamable-http")
@@ -97,7 +100,7 @@ def _transport(source, server, flag):
         return None
 
 
-def diagnose(home: Path, project: Optional[Path] = None) -> dict:
+def diagnose(home: Path, project: Optional[Path] = None, *, include_cli: bool = False) -> dict:
     """Return fixed paths, one-based positions, codes and counts only."""
     scope = "personal" if project is None else "project"
     root = _root(home, scope, None if project is None else str(project))
@@ -108,7 +111,10 @@ def diagnose(home: Path, project: Optional[Path] = None) -> dict:
     def report(code, source, index=None, other=None):
         findings.append(dict(code=code, level=_LEVELS[code], source=source, index=index, other=other))
 
-    for source in PERSONAL if project is None else formats.CONFIGS:
+    sources = PERSONAL if project is None else formats.CONFIGS
+    if project is None and include_cli:
+        sources += _CLI_CONFIGS
+    for source in sources:
         try:
             data, (version, _) = _read(root / source)
         except FileNotFoundError:

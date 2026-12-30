@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ai-tweaker": {
+      "cwd": ".",
+      "command": "./bin/ai-tweaker-mcp",
+      "args": []
+    }
+  }
+}
