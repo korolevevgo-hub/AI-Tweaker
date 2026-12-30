@@ -13,10 +13,25 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "korolevevgo-hub/AI-Tweaker"
 PROJECT = f"https://github.com/{REPO}"
 RELEASES = f"{PROJECT}/releases"
-PLUGIN_GUIDE = f"{PROJECT}/blob/f3a15705e35c664d3e6ae63abf9917ceb50fc517/extensions/INSTALL.md"
-PLUGIN_SECTIONS = {
-    "codex", "claude-code", "cursor", "gemini-cli", "kimi-code", "qwen-code", "gigacode",
-    "agent-plugins", "other-mcp-clients", "offline-report",
+PLUGIN_VERSION = "0.3.0"
+PLUGIN_TAG = f"plugins-v{PLUGIN_VERSION}"
+PLUGIN_GUIDE = f"{PROJECT}/blob/{PLUGIN_TAG}/extensions/INSTALL.md"
+PLUGIN_SETUP = f"npx {RELEASES}/download/{PLUGIN_TAG}/ai-tweaker-setup.tgz"
+PLUGIN_ASSETS = {"ai-tweaker-setup.tgz", "SHA256SUMS"} | {
+    f"ai-tweaker-plugins-{PLUGIN_VERSION}-{platform}.tar.gz"
+    for platform in ("darwin-arm64", "darwin-x86_64", "linux-x86_64", "win32-amd64")
+}
+PLUGIN_TARGETS = {
+    "codex": "codex", "claude": "claude-code", "droid": "claude-code", "cursor": "cursor",
+    "gemini": "gemini-cli", "kimi": "kimi-code", "qwen": "qwen-code", "gigacode": "gigacode",
+    "report": "offline-report",
+    **dict.fromkeys(("mcp", "kilo", "opencode", "zed"), "other-mcp-clients"),
+    **dict.fromkeys(("command-code", "devin", "copilot", "antigravity", "kiro", "vibe",
+                     "openhands", "vscode"), "agent-plugins"),
+}
+PLUGIN_COMMANDS = {
+    "plugin-command": f"{PLUGIN_SETUP} codex",
+    "report-command": f"{PLUGIN_SETUP} report --html ai-tweaker.html",
 }
 TAP_GUIDE = "https://github.com/korolevevgo-hub/homebrew-tap#readme"
 PROJECT_LINKS = {PROJECT, PLUGIN_GUIDE, TAP_GUIDE}
@@ -36,7 +51,9 @@ class Website(HTMLParser):
         self.sections = []
         self.release_links = []
         self.in_picker = False
-        self.guide_sections = set()
+        self.plugin_targets = set()
+        self.commands = {}
+        self.in_command = None
         self.version = ""
         self.in_version = False
         self.badge = ""
@@ -61,7 +78,13 @@ class Website(HTMLParser):
         if tag == "select":
             self.in_picker = values.get("id") == "plugin-client"
         if tag == "option" and self.in_picker and "disabled" not in values:
-            self.guide_sections.add(values.get("data-guide"))
+            target = values.get("data-target")
+            if target not in PLUGIN_TARGETS or PLUGIN_TARGETS[target] != values.get("data-guide"):
+                raise ValueError(f"Unknown plugin command or incorrect guide for {target}.")
+            self.plugin_targets.add(target)
+        if tag == "code" and values.get("id") in PLUGIN_COMMANDS:
+            self.in_command = values["id"]
+            self.commands[self.in_command] = ""
         if values.get("id") == "plugin-guide" and (tag != "a" or values.get("href") != PLUGIN_GUIDE):
             raise ValueError("The client picker needs a fallback link to the full setup guide.")
         if tag == "section":
@@ -92,6 +115,8 @@ class Website(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "select":
             self.in_picker = False
+        if tag == "code":
+            self.in_command = None
         if tag == "p":
             self.in_badge = False
         if tag == "a":
@@ -102,6 +127,8 @@ class Website(HTMLParser):
             self.sections.pop()
 
     def handle_data(self, data):
+        if self.in_command:
+            self.commands[self.in_command] += data
         if self.in_badge:
             self.badge += data
         if self.in_stable:
@@ -111,8 +138,10 @@ class Website(HTMLParser):
 
     def check_downloads(self):
         if "plugin-client" in self.ids:
-            if "plugin-guide" not in self.ids or self.guide_sections != PLUGIN_SECTIONS:
-                raise ValueError("Expected the complete setup guide and all supported plugin sections.")
+            if "plugin-guide" not in self.ids or self.plugin_targets != PLUGIN_TARGETS.keys():
+                raise ValueError("Expected the complete setup guide and all supported plugin targets.")
+            if self.commands != PLUGIN_COMMANDS:
+                raise ValueError("Use the pinned installer for both setup and the standalone report.")
         if CANDIDATE.fullmatch(self.version):
             if self.badge.strip() != f"Release candidate {self.version}":
                 raise ValueError("Label the featured version as a release candidate.")
@@ -145,7 +174,8 @@ class Website(HTMLParser):
 
 
 def check_release(version, source, *, require_immutable=True):
-    candidate = bool(CANDIDATE.fullmatch(version))
+    plugin = version == PLUGIN_TAG
+    candidate = plugin or bool(CANDIDATE.fullmatch(version))
     if not candidate and not STABLE.fullmatch(version):
         raise ValueError("Unsupported release tag.")
     if source == "github":
@@ -159,7 +189,8 @@ def check_release(version, source, *, require_immutable=True):
         raise ValueError(f"Missing publication or wrong release channel for {version}.")
     if require_immutable and release.get("immutable") is not True:
         raise ValueError(f"Featured release {version} must be immutable.")
-    for name in DESKTOP | {name + ".sha256" for name in DESKTOP}:
+    assets = PLUGIN_ASSETS if plugin else DESKTOP | {name + ".sha256" for name in DESKTOP}
+    for name in assets:
         matches = [asset for asset in release["assets"] if asset.get("name") == name]
         if len(matches) != 1:
             raise ValueError(f"Missing or duplicate release asset: {name}")
@@ -213,6 +244,8 @@ def check(release_source=None, *, site=SITE):
         if release_source == "github" and page.stable_version:
             # The stable link can predate the repository's immutability policy.
             check_release(page.stable_version, release_source, require_immutable=False)
+        if release_source == "github" and "plugin-client" in page.ids:
+            check_release(PLUGIN_TAG, release_source)
 
 
 if __name__ == "__main__":

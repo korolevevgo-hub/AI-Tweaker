@@ -139,15 +139,29 @@ dialog, dialog form { background: var(--card); }
   width: 100%; margin-top: 8px; padding: 11px 12px; border-radius: 9px;
   border: 1px solid var(--line); background: var(--band); color: var(--ink); font: inherit;
 }
-.alpha-note, #plugin-format { margin-bottom: 18px; font-size: .94rem; line-height: 1.5; }
-#plugin-format { margin-top: 10px; font-size: .88rem; }
-#plugin-guide { height: 45px; font-size: .91rem; }
-#plugin-guide svg { width: 16px; height: 16px; }
+#plugin-picker .panel-top { flex-wrap: wrap; padding-bottom: 18px; }
+#plugin-format { margin-top: 9px; }
+#plugin-format, #first-report p { font-size: .88rem; line-height: 1.48; }
+#plugin-guide { display: flex; align-items: center; gap: 5px; }
+#plugin-guide svg { width: 15px; height: 15px; }
+.report-link, .requirements a { color: var(--accent); font-weight: 570; }
+.report-link { font-size: .86rem; }
+.report-link:hover, .requirements a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.terminal { background: #19213b; color: #eef4ff; border-radius: 11px; margin-top: 14px; padding: 10px 15px 15px; }
+.terminal > div { display: flex; align-items: center; justify-content: space-between; color: #b2bffb; font-size: .8rem; font-weight: 570; }
+.terminal button { padding: 7px 12px; background: #354169; border: 0; border-radius: 7px; color: #fff; }
+.terminal button:hover { background: var(--primary); }
+.terminal code {
+  display: block; margin-top: 7px; overflow-wrap: anywhere; user-select: all;
+  font: .83rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.terminal b { color: #74e6c6; font-weight: 620; }
+.requirements, #first-report .requirements { margin: 10px 0 15px; font-size: .8rem; }
+#first-report strong { color: var(--ink); overflow-wrap: anywhere; }
 
 /* Homebrew is optional. Commands stay visible and selectable without JavaScript. */
-.brew-link { display: block; width: fit-content; margin: 16px auto 0; text-align: center; font-size: .86rem; font-weight: 560; }
-.brew-link, #mcp-homebrew a:not(.close) { color: var(--accent); }
-.brew-link:hover, #mcp-homebrew p a { text-decoration: underline; text-underline-offset: 3px; }
+#mcp-homebrew a:not(.close) { color: var(--accent); }
+#mcp-homebrew p a { text-decoration: underline; text-underline-offset: 3px; }
 #homebrew { width: 100%; }
 #mcp-homebrew p { font-size: .88rem; line-height: 1.48; }
 .brew-command {

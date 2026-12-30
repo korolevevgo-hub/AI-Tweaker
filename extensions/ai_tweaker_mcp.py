@@ -15,11 +15,11 @@ if __name__ == "__main__" and not getattr(sys, "frozen", False):
     # A config printed from a checkout must also work outside its working directory.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ai_agent_cleaner import catalog, doctor, scanner, security_audit, workspace
+from ai_agent_cleaner import catalog, doctor, first_report, scanner, security_audit, workspace
 from ai_agent_cleaner.models import Finding
 
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 server = MCPServer("ai-tweaker", version=VERSION, log_level="CRITICAL")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                             idempotentHint=True, openWorldHint=False)
@@ -122,10 +122,8 @@ def scan_storage(agent: AgentId) -> dict:
         for token, row in candidates.items()
     ]
     _last_scan = candidates
-    total = sum(row.size for row in rows)
-    eligible = sum(row.size for row in candidates.values())
-    return dict(agent=agent, logical_bytes=total, eligible_bytes=eligible,
-                protected_bytes=total - eligible, protected_items=len(rows) - len(items),
+    return dict(agent=agent, **first_report.storage_totals(rows, candidates.values()),
+                protected_items=len(rows) - len(items),
                 candidates=items, incomplete=incomplete)
 
 
@@ -169,9 +167,22 @@ def main():
     modes.add_argument("--config", choices=("mcp", "vscode", "zed", "opencode", "opencode-v1", "kilo"),
                        help="Print local client JSON including the absolute launch path, then exit")
     reports = {"agents": list_agents, "mcp": diagnose_mcp, "permissions": audit_permissions}
-    modes.add_argument("--report", choices=reports, help="Print one read-only JSON report, then exit")
+    modes.add_argument("--report", choices=(*reports, "overview"),
+                       help="Print the local overview or one read-only JSON report, then exit")
     modes.add_argument("--storage", choices=PROFILES, help="Print a read-only storage summary, then exit")
+    parser.add_argument("--format", choices=("text", "json", "html", "bundle"),
+                        help="Overview output (default: text, bundle: text and HTML in JSON)")
+    parser.add_argument("--lang", choices=("en", "ru"), help="Overview language (default: system locale)")
     options = parser.parse_args()
+    if options.report == "overview":
+        language = options.lang or first_report.default_language()
+        report = first_report.collect(PROFILES, _home, list_agents, diagnose_mcp, audit_permissions, language)
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        print(first_report.render(report, options.format or "text", language))
+        return
+    if options.format or options.lang:
+        parser.error("--format and --lang require --report overview")
     if options.config:
         result = client_config(options.config)
     elif options.report:

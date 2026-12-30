@@ -66,26 +66,31 @@ function updatePreview() {
 keepDebug.addEventListener('change', updatePreview);
 updatePreview();
 
-// Only the fragment changes. Without JavaScript the link opens the complete guide.
+// Only fixed options from the page supply command arguments, never URL parameters.
 const pluginClient = byId('plugin-client');
 function updatePluginGuide() {
   const option = pluginClient.selectedOptions[0];
   byId('plugin-guide').hash = option.dataset.guide;
   byId('plugin-format').textContent = option.dataset.note;
+  byId('plugin-target').textContent = option.dataset.target;
+  document.querySelector('[data-click="copy_plugin"]').textContent = 'Copy';
   document.querySelector('.brew-link').hidden = option.dataset.guide === 'offline-report';
 }
 pluginClient.addEventListener('change', updatePluginGuide);
 updatePluginGuide();
 
 // Only copy the command the visitor can see. Keep it selectable in offline previews.
-for (const button of document.querySelectorAll('.brew-command button')) {
+for (const button of document.querySelectorAll('button[data-click^="copy_"]')) {
   const command = byId(button.getAttribute('aria-describedby'));
   let reset;
   button.addEventListener('click', async () => {
+    const text = command.textContent;
     try {
-      await navigator.clipboard.writeText(command.textContent);
+      await navigator.clipboard.writeText(text);
+      if (text !== command.textContent) return;
       button.textContent = 'Copied';
     } catch {
+      if (text !== command.textContent) return;
       window.getSelection()?.selectAllChildren(command);
       button.textContent = 'Copy manually';
     }

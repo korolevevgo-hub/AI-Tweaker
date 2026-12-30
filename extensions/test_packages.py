@@ -43,6 +43,7 @@ def test_archives(tmp_path, monkeypatch):
     hashes = {name: digest for digest, name in
               (line.split("  ") for line in (output / "SHA256SUMS").read_text().splitlines())}
     assert len(hashes) == len(clients)
+    templates = {}
     for client, (manifest, config, prefix) in clients.items():
         archive = output / f"ai-tweaker-{client}-{expected['version']}-{build.TARGET}.tar.gz"
         assert hashlib.sha256(archive.read_bytes()).hexdigest() == hashes[archive.name]
@@ -51,6 +52,9 @@ def test_archives(tmp_path, monkeypatch):
             assert all((m.isdir() or m.isfile()) and not m.uid and not m.gid for m in members)
             root = members[0].name
             plugin = f"{root}/plugins/ai-tweaker" if client in ("claude", "codex") else root
+            for member in members:
+                if member.isfile() and not member.name.startswith(f"{plugin}/bin/"):
+                    templates[f"clients/{client}/{member.name}"] = bundle.extractfile(member).read()
 
             def read(name):
                 return json.load(bundle.extractfile(f"{plugin}/{name}"))
@@ -78,3 +82,26 @@ def test_archives(tmp_path, monkeypatch):
                 market = json.load(bundle.extractfile(f"{root}/.claude-plugin/marketplace.json"))
                 assert market["name"] == root
                 assert market["plugins"][0]["source"] == "./plugins/ai-tweaker"
+
+    # The installer must get exactly the original manifests and skills, with
+    # only one copy of the binary. Exercise PyInstaller's framework aliases.
+    files = {**templates, f"bin/{exe}": binary.read_bytes(), "bin/_internal/data.bin": b"support file"}
+    if os.name != "nt":
+        (runtime / "alias").symlink_to("_internal", target_is_directory=True)
+        (runtime / "lib").symlink_to("_internal/data.bin")
+        files["bin/lib"] = b"support file"
+    output = tmp_path / "installer"
+    monkeypatch.setattr(build, "DIST", output)
+    build.package(runtime, bundle=True)
+    archive = output / f"ai-tweaker-plugins-{expected['version']}-{build.TARGET}.tar.gz"
+    assert list(output.glob("*.tar.gz")) == [archive]
+    assert (output / "SHA256SUMS").read_text() == (
+        f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
+    )
+    with tarfile.open(archive) as bundle:
+        members = bundle.getmembers()
+        assert all((m.isdir() or m.isfile()) and not m.uid and not m.gid for m in members)
+        assert len({m.name for m in members}) == len(members)
+        assert {m.name: bundle.extractfile(m).read() for m in members if m.isfile()} == files
+        if os.name != "nt":
+            assert bundle.getmember(f"bin/{exe}").mode & 0o111

@@ -20,6 +20,32 @@ for configured or unreadable connections, profiles for editable switches, and
 usage for supported personal agents. Reading session logs requires opening
 **Usage**. No account or cloud connection is required.
 
+## Install a plugin and get your first report
+
+[Choose your agent](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) or run this command for **Codex**.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+```
+
+Replace `codex` with `qwen`, `gigacode`, `claude`, `cursor`, `gemini` or
+[another target](extensions/INSTALL.md#quick-start). Use Node.js 22+ with npm,
+tar and the target CLI where needed. Review any installation prompts.
+The preview supports macOS on Apple silicon and Intel, and x64 Windows and Linux.
+
+**Just looking?** [Preview a sample](https://korolevevgo-hub.github.io/AI-Tweaker/report.html) or run a local
+scan without setting up a plugin. It prints a summary and writes a new offline
+HTML file showing storage by agent, MCP duplicates and permission findings.
+
+```sh
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz report --html ai-tweaker.html
+```
+
+The report only reads known personal locations. It never deletes data or calls
+a model. The installer downloads its platform bundle from GitHub and checks
+its SHA-256 before extraction. Mac builds lack notarization. Windows builds
+are unsigned. Stop if your OS blocks execution.
+
 ## Homebrew on macOS
 
 The [AI Tweaker tap](https://github.com/korolevevgo-hub/homebrew-tap) offers two
@@ -55,7 +81,7 @@ Cursor, Gemini CLI, Kimi Code, Qwen Code or GigaCode. Copilot CLI, VS Code,
 Kiro and other compatible clients can use the shared Agent Plugins package.
 [Connect another stdio client](extensions/INSTALL.md#other-mcp-clients) or
 [review an offline report](extensions/INSTALL.md#offline-report) before sharing it.
-These alpha packages are built separately from the desktop downloads.
+Plugin releases are independent of the desktop downloads.
 
 ## Interface language
 

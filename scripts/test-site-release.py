@@ -1,4 +1,4 @@
-"""Offline tests for the two release channels on GitHub Pages."""
+"""Offline tests for desktop releases and agent plugins on GitHub Pages."""
 
 import json
 import runpy
@@ -41,7 +41,9 @@ def validate(html):
     page.check_downloads()
 
 
-def metadata(version, candidate):
+def metadata(version, candidate, assets=None):
+    if assets is None:
+        assets = DESKTOP | {pkg + ".sha256" for pkg in DESKTOP}
     return {
         "tag_name": version, "html_url": f"{RELEASES}/tag/{version}",
         "immutable": True,
@@ -49,7 +51,7 @@ def metadata(version, candidate):
         "assets": [
             {"name": name, "size": 42, "state": "uploaded",
              "browser_download_url": f"{RELEASES}/download/{version}/{name}"}
-            for name in sorted(DESKTOP | {pkg + ".sha256" for pkg in DESKTOP})
+            for name in sorted(assets)
         ],
     }
 
@@ -126,6 +128,17 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(data)
 
+    def test_plugin_preview_requires_all_platforms_launcher_and_checksums(self):
+        tag = checker["PLUGIN_TAG"]
+        assets = checker["PLUGIN_ASSETS"]
+        verify(metadata(tag, True, assets))
+        for missing in assets:
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                verify(metadata(tag, True, assets - {missing}))
+        for change in ({"prerelease": False}, {"draft": True}, {"immutable": False}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify({**metadata(tag, True, assets), **change})
+
 
 class OfflineGuideTests(unittest.TestCase):
     def test_only_exact_project_anchors_can_leave_the_offline_bundle(self):
@@ -158,13 +171,22 @@ class OfflineGuideTests(unittest.TestCase):
     def test_plugin_picker_uses_only_known_sections_and_has_an_offline_fallback(self):
         guide = checker["PLUGIN_GUIDE"]
         fallback = f'<a id="plugin-guide" href="{guide}" referrerpolicy="no-referrer">Guide</a>'
-        options = "".join(f'<option data-guide="{slug}">Client</option>' for slug in checker["PLUGIN_SECTIONS"])
-        picker = f'<select id="plugin-client">{options}</select>'
+        options = "".join(f'<option data-guide="{slug}" data-target="{target}">Client</option>'
+                          for target, slug in checker["PLUGIN_TARGETS"].items())
+        commands = "".join(f'<code id="{key}">{text}</code>' for key, text in checker["PLUGIN_COMMANDS"].items())
+        picker = f'<select id="plugin-client">{options}</select>' + commands
         validate(markup(STABLE) + picker + fallback)
         for broken in (
             picker, picker.replace('data-guide="codex"', "") + fallback,
             picker.replace("codex", "unknown") + fallback,
             picker.replace("codex", "https://example.org/") + fallback,
+            picker.replace('data-target="qwen"', 'data-target="qwen & echo hi"') + fallback,
+            picker.replace('data-target="qwen"', 'data-target="gigacode"') + fallback,
+            *(picker.replace(f'data-target="{client}"', 'data-target="mcp"') + fallback
+              for client in ("kilo", "opencode", "zed")),
+            picker.replace("npx https://github.com", "npx https://example.org") + fallback,
+            picker.replace("report --html", "codex --html") + fallback,
+            picker.replace("ai-tweaker-setup.tgz codex", "ai-tweaker-setup.tgz codex; echo hi") + fallback,
             picker + fallback.replace(guide, checker["PROJECT"]),
             picker + fallback.replace(guide, guide + "#codex"),
         ):
