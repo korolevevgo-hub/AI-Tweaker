@@ -174,6 +174,87 @@ def test_nested_agent_output_counted_once_regardless_of_agent_order(tmp_path):
     assert all(not row.cleanable for row in rows)
 
 
+def test_antigravity_does_not_count_as_gemini_cli(tmp_path):
+    catalog = load_catalog(platform="linux")
+    gemini, agy = catalog["gemini"], catalog["antigravity"]
+    root = tmp_path / ".gemini"
+    for location in ("antigravity/brain", "antigravity-ide/conversations",
+                     "antigravity-cli/cache", "antigravity-browser-profile/Default", "config/plugins"):
+        write_file(root / location / "file", 3)
+    assert not scanner.has_profile_data(gemini, root, tmp_path, root.lstat())
+    assert scan([gemini], tmp_path, [], False) == []
+    assert scan([agy, gemini], tmp_path, [], False) == scan([agy], tmp_path, [], False)
+    write_file(root / "settings.json", 7)
+    write_file(root / "tmp/config/file", 2)
+    assert scanner.has_profile_data(gemini, root, tmp_path, root.lstat())
+    rows = scan([gemini, agy], tmp_path, [], False)
+    assert rows == scan([agy, gemini], tmp_path, [], False)
+    assert scan([gemini], tmp_path, [], False) == [row for row in rows if row.agent_id == "gemini"]
+    assert sum(row.size for row in rows if row.agent_id == "gemini") == 9
+    assert sum(row.size for row in rows) == 24
+    assert all(not row.cleanable for row in rows)
+
+
+def test_shared_profile_respects_filesystem_case_and_incomplete_access(tmp_path):
+    root = tmp_path / ".gemini"
+    write_file(root / "Config/custom", 13)
+    catalog = load_catalog(platform="linux")
+    agents = [catalog["gemini"], catalog["antigravity"]]
+    owner = "antigravity" if (root / "config").exists() else "gemini"
+    rows = scan(agents, tmp_path, [], False)
+    assert [(row.agent_id, row.size) for row in rows] == [(owner, 13)]
+    with patch.object(Path, "iterdir", side_effect=PermissionError):
+        rows = scan([catalog["gemini"]], tmp_path, [], False)
+    assert len(rows) == 1 and not rows[0].size_complete and not rows[0].cleanable
+
+
+@pytest.mark.parametrize(("platform", "profile", "logs"), [
+    ("darwin", "Library/Application Support/Antigravity", "Library/Logs/Antigravity"),
+    ("win32", "AppData/Roaming/Antigravity", "AppData/Roaming/Antigravity/logs"),
+    ("linux", ".config/Antigravity", ".config/Antigravity/logs"),
+])
+def test_antigravity_eligible_caches_and_logs_are_separate_from_user_data(tmp_path, platform, profile, logs):
+    agent = load_catalog(platform=platform)["antigravity"]
+    # Do not let a real /Applications installation affect these fixtures.
+    agent = replace(agent, paths=tuple(raw for raw in agent.paths if not raw.startswith("/")))
+    protected = (
+        ".gemini/antigravity-cli/cache/last_conversations.json", ".gemini/antigravity-cli/cache/history.db",
+        ".gemini/antigravity-cli/cli.log", ".gemini/antigravity-cli/mcp/server/schema.json",
+        ".gemini/antigravity/brain/task.txt", ".gemini/antigravity-browser-profile/Default/Cookies",
+        ".gemini/config/mcp_config.json", ".cache/antigravity/staging/update",
+        profile + "/app_storage.json", profile + " IDE/User/settings.json",
+    )
+    caches = (profile + "/Cache", profile + " IDE/Code Cache", ".gemini/antigravity-browser-profile/Default/Cache")
+    eligible_logs = (logs, ".gemini/antigravity-cli/log")
+    for name in protected:
+        write_file(tmp_path / name, 5)
+    for name in caches + eligible_logs:
+        write_file(tmp_path / name / "file", 3)
+    rows = scan([agent], tmp_path, [], False)
+    assert sum(row.size for row in rows) == 5 * len(protected) + 3 * (len(caches) + len(eligible_logs))
+    assert {row.path for row in rows if row.cleanable and row.category == "cache"} == {
+        tmp_path / name for name in caches}
+    assert {row.path for row in rows if row.cleanable and row.category == "logs"} == {
+        tmp_path / name for name in eligible_logs}
+    assert all(not row.cleanable for row in rows if row.category == "data")
+    assert cache_preview([agent], tmp_path) == 3 * len(caches)
+
+
+def test_antigravity_project_markers_are_shared_and_protected(tmp_path):
+    project = tmp_path.resolve() / "project"
+    write_file(project / ".agents/mcp_config.json", 9)
+    write_file(project / ".agent/rules/legacy.md", 8)
+    write_file(project / "GEMINI.md", 3)
+    write_file(project / "AGENTS.md", 4)
+    catalog = load_catalog(platform="linux")
+    agents = [catalog["gemini"], catalog["antigravity"]]
+    assert not scan(agents, tmp_path, [project], False)
+    rows = scan(agents, tmp_path, [project], True)
+    assert rows == scan(reversed(agents), tmp_path, [project], True)
+    assert {row.path.name for row in rows} == {".agents", ".agent", "AGENTS.md", "GEMINI.md"}
+    assert all(row.agent_id == "shared" and row.category == "project" and not row.cleanable for row in rows)
+
+
 def test_cache_containing_another_agents_data_is_protected(tmp_path):
     catalog = load_catalog(platform="linux")
     cache = tmp_path / ".codex" / "cache"
@@ -245,6 +326,7 @@ def test_electron_cache_in_configured_profile(tmp_path, monkeypatch, platform, v
 @pytest.mark.parametrize("sensitive", [
     "auth.json", ".git/HEAD", "worktrees/demo/main.py", "sessions/a.jsonl",
     "AGENTS.md.ai-tweaker-off", ".mcp.json", "GEMINI.md", ".cursor/rules/test.mdc", "style.instructions.md",
+    "mcp_config.json", "last_conversations.json", "brain/task.md", "conversations/history.db", "Cookies",
 ])
 def test_mixed_cache_with_protected_content_is_read_only(tmp_path, sensitive):
     cache = tmp_path / ".codex" / "cache"

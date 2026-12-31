@@ -14,15 +14,17 @@ from .models import Agent, Finding
 
 
 PRUNE_NAMES = {".git", "node_modules", "target", "build", ".Trash"}
+SHARED_PROJECT_MARKERS = {"AGENTS.md", "GEMINI.md", ".agents", ".agent", "_agents", "_agent"}
 PROTECTED_NAMES = {
     ".git", ".hg", ".svn", ".env", ".ssh", ".codex", ".claude", ".cursor",
-    "agents.md", "claude.md", "auth.json", "credentials.json", ".credentials.json",
+    "claude.md", "auth.json", "credentials.json", ".credentials.json",
     "config.toml", "settings.json", "history.jsonl", "sessions", "archived_sessions",
     "worktrees", "projects", "skills", "session-state", "file-history", "plugins",
     ".gemini", ".vscode", ".github", ".mcp.json", "mcp.json", "settings.local.json",
-    "agents.override.md", "claude.local.md", "gemini.md", "qwen.md", ".cursorrules",
-    "copilot-instructions.md",
-}
+    "agents.override.md", "claude.local.md", "qwen.md", ".cursorrules",
+    "copilot-instructions.md", "mcp_config.json", "hooks.json", "config.json",
+    "last_conversations.json", "conversations", "brain", "cookies", "login data", "web data",
+} | {name.casefold() for name in SHARED_PROJECT_MARKERS}
 SYSTEM_FOLDERS = {
     "$APPDATA": "AppData/Roaming",
     "$LOCALAPPDATA": "AppData/Local",
@@ -152,7 +154,39 @@ def _identity(path: Path, info: os.stat_result):
     return (info.st_dev, info.st_ino) if info.st_ino else path
 
 
-def _measure(path: Path, excluded=(), check_cleanup=False) -> Tuple[int, bool, Optional[str]]:
+def _excluded_children(agent: Agent, path: Path, home: Path):
+    # A nested profile belongs to its own agent even when only the parent
+    # is selected. Never use a recursive name filter below the shared root.
+    return {child.name.casefold(): child for raw in agent.excluded_paths
+            if (child := _expand(raw, home)).parent == path}
+
+
+def _belongs_to_other_agent(child: Path, excluded) -> bool:
+    expected = excluded.get(child.name.casefold())
+    if expected is None:
+        return False
+    if expected == child:
+        return True
+    # On a case-sensitive filesystem "Config" can coexist with "config".
+    try:
+        return os.path.samestat(child.lstat(), expected.lstat())
+    except FileNotFoundError:
+        return False
+
+
+def has_profile_data(agent: Agent, path: Path, home: Path, info: os.stat_result) -> bool:
+    """Do not infer Gemini CLI usage from Antigravity's parent folder alone."""
+    excluded = _excluded_children(agent, path, home)
+    if not excluded or not stat.S_ISDIR(info.st_mode) or _is_link(info):
+        return True
+    try:
+        return any(not _belongs_to_other_agent(child, excluded) for child in path.iterdir())
+    except OSError:
+        # Keep the row so the full measurement can report incomplete access.
+        return True
+
+
+def _measure(path: Path, excluded=(), check_cleanup=False, excluded_children=()) -> Tuple[int, bool, Optional[str]]:
     """Count logical bytes once, optionally fingerprinting names and metadata."""
     total = 0
     complete = True
@@ -161,6 +195,8 @@ def _measure(path: Path, excluded=(), check_cleanup=False) -> Tuple[int, bool, O
     while pending:
         current = pending.pop()
         try:
+            if excluded_children and current.parent == path and _belongs_to_other_agent(current, excluded_children):
+                continue
             info = current.lstat()
             if current != path and _identity(current, info) in excluded:
                 # This subtree has a separate row, possibly under another agent.
@@ -240,7 +276,7 @@ def _project_matches(agents: Sequence[Agent], roots: Sequence[Path]):
     markers = {}
     for agent in agents:
         for marker in agent.project_markers:
-            owner = SHARED if marker == "AGENTS.md" else agent
+            owner = SHARED if marker in SHARED_PROJECT_MARKERS else agent
             markers[Path(marker)] = owner
 
     for root in dict.fromkeys(roots):
@@ -288,7 +324,10 @@ def scan(agents: Iterable[Agent], home: Path, project_roots: Sequence[Path], inc
         if path.is_relative_to(home) and path != home and has_link(path.parent, home):
             return
         try:
-            identity = _identity(path, path.lstat())
+            info = path.lstat()
+            if category == "data" and not has_profile_data(agent, path, home, info):
+                return
+            identity = _identity(path, info)
         except OSError:
             return
         if identity not in targets or category not in ("cache", "logs"):
@@ -304,7 +343,9 @@ def scan(agents: Iterable[Agent], home: Path, project_roots: Sequence[Path], inc
     findings = []
     for path, agent, category in targets.values():
         eligible = category in ("cache", "logs") and not has_link(path, home)
-        size, complete, snapshot = _measure(path, excluded=targets, check_cleanup=eligible)
+        children = _excluded_children(agent, path, home) if category == "data" else ()
+        size, complete, snapshot = _measure(path, excluded=targets, check_cleanup=eligible,
+                                           excluded_children=children)
         findings.append(Finding(agent.id, agent.name, path, category, size,
                                 cleanable=snapshot is not None, snapshot=snapshot, size_complete=complete))
     return sorted(findings, key=lambda item: (item.agent_id, item.category, str(item.path)))

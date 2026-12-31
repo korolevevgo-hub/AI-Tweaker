@@ -176,6 +176,24 @@ def test_same_path_different_directory_does_not_reuse_history(home):
     assert not _entries(_app(home, project))
 
 
+def test_antigravity_permission_restore_is_personal_and_clears_session_undo(home):
+    source = ".gemini/antigravity-cli/settings.json"
+    original = b'{"toolPermission":"always-proceed","custom":"private-value"}'
+    config = home / source
+    config.parent.mkdir(parents=True)
+    config.write_bytes(original)
+    app = _app(home)
+    app.dispatch(ON)
+    agent = next(a for a in app.permissions.inspect()["agents"] if a["id"] == "antigravity")
+    app.permissions.apply(next(row["key"] for row in agent["controls"] if row["id"] == "strict"))
+    assert "antigravity" in app.permissions.history
+    entry, = _entries(_app(home))
+    assert entry["source"] == source and "private-value" not in repr(entry)
+    assert _restore(app)["changed"] and config.read_bytes() == original
+    assert "antigravity" not in app.permissions.history
+    assert not _entries(app)
+
+
 def test_permission_restore_rebinds_only_the_exact_predecessor(home):
     app = _app(home)
     app.dispatch(ON)

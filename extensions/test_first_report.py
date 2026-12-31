@@ -56,7 +56,7 @@ def test_empty_and_language(home):
     assert "No known personal agent data" in _overview(home)
     assert "Только чтение" in _overview(home, language="ru_RU.UTF-8")
     english = _overview(home, "--lang", "en", language="ru_RU.UTF-8")
-    assert "No Codex or Claude Code settings" in english and "No entries found" in english
+    assert "No supported settings" in english and "No entries found" in english
     assert not list(home.iterdir())
 
 
@@ -155,3 +155,21 @@ def test_unavailable_checks_are_redacted():
 ])
 def test_overview_options_do_not_change_other_modes(home, args):
     assert _run(home, *args, fail=True) == ""
+
+
+def test_antigravity_and_gemini_have_separate_totals(home):
+    _write(home, ".gemini/antigravity-cli/log/old.log", MIB)
+    _write(home, ".gemini/antigravity-cli/cache/last_conversations.json", 2 * MIB)
+    _write(home, ".gemini/antigravity-cli/settings.json", '{"toolPermission":"always-proceed"}')
+    _write(home, ".gemini/config/mcp_config.json", '{"mcpServers":{"private_marker":{"command":"test"}}}')
+    _write(home, ".gemini/settings.json", '{"mcpServers":{"other":{"command":"test"}}}')
+    summary = json.loads(_overview(home, "--format", "json"))
+    assert [row["name"] for row in summary["agents"]] == ["Google Antigravity", "Gemini CLI"]
+    assert summary["eligible_bytes"] == MIB
+    assert summary["agents"][1]["logical_bytes"] == (home / ".gemini/settings.json").stat().st_size
+    agy = json.loads(_run(home, "--storage", "agy"))
+    assert agy["logical_bytes"] == summary["agents"][0]["logical_bytes"]
+    assert summary["mcp"]["duplicates"] == 1
+    assert any("Google Antigravity" in action for action in summary["mcp"]["actions"])
+    assert "Antigravity CLI" in summary["permissions"]["actions"][0]
+    assert "Проверено 2 из 4" in _overview(home, "--lang", "ru")

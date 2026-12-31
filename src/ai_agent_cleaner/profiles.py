@@ -8,7 +8,7 @@ import secrets
 from pathlib import PurePosixPath
 
 from . import config_formats, private_store, rules
-from .workspace import Conflict, _root
+from .workspace import PERSONAL, Conflict, _root
 
 
 _FILE = "profiles.json"
@@ -30,6 +30,7 @@ _SCHEMAS = {
 _SETTINGS = {
     config_formats.CODEX: ("Codex", ("mcp", "extensions")),
     config_formats.GEMINI: ("Gemini CLI", ("mcp",)),
+    **dict.fromkeys(config_formats.ANTIGRAVITY_CONFIGS, (config_formats.ANTIGRAVITY_NAME, ("mcp",))),
     **dict.fromkeys(config_formats.CLAUDE, ("Claude Code", ("extensions",))),
 }
 _SECRET = re.compile(r"(?:^|[ .@])(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|AIza|eyJ|bearer )"
@@ -64,7 +65,7 @@ def _valid_entry(entry, scope):
         path = PurePosixPath(source)
         return (scope == "project" and path.as_posix() == source and path.name == name
                 and rules._agent(path.parent.as_posix(), name) == agent)
-    if scope == "personal" and source == config_formats.CLAUDE[1]:
+    if source not in (PERSONAL if scope == "personal" else config_formats.CONFIGS):
         return False
     owner, kinds = _SETTINGS.get(source, (None, ()))
     return agent == owner and kind in kinds

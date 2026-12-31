@@ -7,7 +7,7 @@ import textwrap
 from collections import Counter
 from html import escape
 
-from . import scanner
+from . import scanner, security_audit
 from .workspace import CONFIG_OWNERS
 
 
@@ -59,6 +59,11 @@ _PERMISSION_ADVICE = {
     "full_access": ("Limit full access to the workspace.", "Ограничьте полный доступ папкой проекта."),
     "network": ("Check whether shell commands need network access.", "Проверьте, нужен ли командам доступ к сети."),
     "profile": ("Review the active permissions profile.", "Проверьте активный профиль разрешений."),
+    "proceed": ("Review automatic tool approval.", "Проверьте автоматическое подтверждение действий."),
+    "workspace": ("Review access outside the workspace.", "Проверьте доступ за пределами проекта."),
+    "command": ("Narrow wildcard command permissions.", "Ограничьте разрешения для команд терминала."),
+    "mcp": ("Review wildcard MCP permissions.", "Проверьте разрешение на вызов любых инструментов MCP."),
+    "wildcard": ("Review broad allow rules.", "Проверьте слишком широкие разрешения."),
     "bypass": ("Restore permission prompts.", "Верните запросы подтверждения."),
     "auto_mcp": _MCP_ADVICE["approval"],
     "http": _MCP_ADVICE["http"],
@@ -101,12 +106,13 @@ def _permissions(result, ru):
     actions = []
     for item in result["findings"]:
         agent, _, code = item["id"].partition("_")
-        name = {"codex": "Codex", "claude": "Claude Code"}.get(agent)
+        name = {"codex": "Codex", "claude": "Claude Code", "antigravity": "Antigravity CLI",
+                "agymcp": "Antigravity MCP"}.get(agent)
         if name and code in _PERMISSION_ADVICE:
             actions.append(f"{name} · {_PERMISSION_ADVICE[code][ru]}")
     if result["incomplete"]:
-        actions.append(("Check access and syntax in Codex and Claude Code settings.",
-                        "Проверьте доступ и синтаксис настроек Codex и Claude Code.")[ru])
+        actions.append(("Check access and syntax in the agent settings.",
+                        "Проверьте доступ и синтаксис настроек агентов.")[ru])
     return dict(checked=result["checked"], missing=result["missing"], high=counts["high"],
                 warnings=counts["warning"], info=counts["info"], incomplete=result["incomplete"],
                 actions=actions)
@@ -188,10 +194,11 @@ def _checks(report, ru):
                                     ("Conflicts {}", "Конфликтов {}")[ru].format(data["conflicts"])])
             else:
                 summary.append(("No entries found", "Записей не найдено")[ru])
-        elif data["missing"] == 2:
-            summary.append(("No Codex or Claude Code settings found", "Нет настроек Codex и Claude Code")[ru])
+        elif data["missing"] == len(security_audit.PERSONAL_SOURCES):
+            summary.append(("No supported settings found", "Поддерживаемые настройки не найдены")[ru])
         else:
-            summary.append(("Checked {} of 2 files", "Проверено {} из 2")[ru].format(data["checked"]))
+            summary.append(("Checked {} of {} files", "Проверено {} из {}")[ru].format(
+                data["checked"], len(security_audit.PERSONAL_SOURCES)))
             if data["missing"]:
                 summary.append(("Missing {}", "Отсутствует {}")[ru].format(data["missing"]))
         if data.get("high"):

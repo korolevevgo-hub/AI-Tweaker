@@ -12,11 +12,13 @@ from pathlib import PurePosixPath
 from Cryptodome.Cipher import AES
 
 from . import config_formats, new_file, private_store, rules
+from .permissions import AGENTS as PERMISSION_AGENTS
 from .profiles import _owner
 from .workspace import MAX_BYTES, PERSONAL, Conflict, _read, _replace, _root
 
 
 _HISTORY = "recovery.json"
+_PERMISSION_SOURCES = tuple(source for _, source, _ in PERMISSION_AGENTS.values())
 _KEY = "recovery-key.json"
 _FORMAT = b"ai-tweaker/recovery/v1"
 _LIMIT = 20
@@ -72,6 +74,9 @@ def _valid_row(row):
         path = PurePosixPath(source)
         if (path.as_posix() != source or not rules._agent(path.parent.as_posix(), _logical(path.name))
                 or any(new_file._invalid_part(part) for part in path.parts)):
+            return False
+    elif kind == "permissions":
+        if source not in _PERMISSION_SOURCES:
             return False
     elif source not in (*PERSONAL, *config_formats.CONFIGS):
         return False
@@ -172,7 +177,7 @@ def _target(scope, root, row, discovered):
     else:
         allowed = PERSONAL if scope == "personal" else config_formats.CONFIGS
         if kind == "permissions":
-            allowed = (config_formats.CODEX, config_formats.CLAUDE[0]) if scope == "personal" else ()
+            allowed = _PERMISSION_SOURCES if scope == "personal" else ()
         known = next((name for name in allowed if name == source), None)
         if not known or kind not in ("permissions", "mcp", "extensions"):
             raise Conflict(_CHANGED)
@@ -280,7 +285,7 @@ class Recovery:
         if undo and undo[0] == (scope, root) and _logical(undo[1]["source"]) == _logical(row["source"]):
             self.workspace.undo = None
         if scope == "personal":
-            for agent, name in (("codex", config_formats.CODEX), ("claude", config_formats.CLAUDE[0])):
+            for agent, (_, name, _) in PERMISSION_AGENTS.items():
                 if row["source"] == name:
                     self.permissions.history.pop(agent, None)
         self._log("restored", scope=scope, kind=row["kind"])

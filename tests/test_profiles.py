@@ -110,6 +110,30 @@ def test_safe_preset_is_review_only_one_at_a_time_replay_safe_and_preserves_undo
     assert not api.dispatch({})["undo"]
 
 
+@pytest.mark.parametrize("scope,source,other", [
+    ("personal", ".gemini/config/mcp_config.json", ".agents/mcp_config.json"),
+    ("project", ".agents/mcp_config.json", ".gemini/config/mcp_config.json"),
+])
+def test_antigravity_switches_are_bound_to_their_own_scope(home, scope, source, other):
+    root = home / "repo" if scope == "project" else home
+    original = b'{"mcpServers":{"docs":{"serverUrl":"https://private.invalid","headers":{"Authorization":"secret"}}}}'
+    config = _write(root, source, original)
+    unrelated = _write(root, other, original)
+    api = _open(home, root if scope == "project" else None)
+    view = api.dispatch({})
+    expected = dict(ENTRY, source=source, agent="Google Antigravity")
+    with pytest.raises(ValueError):
+        _call(api, view, "import", name="Wrong scope", text=_doc(dict(expected, source=other), scope=scope))
+    plan = _call(api, view, "import", name="Test", text=_doc(expected, scope=scope))
+    change, = plan["review"]["changes"]
+    assert change["source"] == source and "secret" not in repr(plan)
+    done = _call(api, plan, "apply", key=change["key"])
+    assert json.loads(config.read_bytes())["mcpServers"]["docs"]["disabled"] is True
+    assert unrelated.read_bytes() == original
+    api.workspace.apply(done["undo"]["id"], undo=True)
+    assert config.read_bytes() == original
+
+
 def test_import_matches_known_local_entries_but_never_creates_or_overwrites_settings(home):
     api = _open(home)
     data = _doc(ENTRY, dict(ENTRY, name="missing"))

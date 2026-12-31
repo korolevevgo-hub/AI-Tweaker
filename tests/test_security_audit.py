@@ -31,7 +31,7 @@ def test_full_access_with_a_custom_profile_only_offers_manual_review(home, extra
 
 
 def test_missing_agents_are_not_created(home):
-    assert audit(home) == {"scope": "personal", "checked": 0, "missing": 2, "findings": []}
+    assert audit(home) == {"scope": "personal", "checked": 0, "missing": 4, "findings": []}
     assert not list(home.iterdir())
 
 
@@ -50,7 +50,7 @@ url = "http://example.invalid"
     a = _file(home, ".codex/config.toml", codex)
     b = _file(home, ".claude/settings.json", claude)
     report = audit(home)
-    assert report["checked"] == 2 and not report["missing"]
+    assert report["checked"] == 2 and report["missing"] == 2
     assert report["findings"][0]["tab"] == "codex"
     assert _ids(report) == ["codex_full_access", "claude_bypass", "claude_auto_mcp",
                             "codex_http", "claude_bash", "claude_powershell"]
@@ -73,7 +73,7 @@ def test_project_excludes_personal_layers_and_never_targets_personal_restriction
     _file(project, ".codex/config.toml", b'[sandbox_workspace_write]\nnetwork_access=true')
     assert _ids(audit(home)) == ["claude_bypass"]
     report = audit(home, project)
-    assert report["scope"] == "project" and report["checked"] == 4 and not report["missing"]
+    assert report["scope"] == "project" and report["checked"] == 4 and report["missing"] == 1
     assert _ids(report) == ["codex_network", "claude_bash", "claude_local_bash", "shared_mcp_http",
                             "claude_local_bypass"]
     assert report["findings"][-1]["severity"] == "info"
@@ -107,7 +107,7 @@ url = "https://example.invalid"
         "defaultMode":"bypassPermissions", "disableBypassPermissionsMode":"disable",
         "allow":["Bash(git status)","Bash","PowerShell(*)"], "deny":["Bash(*)"], "ask":["PowerShell"]
     }}''')
-    assert audit(home) == {"scope": "personal", "checked": 2, "missing": 0, "findings": []}
+    assert audit(home) == {"scope": "personal", "checked": 2, "missing": 2, "findings": []}
 
 
 @pytest.mark.parametrize("data", [
@@ -118,7 +118,7 @@ url = "https://example.invalid"
 def test_invalid_private_settings_have_no_raw_parser_output(home, data):
     _file(home, ".claude/settings.json", data)
     report = audit(home)
-    assert _ids(report) == ["claude_invalid"] and report["checked"] == 0 and report["missing"] == 1
+    assert _ids(report) == ["claude_invalid"] and report["checked"] == 0 and report["missing"] == 3
     assert "secret" not in repr(report)
 
 
@@ -129,7 +129,7 @@ def test_invalid_private_settings_have_no_raw_parser_output(home, data):
 def test_invalid_codex_files_warn_without_private_values(home, data):
     _file(home, ".codex/config.toml", data)
     report = audit(home)
-    assert _ids(report) == ["codex_invalid"] and report["checked"] == 0 and report["missing"] == 1
+    assert _ids(report) == ["codex_invalid"] and report["checked"] == 0 and report["missing"] == 3
     assert "private" not in repr(report)
 
 
@@ -139,7 +139,7 @@ def test_unsafe_files_are_skipped_and_never_include_their_content(home):
     _file(home, ".claude/settings.json", b'{}' + b' ' * MAX_BYTES)
     report = audit(home)
     assert _ids(report) == ["codex_unreadable", "claude_unreadable"]
-    assert not report["checked"] and not report["missing"]
+    assert not report["checked"] and report["missing"] == 2
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX mode bits only")

@@ -418,7 +418,8 @@ def test_permission_api_accepts_only_reviewed_actions_and_fixed_panels(api, tmp_
         assert api(endpoint, {"id": key})[0] == 409
     status, response = api(endpoint, {})
     assert status == 200 and "hidden-value" not in json.dumps(response)
-    codex, claude = response["agents"]
+    codex, claude, antigravity = response["agents"]
+    assert antigravity["id"] == "antigravity" and not antigravity["controls"]
     assert not claude["controls"] and claude["notice"]
     action = {"id": next(row["key"] for row in codex["controls"] if row["id"] == "readonly")}
     assert api(endpoint, action, token=False)[0] == 403

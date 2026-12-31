@@ -19,26 +19,34 @@ from ai_agent_cleaner import catalog, doctor, first_report, scanner, security_au
 from ai_agent_cleaner.models import Finding
 
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 server = MCPServer("ai-tweaker", version=VERSION, log_level="CRITICAL")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                             idempotentHint=True, openWorldHint=False)
 AgentId = Literal["claude", "codex", "cursor", "copilot", "gemini", "qwen",
-                  "gigacode", "kimi", "aider", "continue"]
+                  "gigacode", "kimi", "aider", "continue", "antigravity"]
 TOOLS = ("get_capabilities", "list_agents", "diagnose_mcp", "audit_permissions",
          "scan_storage", "preview_cleanup")
 
 
-def _personal_paths(paths):
-    # Do not expand system, environment, executable or project locations.
-    return tuple(path for path in paths if path.startswith("~/") and ".." not in Path(path).parts)
+def _personal_paths(paths, agent):
+    # Keep the read-only server inside HOME. In particular, never accept a
+    # redirected AppData or XDG folder from the invoking agent's environment.
+    result = []
+    for path in paths:
+        prefix, _, suffix = path.partition("/")
+        if agent == "antigravity" and prefix in ("$APPDATA", "$XDG_CONFIG_HOME"):
+            path = f"~/{scanner.SYSTEM_FOLDERS[prefix]}/{suffix}"
+        if path.startswith("~/") and ".." not in Path(path).parts:
+            result.append(path)
+    return tuple(result)
 
 
 def _profiles():
     return {
-        key: replace(agent, paths=_personal_paths(agent.paths), commands=(), globs=(),
-                     cache_paths=_personal_paths(agent.cache_paths),
-                     log_paths=_personal_paths(agent.log_paths), project_markers=())
+        key: replace(agent, paths=_personal_paths(agent.paths, key), commands=(), globs=(),
+                     cache_paths=_personal_paths(agent.cache_paths, key),
+                     log_paths=_personal_paths(agent.log_paths, key), project_markers=())
         for key, agent in catalog.load_catalog().items()
     }
 
@@ -57,7 +65,7 @@ def _check_roots(profile, home):
     for path in (*profile.paths, *profile.cache_paths, *profile.log_paths):
         unsafe, info = scanner._inspect_components(home / path[2:], home)
         incomplete |= unsafe
-        found |= info is not None
+        found |= info is not None and scanner.has_profile_data(profile, home / path[2:], home, info)
     return found, incomplete
 
 
@@ -65,8 +73,8 @@ def _check_roots(profile, home):
 def get_capabilities() -> dict:
     """Report version, scope and supported checks without scanning the home directory."""
     return dict(version=VERSION, scope="personal", read_only=True, tools=list(TOOLS),
-                storage_agents=list(PROFILES), permission_agents=["codex", "claude"],
-                mcp_agents=["codex", "claude", "gemini", "cursor", "qwen", "gigacode"])
+                storage_agents=list(PROFILES), permission_agents=["codex", "claude", "antigravity"],
+                mcp_agents=["codex", "claude", "gemini", "cursor", "qwen", "gigacode", "antigravity"])
 
 
 @server.tool(annotations=READ_ONLY)
@@ -93,12 +101,12 @@ def diagnose_mcp() -> dict:
 
 @server.tool(annotations=READ_ONLY)
 def audit_permissions() -> dict:
-    """Review explicit personal Codex and Claude Code permissions only."""
+    """Review explicit personal Codex, Claude Code and Antigravity CLI permissions."""
     result = security_audit.audit(_home())
     issues = [{key: row[key] for key in ("id", "agent", "severity", "title", "advice")}
               for row in result["findings"]]
     return dict(checked=result["checked"], missing=result["missing"], findings=issues,
-                incomplete=result["checked"] + result["missing"] < 2)
+                incomplete=result["checked"] + result["missing"] < len(security_audit.PERSONAL_SOURCES))
 
 
 def _measure(agent):
@@ -164,12 +172,12 @@ def client_config(format_name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--config", choices=("mcp", "vscode", "zed", "opencode", "opencode-v1", "kilo"),
+    modes.add_argument("--config", choices=("mcp", "antigravity", "vscode", "zed", "opencode", "opencode-v1", "kilo"),
                        help="Print local client JSON including the absolute launch path, then exit")
     reports = {"agents": list_agents, "mcp": diagnose_mcp, "permissions": audit_permissions}
     modes.add_argument("--report", choices=(*reports, "overview"),
                        help="Print the local overview or one read-only JSON report, then exit")
-    modes.add_argument("--storage", choices=PROFILES, help="Print a read-only storage summary, then exit")
+    modes.add_argument("--storage", choices=(*PROFILES, "agy"), help="Print a read-only storage summary, then exit")
     parser.add_argument("--format", choices=("text", "json", "html", "bundle"),
                         help="Overview output (default: text, bundle: text and HTML in JSON)")
     parser.add_argument("--lang", choices=("en", "ru"), help="Overview language (default: system locale)")
@@ -188,7 +196,7 @@ def main():
     elif options.report:
         result = reports[options.report]()
     elif options.storage:
-        result = scan_storage(options.storage)
+        result = scan_storage("antigravity" if options.storage == "agy" else options.storage)
         # Candidate IDs expire when this process exits.
         result["candidate_count"] = len(result.pop("candidates"))
     else:

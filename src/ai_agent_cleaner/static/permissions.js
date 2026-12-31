@@ -91,6 +91,7 @@
         render();
         tabs.querySelector('[aria-pressed=true]').focus();
       });
+      tab.dataset.agent = id;
       tab.setAttribute('aria-pressed', String(selected === id));
       tabs.append(tab);
     }

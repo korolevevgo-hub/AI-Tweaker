@@ -11,7 +11,7 @@ const sections = {
   rules: ['Project rules', 'Pause or restore instruction files in this project.'],
   cleanup: ['Cleanup', 'Review local data and move selected caches and logs to the Trash.'],
   permissions: ['Permissions', 'Review system access and restrict what your agents can do.'],
-  audit: ['Security audit', 'Review risky settings for Codex, Claude Code and MCP. No changes are made.'],
+  audit: ['Security audit', 'Review risky settings for Codex, Claude Code, Antigravity and MCP. No changes are made.'],
   activity: ['Activity', 'Find diagnostic files and review what happened in this session.'],
   recovery: ['Recovery', 'Review earlier changes to settings and rules on this device.'],
   about: ['About', ''],

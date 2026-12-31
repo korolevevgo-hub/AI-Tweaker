@@ -12,12 +12,16 @@ CODEX = ".codex/config.toml"
 CLAUDE = (".claude/settings.json", ".claude/settings.local.json")
 CLAUDE_PERSONAL = ".claude.json"
 GEMINI = ".gemini/settings.json"
+ANTIGRAVITY = ".gemini/config/mcp_config.json"
+ANTIGRAVITY_PROJECT = ".agents/mcp_config.json"
+ANTIGRAVITY_CONFIGS = (ANTIGRAVITY, ANTIGRAVITY_PROJECT)
+ANTIGRAVITY_NAME = "Google Antigravity"
 READ_ONLY = {
     ".cursor/mcp.json": ("Cursor", "mcpServers"),
     ".vscode/mcp.json": ("VS Code", "servers"),
     ".mcp.json": ("Claude Code / Copilot", "mcpServers"),
 }
-CONFIGS = (CODEX, *CLAUDE, GEMINI, *READ_ONLY)
+CONFIGS = (CODEX, *CLAUDE, GEMINI, ANTIGRAVITY_PROJECT, *READ_ONLY)
 # Personal Claude state can include an unrelated per-project server map. Only
 # inspect its top-level declarations, never a project-local .claude.json.
 _INVENTORY = {**READ_ONLY, CLAUDE_PERSONAL: ("Claude Code", "mcpServers")}
@@ -34,6 +38,11 @@ class Entry:
     name: str
     enabled: Optional[bool]
     hint: str
+    client_managed: bool = False
+
+    @property
+    def editable(self):
+        return self.enabled is not None and not self.client_managed
 
 
 def _object(pairs):
@@ -80,6 +89,28 @@ def _transport(server, keys):
     return True
 
 
+def antigravity_plugin_override(server):
+    # agy mcp disable writes a flag without copying a plugin's transport into
+    # the user's file. The client removes the entire override when re-enabling.
+    return server.keys() == {"disabled"} and server["disabled"] is True
+
+
+def antigravity_enabled(server):
+    """Validate an explicit server in mcp_config.json and read its own switch."""
+    if antigravity_plugin_override(server):
+        return False
+    # Antigravity accepts url as a serverUrl alias. Gemini's httpUrl and the
+    # legacy SSE transport cannot be used here, even in a shared .gemini tree.
+    if ("httpUrl" in server or "sseUrl" in server or "enabled" in server
+            or not _transport(server, ("command", "serverUrl", "url"))):
+        raise ValueError("Invalid Antigravity server transport or switch.")
+    if "type" in server:
+        expected = ("stdio",) if "command" in server else ("http", "streamable-http")
+        if server["type"] not in expected:
+            raise ValueError("Unsupported Antigravity transport.")
+    return not _boolean(server.get("disabled", False))
+
+
 def _entries(source, config):
     if source == CODEX:
         for name, server in _named(config, "mcp_servers"):
@@ -112,6 +143,14 @@ def _entries(source, config):
             if "allowed" in mcp and name not in allowed:
                 hint += " Also absent from mcp.allowed."
             yield Entry("mcp", "Gemini CLI", name, enabled, hint + " Restart Gemini CLI after changes.")
+    elif source in ANTIGRAVITY_CONFIGS:
+        for name, server in _named(config, "mcpServers"):
+            if antigravity_plugin_override(server):
+                yield Entry("mcp", ANTIGRAVITY_NAME, name, False, "Manage this server in the client.",
+                            client_managed=True)
+            else:
+                yield Entry("mcp", ANTIGRAVITY_NAME, name, antigravity_enabled(server),
+                            "Sets disabled for this MCP server.")
     else:
         agent, key = _INVENTORY[source]
         for name, _ in _named(config, key):
@@ -121,7 +160,7 @@ def _entries(source, config):
 def _decode(source, text):
     if source == CODEX:
         return tomlkit.loads(text).unwrap()
-    if source not in CONFIGS and source != CLAUDE_PERSONAL:
+    if source not in CONFIGS and source not in (CLAUDE_PERSONAL, ANTIGRAVITY):
         raise ValueError("Unknown format.")
     config = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
     if not isinstance(config, dict):
@@ -193,6 +232,8 @@ def _declaration(source, kind, values):
         return "mcp_servers", values
     if source == GEMINI:
         return "mcpServers", {"httpUrl": values["url"]} if transport == "http" else values
+    if source in ANTIGRAVITY_CONFIGS:
+        return "mcpServers", {"serverUrl": values["url"]} if transport == "http" else values
     section = _INVENTORY[source][1]
     if source in (".vscode/mcp.json", ".mcp.json", CLAUDE_PERSONAL):
         return section, {"type": transport, **values}
@@ -256,7 +297,7 @@ def insert(source: str, data: Optional[bytes], kind: str, name: str, values: dic
 
 
 def toggle(source: str, data: bytes, entry: Entry) -> bytes:
-    if entry.enabled is None or entry not in parse(source, data):
+    if not entry.editable or entry not in parse(source, data):
         raise ValueError("Read-only or outdated entry. Inspect the project again.")
     text = data.decode("utf-8-sig")
     try:
@@ -273,6 +314,9 @@ def toggle(source: str, data: bytes, entry: Entry) -> bytes:
                 raise ValueError("Unexpected change in TOML content.")
         elif source in CLAUDE:
             updated = _json_edit(text, ("enabledPlugins", entry.name), not entry.enabled)
+        elif source in ANTIGRAVITY_CONFIGS:
+            # The next disabled value equals the previous enabled state.
+            updated = _json_edit(text, ("mcpServers", entry.name, "disabled"), entry.enabled)
         elif source == GEMINI:
             excluded = json.loads(text).get("mcp", {}).get("excluded", [])
             if entry.enabled:
