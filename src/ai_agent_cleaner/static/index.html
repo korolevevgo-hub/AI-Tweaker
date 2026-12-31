@@ -99,7 +99,7 @@
       <button data-view="activity"><svg><use href="#i-activity"/></svg>Activity</button>
       <button data-view="privacy"><svg><use href="#i-privacy"/></svg>Privacy</button>
       <button id="feedback" aria-haspopup="dialog"><svg><use href="#i-feedback"/></svg>Feedback</button>
-      <button data-view="about"><svg><use href="#i-about"/></svg>About</button>
+      <button data-view="about"><svg><use href="#i-about"/></svg>About<span id="updateBadge" title="Update available" hidden></span></button>
     </nav>
     <label class="language-picker">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
@@ -135,6 +135,13 @@
         <button id="addEntry" type="button" class="primary" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Add</span></button>
       </div>
       <p class="subtitle" id="subtitle"></p>
+      <div id="updateNotice" hidden>
+        <button id="showUpdate" type="button" hidden>
+          <svg aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span id="updateTitle"></span>
+          <span>Show update details</span><svg aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
       <div id="recoveryWarning" role="alert" hidden>
         <span>Could not save a recovery point. Check your local storage before making more changes.</span>
         <button id="dismissRecoveryWarning" type="button" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -190,13 +197,36 @@
           <div class="about-heading">
             <div>
               <h2>Updates</h2>
-              <p>Check GitHub for stable releases on demand. Nothing is installed automatically.</p>
+              <p>Check GitHub for stable desktop releases. Downloads open in your browser. You install them yourself.</p>
             </div>
-            <button id="checkUpdates" class="primary"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button>
+            <button id="checkUpdates" class="primary" disabled><svg aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button>
+          </div>
+          <div class="update-preference">
+            <label><input id="startupChecks" type="checkbox" disabled>Check for updates at startup</label>
+            <p id="updatePreferenceError" class="issue" role="alert" hidden></p>
           </div>
           <div id="updateResult" hidden>
             <span id="updateStatus" role="status"></span>
-            <button id="openDownload" data-destination="download" hidden>View download<svg aria-hidden="true"><use href="#i-external"/></svg></button>
+            <p id="missingPackage" hidden>This release has no verified download for your system. See Release history for other builds.</p>
+            <div id="updatePackage" hidden>
+              <div class="package-row">
+                <div>
+                  <strong id="packagePlatform"></strong>
+                  <bdi id="packageName"></bdi>
+                </div>
+                <button id="openDownload" class="primary" data-destination="download">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                  <span id="downloadLabel"></span>
+                </button>
+              </div>
+              <details id="packageDetails">
+                <summary>SHA-256 checksum</summary>
+                <code id="packageHash"></code>
+                <button id="openChecksum" data-destination="checksum" class="link"></button>
+              </details>
+              <p id="downloadStatus" role="status" hidden>Check your browser downloads. Verify the SHA-256 checksum before installing.</p>
+            </div>
+            <p id="stalePackage" class="issue" role="alert" hidden>Check again before downloading. The release information has changed.</p>
           </div>
         </section>
         <section class="panel product-links">

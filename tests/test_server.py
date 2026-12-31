@@ -796,3 +796,25 @@ def test_recovery_history_is_opt_in_private_and_survives_restart(api, tmp_path):
     assert api(endpoint, {"action": "restore", "key": first["entries"][0]["key"]})[0] == 409
     assert api(endpoint, dict(enable, enabled=False))[1]["enabled"] is False
     assert "local-only-command" not in json.dumps(_records(tmp_path, "security"))
+
+
+def test_startup_update_preference_and_download_require_token(api, monkeypatch):
+    def offline():
+        assert not api.server.operation.locked()
+        raise TimeoutError()
+
+    monkeypatch.setattr("ai_agent_cleaner.updates._latest", offline)
+    path = "/api/updates"
+    startup = dict(action="startup")
+    settings = dict(action="settings")
+    disable = dict(action="configure", enabled=False)
+    for request in (startup, settings, disable, dict(action="open", target="download", version="v1.2.0")):
+        assert api(path, request, token=False)[0] == 403
+    for invalid in (dict(startup, url="https://example.org"), dict(disable, path="bad"),
+                    dict(disable, enabled=None), dict(disable, enabled=0)):
+        assert api(path, invalid)[0] == 400
+    assert api(path, settings) == (200, {"enabled": True})
+    assert api(path, startup) == (200, {"unavailable": True})
+    assert api(path, disable) == (200, {"enabled": False})
+    assert api(path, settings) == (200, {"enabled": False})
+    assert api(path, startup) == (200, {})

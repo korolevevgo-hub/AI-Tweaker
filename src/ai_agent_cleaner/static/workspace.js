@@ -205,6 +205,7 @@ function renderWorkspace() {
     else button.removeAttribute('aria-current');
   }
   $('pageTitle').textContent = t(sections[view][0]);
+  $('updateNotice').hidden = view !== 'overview';
   $('addEntry').hidden = !config || !workspace;
   $('addEntry').querySelector('span').textContent = t(addLabels[view] || 'Add');
   $('subtitle').textContent = t(sections[view][1]);

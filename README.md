@@ -232,12 +232,24 @@ and keep an independent backup.
 
 ## About and updates
 
-**About → Check for updates** requests the latest stable release from the
-GitHub API. The app compares versions locally, including release candidates.
-No files, version identifiers, analytics IDs or configuration data are sent
-with the check. GitHub receives the request and network address. The release
-page opens in your browser only when you choose it. There is no background
-check, automatic download or installer. For release candidates use **Release history**.
+Starting with 1.2.0, AI Tweaker checks GitHub for a stable desktop release
+once when the interface starts. You can keep working while it checks.
+A newer release appears in **Overview** and next to **About**.
+
+- Turn off **About → Check for updates at startup** to skip future automatic checks.
+  The setting persists on this computer. **Check for updates** still works manually.
+- Choose **Download** to open the matching DMG, Windows EXE or Linux archive
+  in your browser. **Download again** is available for the latest installed build.
+  Compare the SHA-256 shown in the app with your file before following the
+  [installation instructions](#desktop-downloads). Nothing is installed automatically.
+- If a matching package is unavailable, see **Release history** for other builds
+  and release candidates. If you installed with [Homebrew](#homebrew-on-macos),
+  use `brew upgrade --cask ai-tweaker` to keep Homebrew in sync.
+
+The check sends a fixed request to the GitHub API. GitHub receives your network
+address. Version comparison and package selection happen locally. The check sends
+no installed version, usage identifier, configuration or local file data.
+[Disable checks before the first launch](SECURITY.md#desktop-update-checks).
 
 ## Permissions
 

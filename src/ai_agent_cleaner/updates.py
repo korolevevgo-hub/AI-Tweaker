@@ -1,4 +1,4 @@
-"""User-initiated release checks. Never download, extract or run an update."""
+"""Check stable releases at startup or on demand. Delegate downloads to the system browser."""
 
 import http.client
 import json
@@ -10,13 +10,11 @@ import time
 import webbrowser
 from contextlib import closing
 
-from . import __version__
+from . import __version__, update_preference
+from .release_assets import REPO as _REPO, SITE as _SITE, select_package
 
-_REPO = "korolevevgo-hub/AI-Tweaker"
-_SITE = "https://github.com/" + _REPO
 _DESTINATIONS = {
     "releases": _SITE + "/releases",
-    "download": _SITE + "/releases/latest",
     "license": _SITE + "/blob/main/LICENSE",
     "support": _SITE + "/issues",
 }
@@ -56,32 +54,85 @@ def _latest():
         raw = response.read(_LIMIT + 1)
         if len(raw) > _LIMIT:
             raise ValueError("Excessive response size.")
-        return _compare(json.loads(raw), __version__)
+        release = json.loads(raw)
+        result = _compare(release, __version__)
+        # Offer the current build for reinstallation, never a silent downgrade.
+        if result["available"] or result["latest"] == "v" + __version__:
+            package = select_package(release)
+            if package:
+                result["package"] = package
+        return result
+
+
+def _public(result):
+    if not result or "package" not in result:
+        return result
+    package = result["package"]
+    return dict(result, package={k: package[k] for k in ("name", "size", "platform", "sha256")})
+
+
+def _open(url):
+    try:
+        return {"opened": bool(webbrowser.open(url, new=2))}
+    except (OSError, webbrowser.Error):
+        return {"opened": False}
 
 
 class Updates:
-    def __init__(self):
+    def __init__(self, home=None):
+        self._home = home
         self._lock = threading.Lock()
+        self._settings_lock = threading.Lock()
+        self._started = False
         self._cached = None
         self._expires = 0
 
+    def _check(self):
+        # Caller holds only the update lock, never the workspace lock.
+        if self._cached is None or self._expires <= time.monotonic():
+            try:
+                self._cached = _latest()
+            except (OSError, http.client.HTTPException, ValueError, RecursionError):
+                self._cached = None
+                return {"unavailable": True}
+            self._expires = time.monotonic() + 60
+        return _public(self._cached)
+
     def dispatch(self, payload):
         if payload == {"action": "check"}:
-            # Keep the filesystem lock free during network I/O. Concurrent clicks
-            # share a successful result briefly, never cache a failed check.
             with self._lock:
-                if self._cached is not None and self._expires > time.monotonic():
-                    return self._cached
-                try:
-                    self._cached = _latest()
-                except (OSError, http.client.HTTPException, ValueError, RecursionError):
-                    return {"unavailable": True}
-                self._expires = time.monotonic() + 60
-                return self._cached
-        if (payload.keys() == {"action", "target"} and payload["action"] == "open"
-                and isinstance(payload["target"], str) and payload["target"] in _DESTINATIONS):
-            try:
-                return {"opened": bool(webbrowser.open(_DESTINATIONS[payload["target"]], new=2))}
-            except (OSError, webbrowser.Error):
-                return {"opened": False}
+                return self._check()
+        if payload == {"action": "settings"} and self._home is not None:
+            with self._settings_lock:
+                return {"enabled": update_preference.preference(self._home)}
+        if payload == {"action": "startup"} and self._home is not None:
+            # One automatic attempt per app launch, even with multiple browser tabs.
+            # Keep the preference writable while the network request is in flight.
+            with self._lock:
+                with self._settings_lock:
+                    if not update_preference.preference(self._home):
+                        return {}
+                if self._started:
+                    return _public(self._cached) or {"unavailable": True}
+                self._started = True
+                return self._check()
+        if (payload.keys() == {"action", "enabled"} and payload["action"] == "configure"
+                and type(payload["enabled"]) is bool and self._home is not None):
+            with self._settings_lock:
+                enabled = update_preference.preference(self._home, payload["enabled"])
+                return {"enabled": enabled}
+        if payload.get("action") == "open" and isinstance(payload.get("target"), str):
+            target = payload["target"]
+            if payload.keys() == {"action", "target"} and target in _DESTINATIONS:
+                return _open(_DESTINATIONS[target])
+            if (payload.keys() == {"action", "target", "version"} and target in ("download", "checksum")
+                    and isinstance(payload["version"], str)):
+                # Bind the click to the exact immutable release shown in the UI.
+                # A different tab may have checked again since the card was drawn.
+                with self._lock:
+                    snapshot = self._cached
+                    if not snapshot or "package" not in snapshot or snapshot["latest"] != payload["version"]:
+                        return {"opened": False, "stale": True}
+                    url = snapshot["package"]["url" if target == "download" else "checksum_url"]
+                return _open(url)
         raise ValueError("Unsupported update action.")

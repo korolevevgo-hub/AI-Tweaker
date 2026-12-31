@@ -15,7 +15,7 @@
 .product-banner h2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: -.035em; line-height: 1.2; margin-bottom: 5px; }
 .product-banner span { color: var(--muted); }
 .product-banner strong { font-variant-numeric: tabular-nums; font-weight: 600; }
-.about-heading, .recovery-options, #updateResult, .recovery-list li {
+.about-heading, .recovery-options, .package-row, .recovery-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,8 +24,29 @@
 }
 .about-heading button, .recovery-options button { flex: none; max-width: 43%; }
 #updateResult, .recovery-list li + li, .product-links button + button { border-top: 1px solid var(--line); }
-#updateResult { color: var(--green); padding-block: 14px; }
-#updateResult button { flex: none; max-width: 40%; color: var(--primary); }
+#updateBadge { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-left: auto; flex: none; }
+#showUpdate {
+  width: 100%; margin-top: 16px; padding: 12px 16px; color: var(--primary); text-align: start;
+  background: var(--rail); border-color: var(--line); font-size: 13px;
+}
+#showUpdate:hover:enabled { background: var(--tint); }
+#updateTitle { color: var(--text); margin-right: auto; font-size: 14px; }
+.update-preference { padding: 0 20px 16px; }
+.update-preference label { display: inline-flex; gap: 9px; align-items: center; cursor: pointer; }
+#startupChecks { margin: 0; width: 16px; height: 16px; flex: none; }
+#updateResult { padding: 16px 20px; }
+#updateStatus { font-weight: 560; }
+#updateStatus.success { color: var(--green); }
+#updatePackage { background: var(--rail); margin-top: 12px; border-radius: 10px; padding: 15px 16px; }
+.package-row { padding: 0; }
+#packageName { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+#openDownload { flex: none; max-width: 48%; }
+#packageDetails { margin-top: 12px; color: var(--muted); font-size: 13px; }
+#packageDetails summary { cursor: pointer; width: fit-content; }
+#packageHash { display: block; user-select: all; margin-block: 7px; color: var(--text); }
+#openChecksum { text-align: start; }
+#about #downloadStatus { margin-top: 12px; }
+#about #updatePreferenceError, #about #stalePackage { color: var(--red); }
 .product-links button {
   font-weight: 510;
   border-radius: 0;
@@ -88,8 +109,8 @@
 @media (max-width: 580px) {
   .product-banner { background-size: 0, auto; padding: 18px; gap: 12px; }
   .product-banner img { width: 44px; height: 44px; }
-  .about-heading, #updateResult, .recovery-options { display: flex; flex-direction: column; align-items: start; }
-  .about-heading button, #updateResult button, .recovery-options button { max-width: 100%; }
+  .about-heading, .package-row, .recovery-options { display: flex; flex-direction: column; align-items: start; }
+  .about-heading button, #openDownload, .recovery-options button { max-width: 100%; }
   .recovery-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 14px; }
   .recovery-list li > :last-child { grid-column: 2; justify-self: start; }
   .recovery-list svg { margin-top: 2px; }
