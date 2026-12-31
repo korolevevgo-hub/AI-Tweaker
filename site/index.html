@@ -245,7 +245,7 @@
     <section id="desktop" data-surface data-click-section="hero" aria-labelledby="desktop-title">
       <div class="shell hero">
         <div class="intro">
-          <p class="badge" id="version">Stable release <span id="release-version">v1.1.0</span></p>
+          <p class="badge" id="version">Stable release <span id="release-version">v1.2.0</span></p>
           <h1 id="desktop-title">Tune your<br><em>agent harness.</em></h1>
           <p class="lead">Manage MCP servers, permissions and project rules for your coding agents. Preview each edit before you save.</p>
           <div class="actions">
@@ -273,8 +273,8 @@
                 </nav>
               </div>
               <div class="packages" id="mac-download">
-                <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-macos-arm64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Apple silicon DMG">Apple silicon<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-macos-x86_64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Intel DMG">Intel<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-arm64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Apple silicon DMG">Apple silicon<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-x86_64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Intel DMG">Intel<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
               <div id="homebrew">
                 <p>Run in Terminal. <a data-click="tap_guide" href="https://github.com/korolevevgo-hub/homebrew-tap#readme" referrerpolicy="no-referrer">Our Homebrew tap</a> picks the right build for your Mac.</p>
@@ -289,14 +289,14 @@
               <h3><svg aria-hidden="true"><use href="#windows"/></svg>Windows</h3>
               <p>Unsigned app. SmartScreen may warn you. <a href="#launch-windows" data-click="guide_windows">Windows first launch →</a></p>
               <div class="packages">
-                <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-windows-x86_64.exe" download referrerpolicy="no-referrer" aria-label="Download Windows x64 EXE">x64 · EXE<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-windows-x86_64.exe" download referrerpolicy="no-referrer" aria-label="Download Windows x64 EXE">x64 · EXE<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
             </div>
             <div class="platform" data-os="linux">
               <h3><svg aria-hidden="true"><use href="#linux"/></svg>Linux</h3>
               <p>Ubuntu 24.04 x64. <a href="#launch-linux" data-click="guide_linux">Linux first launch →</a></p>
               <div class="packages">
-                <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-linux-x86_64.tar.gz" download referrerpolicy="no-referrer" aria-label="Download Linux x64 archive">x64 · TAR.GZ<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-linux-x86_64.tar.gz" download referrerpolicy="no-referrer" aria-label="Download Linux x64 archive">x64 · TAR.GZ<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
             </div>
             <div class="panel-foot"><a href="#first-launch" data-click="first_launch">Verify your download</a><a href="#build-macos" data-click="build_macos">Build on your Mac</a></div>
@@ -397,7 +397,8 @@
           <div>
             <p class="eyebrow">For testers</p>
             <h2>First launch guide</h2>
-            <p id="release-status">Under <strong>Assets</strong> on the <a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.1.0" referrerpolicy="no-referrer">GitHub release</a>, find your file’s name with <code>.sha256</code> at the end. Save it next to your download. Run the commands for your system from that folder.</p>
+            <p id="release-status">Under <strong>Assets</strong> on the <a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.2.0" referrerpolicy="no-referrer">GitHub release</a>, find your file’s name with <code>.sha256</code> at the end. Save it next to your download. Run the commands for your system from that folder.</p>
+            <p class="fine">The app checks GitHub for updates at startup. Turn this off in <strong>About</strong>. Downloads always require a click.</p>
             <p class="fine"><strong>Only open a build you trust.</strong> Stop if the checksum fails, your system reports damage or malware, or your organization blocks the app. Keep security protections on.</p>
             <div class="guide-links">
               <a href="#platforms" data-click="content">Back to downloads</a>
@@ -461,7 +462,7 @@
             <li>If you don’t have the Xcode Command Line Tools, run this command and finish the installation before continuing.
               <code class="command">xcode-select --install</code>
             </li>
-            <li><a data-click="source_code" href="https://github.com/korolevevgo-hub/AI-Tweaker/archive/refs/tags/v1.1.0.zip" referrerpolicy="no-referrer">Download the source ZIP</a> and unzip it. In Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window and press Return.
+            <li><a data-click="source_code" href="https://github.com/korolevevgo-hub/AI-Tweaker/archive/refs/tags/v1.2.0.zip" referrerpolicy="no-referrer">Download the source ZIP</a> and unzip it. In Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window and press Return.
             </li>
             <li>Review the source and run the build if you trust it. A test window will open and close on its own.
               <code class="command">sh ./scripts/build-macos.sh</code>
@@ -484,7 +485,7 @@
           <details data-click="project_personal"><summary>Where will my settings be saved?</summary><p>Personal settings live in your home directory and can affect multiple projects. Project settings live in the folder you choose and may be shared through Git. Check the destination file in the preview before confirming.</p></details>
           <details data-click="undo_change"><summary>Can I undo a change?</summary><p>Use Undo to reverse your last edit during the current session. To restore settings after a restart, turn on Recovery before editing. It keeps up to 20 changes across personal settings and projects, within a 4 MiB limit. AI Tweaker checks the file again before restoring. Recover cleaned items separately from the Trash or Recycle Bin.</p></details>
           <details data-click="recovery_privacy"><summary>Where is recovery history stored?</summary><p>History is off by default. Earlier settings can contain secrets. AI Tweaker stores the encrypted history and a separate key in your user profile. Anyone with both can read the history. Keep that folder private. You can clear all recovery points in Recovery.</p></details>
-          <details data-click="check_updates"><summary>How do I check for updates?</summary><p>Choose About → Check for updates to look for a newer stable release on GitHub. Downloads start only when you choose one. Open Release history for preview versions.</p></details>
+          <details data-click="check_updates"><summary>How do I check for updates?</summary><p>AI Tweaker checks GitHub once at startup. A new desktop version appears in Overview. Open <strong>About</strong> to download the matching package in your browser and see its SHA-256. You install it yourself.</p><p>To stop automatic checks, clear <strong>Check for updates at startup</strong> in About. You can still select <strong>Check for updates</strong> at any time. GitHub receives your network address. Your installed version and agent data stay on your device.</p></details>
           <details data-click="paused_rule"><summary>What happens to a paused rule?</summary><p>AI Tweaker renames the file in place, for example to AGENTS.md.ai-tweaker-off. Turn it back on to restore its original name. Git can see the rename, so check your changes before committing.</p></details>
           <details data-click="server_execution"><summary>Does the desktop app start servers or run plugins?</summary><p>No. AI Tweaker writes settings after you confirm. Your agent may run a server or fetch a plugin, even a disabled one. Add only sources you trust.</p></details>
         </div>

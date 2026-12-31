@@ -384,10 +384,19 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-Download [AI Tweaker 1.1.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.1.0)
-from GitHub. Under **Assets**, save the package for your system and the file
-with the same name ending in `.sha256` in one folder. Run the commands below
-from that folder. Each desktop package includes Python. Close any older version
+Choose [AI Tweaker 1.2.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.2.0)
+for your system. If you're already running 1.2.0 or later, **About → Check for
+updates** can select a build for you. [Manage startup checks](#about-and-updates).
+
+| System | Desktop app | Verify |
+| --- | --- | --- |
+| macOS · Apple silicon | [Download DMG](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-arm64.dmg) | [SHA-256](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-arm64.dmg.sha256) |
+| macOS · Intel | [Download DMG](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-x86_64.dmg) | [SHA-256](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-macos-x86_64.dmg.sha256) |
+| Windows · x64 | [Download EXE](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-windows-x86_64.exe) | [SHA-256](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-windows-x86_64.exe.sha256) |
+| Linux · x64 | [Download TAR.GZ](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-linux-x86_64.tar.gz) | [SHA-256](https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.2.0/ai-tweaker-linux-x86_64.tar.gz.sha256) |
+
+Save the package and its `.sha256` file in the same folder and run the commands
+below from that folder. Each package includes Python. Close any older version
 before replacing it.
 
 **Only open a build you trust.** Stop if verification fails, your system reports
