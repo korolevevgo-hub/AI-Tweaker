@@ -1,6 +1,6 @@
 # Use AI Tweaker in your coding agent
 
-**[Plugins 0.3.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0)** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
+**[Plugins 0.4.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.4.0)** · [Homebrew on macOS](#homebrew-on-macos) · [Build locally](#build-locally) · [Русская инструкция](README.md)
 
 Ask your agent “Which tools left data on this computer?” or “Do any of my MCP servers point to the same place?” AI Tweaker runs on the computer that starts the server. It uses stdio, opens no port and needs no separate model key or desktop app. A remote workspace or container sees its own files.
 
@@ -10,7 +10,7 @@ Choose **one** installation method per client. After installing, open a fresh se
 
 [Choose your client and operating system](https://korolevevgo-hub.github.io/AI-Tweaker/#plugin-picker) or use the Codex example below. The installer and the packaged server require **no separate Node.js or Python installation**. Your coding agent still needs its own prerequisites. Put its CLI on PATH if your integration uses it.
 
-The commands download and run code as your user. Review the [shell script](../site/install.sh), [PowerShell script](../site/install.ps1) and [release](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) before you run them. The scripts verify the native archive against a pinned SHA-256 before unpacking it. Only accept client prompts you trust. Mac builds lack notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch.
+The commands download and run code as your user. Review the [shell script](../site/install.sh), [PowerShell script](../site/install.ps1) and [release](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.4.0) before you run them. The scripts verify the native archive against a pinned SHA-256 before unpacking it. Only accept client prompts you trust. Mac builds lack notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch.
 
 **macOS (Apple silicon or Intel) and Linux x64 · Terminal**
 
@@ -32,7 +32,8 @@ Replace the last word to select the integration. A successful setup prints a loc
 | --- | --- |
 | `codex`, `claude`, `droid`, `copilot` | Adds a local marketplace and installs the plugin via the client CLI. |
 | `qwen`, `gigacode`, `gemini` | Registers the extension with the CLI and checks the listed version. |
-| `antigravity`, `kiro`, `devin`, `command-code` | Uses the client’s plugin or powers command. |
+| [`antigravity` or `agy`](#google-antigravity) | Validates and installs the native plugin with the Antigravity CLI. |
+| `kiro`, `devin`, `command-code` | Uses the client’s plugin or powers command. |
 | `cursor`, `vibe`, `openhands` | Copies the plugin into the client’s discovery folder. Reload the client to activate it. |
 | `kimi`, `vscode` | Prepares files. Complete installation in the editor using the printed instructions. |
 | `mcp`, `zed`, `opencode`, `opencode-v1`, `kilo` | Prints a private entry for [manual setup](#other-mcp-clients). Merge only the new entry. |
@@ -61,14 +62,14 @@ The bars compare logical sizes. **To review** includes fully measured caches and
 - Use `--dry-run` to inspect the selected build and destination before registering anything. The one-line commands still fetch the installer script.
 - To use a local archive, add `--bundle /path/to/bundle.tar.gz`. For offline use, save and inspect the script as well. Run `sh ./install.sh report --bundle /path/to/bundle.tar.gz` or `.\install.ps1 report --bundle C:\path\to\bundle.tar.gz` if your Windows policy permits it. Use the archive for your OS and CPU from the same release. The scripts also verify local archives.
 
-Keep the generated source folder under `~/.local/share/ai-tweaker/plugins/0.3.0/<target>/` in place. All manual JSON formats share the `mcp` directory. Cursor, Vibe and OpenHands use their own plugin folders listed below. A different existing folder is left intact. If switching from an earlier marketplace, plugin or manual server, review and disconnect that integration first. Use `report` to inspect your computer without switching.
+Keep the generated source folder under `~/.local/share/ai-tweaker/plugins/0.4.0/<target>/` in place. All manual JSON formats share the `mcp` directory. Cursor, Vibe and OpenHands use their own plugin folders listed below. A different existing folder is left intact. If switching from an earlier marketplace, plugin or manual server, review and disconnect that integration first. Use `report` to inspect your computer without switching.
 
 ### Optional npx installer
 
 If you already use Node.js 22+, npm and tar, the same targets and arguments work with the original launcher. npm may cache it. For the standalone server on macOS, use [Homebrew](#homebrew-on-macos).
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.4.0/ai-tweaker-setup.tgz codex
 ```
 
 ## Homebrew on macOS
@@ -96,7 +97,8 @@ Update with `brew upgrade ai-tweaker-mcp` and restart the client. Before uninsta
 | --- | --- |
 | [Codex](#codex), [Claude Code or Factory Droid](#claude-code), [Cursor](#cursor) | `codex`, `claude` or `cursor` |
 | [Gemini CLI](#gemini-cli), [Kimi Code](#kimi-code), [Qwen Code](#qwen-code), [GigaCode](#gigacode) | `gemini`, `kimi`, `qwen` or `gigacode` |
-| [Copilot CLI, VS Code, Kiro, Antigravity, Vibe, OpenHands, Devin CLI, Command Code](#agent-plugins) | `agent-plugin` |
+| [Google Antigravity](#google-antigravity) | `antigravity` |
+| [Copilot CLI, VS Code, Kiro, Vibe, OpenHands, Devin CLI, Command Code](#agent-plugins) | `agent-plugin` |
 | [Amp, Cline, Continue, JetBrains, Kilo Code, OpenCode, Windsurf, Zed and other local MCP clients](#other-mcp-clients) | `agent-plugin` or run from source |
 | [Aider and text-only clients](#offline-report) | Optional offline report |
 
@@ -111,7 +113,7 @@ python -m pip install -r extensions/requirements.txt
 python extensions/build.py --client agent-plugin
 ```
 
-Replace `agent-plugin` with the package in the table or omit `--client agent-plugin` to build all eight. In Windows PowerShell, create the environment with `py -3.12 -m venv build/extension-venv` and use `.\build\extension-venv\Scripts\python.exe` for both Python commands.
+Replace `agent-plugin` with the package in the table or omit `--client agent-plugin` to build all nine. In Windows PowerShell, create the environment with `py -3.12 -m venv build/extension-venv` and use `.\build\extension-venv\Scripts\python.exe` for both Python commands.
 
 Find the archive and `SHA256SUMS` under `artifacts/extensions/<platform>-<architecture>/`. The examples below use a Mac with Apple silicon. Adjust the archive name for your machine. Verify the checksum against the build output before installing. Checksums detect file changes. Only install software from a source you trust. These local Mac builds lack Apple notarization. Windows builds are unsigned. Stop on a security block or checksum mismatch.
 
@@ -119,7 +121,7 @@ Find the archive and `SHA256SUMS` under `artifacts/extensions/<platform>-<archit
 cd artifacts/extensions/darwin-arm64
 shasum -a 256 -c SHA256SUMS
 mkdir -p "$HOME/.local/share/ai-tweaker/agent-plugin"
-tar -xzf ai-tweaker-agent-plugin-0.3.0-darwin-arm64.tar.gz -C "$HOME/.local/share/ai-tweaker/agent-plugin"
+tar -xzf ai-tweaker-agent-plugin-0.4.0-darwin-arm64.tar.gz -C "$HOME/.local/share/ai-tweaker/agent-plugin"
 ```
 
 Use a **separate, empty directory for each package**. Several archives contain a folder named `ai-tweaker`. Keep the whole extracted folder, including hidden files and `bin/_internal`, in a stable location. Run the setup commands from its parent directory. For Qwen Code and GigaCode use the archive directly.
@@ -177,7 +179,7 @@ gemini mcp list
 [Build](#build-locally) `qwen`. Run these commands in the directory containing the archive. If a cold start times out under load, let the other programs finish starting, then repeat `qwen mcp list`. Check for **Connected** before using the tools. [Qwen extensions](https://qwenlm.github.io/qwen-code-docs/en/users/extension/introduction/)
 
 ```sh
-qwen extensions install "$PWD/ai-tweaker-qwen-0.3.0-darwin-arm64.tar.gz"
+qwen extensions install "$PWD/ai-tweaker-qwen-0.4.0-darwin-arm64.tar.gz"
 qwen extensions list
 qwen mcp list
 ```
@@ -187,10 +189,23 @@ qwen mcp list
 [Build](#build-locally) `gigacode`. Run these commands in the directory containing the archive. Check for three [skills](https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/skills) and a connected server.
 
 ```sh
-gigacode extensions install "$PWD/ai-tweaker-gigacode-0.3.0-darwin-arm64.tar.gz"
+gigacode extensions install "$PWD/ai-tweaker-gigacode-0.4.0-darwin-arm64.tar.gz"
 gigacode extensions list
 gigacode mcp list
 ```
+
+## Google Antigravity
+
+Install the [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) first. Check `agy --version`, then use the [quick start](#quick-start) command for your OS with `antigravity` or `agy` as the last word. On a machine with the older generic plugin, review the existing installation before running setup. The client replaces its installed copy of the same name.
+
+For a [local build](#build-locally), use `--client antigravity`, extract the archive and run `agy plugin validate --strict ./ai-tweaker` followed by `agy plugin install ./ai-tweaker`. The [native format](https://antigravity.google/docs/build-plugins/) ships `plugin.json`, `mcp_config.json`, three skills and the local executable. Older generic packages could register only the skills.
+
+Run `agy plugin list --json`. Look for an enabled `ai-tweaker` at 0.4.0 with three skills and an `ai-tweaker` entry in `mcpServers`. The separate `agy mcp list` may omit plugin servers. Start a new session and ask AI Tweaker to list its capabilities. To disconnect the plugin, run `agy plugin uninstall ai-tweaker`.
+
+- Ask “Compare Codex and Antigravity disk use without deleting anything.” The storage ID is `antigravity`. The CLI cache includes conversation history and is protected. Only specific caches and logs can enter a preview. The desktop app can move reviewed items to the Trash once you close the clients.
+- If you prefer the standalone [Homebrew server](#homebrew-on-macos), run `ai-tweaker-mcp --config antigravity` to print the local MCP entry. Use either the plugin or the standalone entry to avoid registering the server twice.
+- Global MCP diagnostics read `~/.gemini/config/mcp_config.json`. The desktop app can also manage project entries in `.agents/mcp_config.json`. Re-enable plugin-owned overrides in agy.
+- Permission checks cover `~/.gemini/antigravity-cli/settings.json`. The standalone Antigravity app has separate controls. Client permissions and project policies can change effective access.
 
 ## Agent Plugins
 
@@ -200,7 +215,6 @@ gigacode mcp list
 | --- | --- |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference) | Run `copilot plugin marketplace add "$PWD/ai-tweaker"`, then `copilot plugin install ai-tweaker@ai-tweaker-local`. Inspect `copilot plugin list --json` and `copilot mcp get ai-tweaker --json`. |
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agent-customization/agent-plugins) | Check for an existing Copilot installation first. Run **Chat: Install Plugin from Source** and select the local `ai-tweaker` folder. |
-| [Google Antigravity](https://antigravity.google/docs/plugins/) | Run `agy plugin validate ./ai-tweaker` and `agy plugin install ./ai-tweaker`. |
 | [Kiro](https://kiro.dev/docs/powers/installation/) | Import the folder in **Powers** or run `kiro-cli powers install ./ai-tweaker`. |
 | [Mistral Vibe](https://docs.mistral.ai/vibe/code/cli/plugins) | Place the folder in `~/.vibe/plugins/` and run `/reload-plugins`. |
 | [OpenHands](https://docs.openhands.dev/overview/plugins) | Place the folder in `~/.agents/plugins/` on the machine where the agent runs. Use an SDK with Agent Plugins support. |
@@ -243,13 +257,15 @@ For Aider or another client that accepts text, [build](#build-locally) and extra
 ./bin/ai-tweaker-mcp --report mcp
 ./bin/ai-tweaker-mcp --report permissions
 ./bin/ai-tweaker-mcp --storage claude
+./bin/ai-tweaker-mcp --storage agy
 ```
 
 Share only the information you choose. For example, save a reviewed summary outside the repository and pass it to [Aider](https://aider.chat/docs/config/options.html) with `aider --read /path/to/reviewed-summary.json`. This is a snapshot. It does not provide live tools or cleanup actions.
 
 ## Scope, testing and removal
 
-- Storage checks cover known personal paths for Claude, Codex, Cursor, Copilot, Gemini, Qwen, GigaCode, Kimi, Aider and Continue. MCP diagnostics compare personal Codex, Claude Code, Gemini CLI, Cursor, Qwen Code and GigaCode settings. Permission checks cover Codex and Claude Code. The client you use to run these checks can be different.
+- Storage checks cover known personal paths for Claude, Codex, Cursor, Copilot, Gemini, Antigravity, Qwen, GigaCode, Kimi, Aider and Continue. MCP diagnostics compare personal Codex, Claude Code, Gemini CLI, Antigravity, Cursor, Qwen Code and GigaCode settings. Permission checks cover Codex, Claude Code and Antigravity CLI. The client you use to run these checks can be different.
 - On Apple silicon we tested the shell and npx installers in disposable Codex, Qwen Code and GigaCode profiles. We also tested the original Gemini CLI and Copilot CLI packages. For Copilot we verified registration and launched its configured executable separately. Other client integrations follow their documented formats.
-- The native installer workflow checks the report, Cursor files and manual MCP setup on all four builds. End-to-end tests with real clients on Intel Mac, Windows and Linux are still pending.
+- With agy 1.6.7 on Apple silicon, we tested the shell and npx installers, native plugin validation, skill and server registration, direct stdio calls to the installed server and round trips with `agy mcp`. We did not make a signed-in model request. To repeat the isolated registration and server check, run `python extensions/smoke_antigravity.py PATH_TO_TRUSTED_BUNDLE` with agy on PATH.
+- The native installer workflow checks the report, Antigravity files and CLI arguments with a test double, Cursor files and manual MCP setup on all four builds. End-to-end tests with real clients on Intel Mac, Windows and Linux are still pending.
 - To remove an integration, uninstall the plugin or extension through the same client. Remove its local marketplace registration if you added it just for AI Tweaker. For a manual connection, remove only the `ai-tweaker` server entry and any skills you imported. Keep shared folders until every dependent client has disconnected.

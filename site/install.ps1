@@ -3,8 +3,8 @@
 # The pinned release contains the server runtime and all plugin templates.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$version = '0.3.0'
-$digest = 'f94baf12bf30345b0c65888fa741a922335b0009420260feeff978b26b60b64f'
+$version = '0.4.0'
+$digest = '85761d889f41b86211ff3101cd4b18005abc1eb78d3874e9f40c857f42dfd82f'
 $url = "https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v$version/ai-tweaker-plugins-$version-win32-amd64.tar.gz"
 $market = 'ai-tweaker-local'
 $pluginId = "ai-tweaker@$market"
@@ -15,7 +15,7 @@ $commands = @{
 }
 $discovery = @{ cursor = '.cursor\plugins\local'; vibe = '.vibe\plugins'; openhands = '.agents\plugins' }
 $manual = @('mcp', 'kilo', 'zed', 'opencode', 'opencode-v1')
-$targets = @($commands.Keys) + @($discovery.Keys) + $manual + @('kimi', 'vscode', 'report')
+$targets = @($commands.Keys) + @($discovery.Keys) + $manual + @('kimi', 'vscode', 'report', 'agy')
 
 if (!$args.Count -or $args -contains '--help' -or $args -contains '-h') {
     'AI Tweaker / Windows x64 / choose one target'
@@ -31,6 +31,7 @@ for ($i = 0; $i -lt $args.Count; $i++) {
     $word = [string]$args[$i]
     if ($word -in $targets -and !$target) {
         $target = $word.ToLowerInvariant()
+        if ($target -eq 'agy') { $target = 'antigravity' }
     } elseif ($word -in @('--no-report', '--dry-run', '--lang', '--html', '--bundle')) {
         if ($options.ContainsKey($word)) { throw "Duplicate option $word." }
         if ($word -in @('--no-report', '--dry-run')) {
@@ -183,7 +184,7 @@ $format = 'agent-plugin'
 $name = 'ai-tweaker'
 if ($target -eq 'codex') { $format = 'codex'; $name = 'ai-tweaker-codex' }
 elseif ($target -in @('claude', 'droid')) { $format = 'claude'; $name = $market }
-elseif ($target -in @('gemini', 'qwen', 'gigacode', 'kimi', 'cursor')) { $format = $target }
+elseif ($target -in @('gemini', 'qwen', 'gigacode', 'kimi', 'cursor', 'antigravity')) { $format = $target }
 $base = if ($target -in $manual) { 'mcp' } else { $target }
 $relativeParent = ".local\share\ai-tweaker\plugins\$version\$base"
 if ($discovery.ContainsKey($target)) { $relativeParent = $discovery[$target] }

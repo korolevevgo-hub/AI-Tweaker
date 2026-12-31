@@ -2,9 +2,9 @@
 
 [Установка по клиентам и команды для сборки на английском](INSTALL.md)
 
-В [плагины AI Tweaker 0.3.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) входят три навыка и локальный MCP-сервер с шестью инструментами только для чтения. Агент сам запускает его через стандартные потоки ввода и вывода (stdio). Для готовой сборки не нужны отдельная установка Python или Node.js, запущенное приложение AI Tweaker или дополнительный ключ модели.
+В [плагины AI Tweaker 0.4.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.4.0) входят три навыка и локальный MCP-сервер с шестью инструментами только для чтения. Агент сам запускает его через стандартные потоки ввода и вывода (stdio). Для готовой сборки не нужны отдельная установка Python или Node.js, запущенное приложение AI Tweaker или дополнительный ключ модели.
 
-Установку и обнаружение навыков проверили на macOS с Apple Silicon в Codex CLI, GitHub Copilot CLI, Gemini CLI, Qwen Code и GigaCode. В Copilot CLI проверили регистрацию сервера и отдельно запустили указанный им исполняемый файл. Остальные варианты подготовлены по документации клиентов. Сборка локальная, без подписи Developer ID и нотариализации Apple. На других платформах работу в клиентах пока не проверяли.
+Установку и обнаружение навыков проверили на macOS с Apple Silicon в Codex CLI, GitHub Copilot CLI, Gemini CLI, Qwen Code и GigaCode. В Copilot CLI проверили регистрацию сервера и отдельно запустили указанный им исполняемый файл. Ниже описана проверка Antigravity CLI. Остальные варианты подготовлены по документации клиентов. Сборка локальная, без подписи Developer ID и нотариализации Apple. На других платформах работу в клиентах пока не проверяли.
 
 ## Установка
 
@@ -24,9 +24,9 @@ curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- co
 & ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) codex
 ```
 
-Вместо `codex` можно указать `qwen`, `gigacode`, `claude`, `cursor`, `gemini` или [другой вариант](INSTALL.md#quick-start). В macOS и Linux используются sh, curl, tar с gzip, shasum или sha256sum и стандартные системные утилиты. Для Windows нужны 64-битная PowerShell 5.1 или 7, встроенные curl.exe и tar.exe.
+Вместо `codex` можно указать `agy` (Google Antigravity), `qwen`, `gigacode`, `claude`, `cursor`, `gemini` или [другой вариант](INSTALL.md#quick-start). В macOS и Linux используются sh, curl, tar с gzip, shasum или sha256sum и стандартные системные утилиты. Для Windows нужны 64-битная PowerShell 5.1 или 7, встроенные curl.exe и tar.exe.
 
-После установки в терминале появится отчёт. Для Kimi Code и VS Code подключите подготовленную папку в самом клиенте. Для ручного подключения MCP перенесите в настройки только выведенную запись. При переходе со старого плагина или отдельного MCP сначала проверьте прежнее подключение и отключите его в клиенте. Установщик сохраняет исходные папки в `~/.local/share/ai-tweaker/plugins/0.3.0/` либо в каталоге плагинов Cursor, Vibe или OpenHands. Оставьте их на месте, пока пользуетесь подключением.
+После установки в терминале появится отчёт. Для Kimi Code и VS Code подключите подготовленную папку в самом клиенте. Для ручного подключения MCP перенесите в настройки только выведенную запись. При переходе со старого плагина или отдельного MCP сначала проверьте прежнее подключение и отключите его в клиенте. Установщик сохраняет исходные папки в `~/.local/share/ai-tweaker/plugins/0.4.0/` либо в каталоге плагинов Cursor, Vibe или OpenHands. Оставьте их на месте, пока пользуетесь подключением.
 
 ### Первый отчёт без установки плагина
 
@@ -51,7 +51,7 @@ curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- re
 Если у вас уже есть Node.js 22+, npm и tar, можно выбрать прежний способ. Доступны те же клиенты и флаги.
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.4.0/ai-tweaker-setup.tgz codex
 ```
 
 ### Отдельный MCP-сервер через Homebrew на macOS
@@ -82,7 +82,8 @@ codex mcp get ai-tweaker
 | [Claude Code и Factory Droid](INSTALL.md#claude-code) | `claude`, локальный каталог плагинов |
 | [Cursor](INSTALL.md#cursor) | `cursor`, распакованная папка плагина |
 | [Gemini CLI](INSTALL.md#gemini-cli) и [Kimi Code](INSTALL.md#kimi-code) | `gemini` или `kimi`, расширение из локальной папки |
-| [Copilot CLI, VS Code, Kiro, Antigravity, Mistral Vibe, OpenHands, Devin CLI, Command Code](INSTALL.md#agent-plugins) | `agent-plugin`, общий формат Agent Plugins 1.0 |
+| [Google Antigravity](INSTALL.md#google-antigravity) | `antigravity`, собственный формат с файлом `mcp_config.json` |
+| [Copilot CLI, VS Code, Kiro, Mistral Vibe, OpenHands, Devin CLI, Command Code](INSTALL.md#agent-plugins) | `agent-plugin`, общий формат Agent Plugins 1.0 |
 | [Cline, Continue, JetBrains, Zed, OpenCode, Windsurf, Kilo Code, Amp и другие клиенты со stdio](INSTALL.md#other-mcp-clients) | `agent-plugin`, ручное подключение MCP |
 | [Aider и текстовые клиенты](INSTALL.md#offline-report) | Отдельный отчёт без подключения к MCP |
 
@@ -98,7 +99,7 @@ codex mcp get ai-tweaker
 
 ```sh
 mkdir -p "$HOME/.local/share/ai-tweaker"
-tar -xzf "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.3.0-darwin-arm64.tar.gz" -C "$HOME/.local/share/ai-tweaker"
+tar -xzf "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.4.0-darwin-arm64.tar.gz" -C "$HOME/.local/share/ai-tweaker"
 codex plugin marketplace add "$HOME/.local/share/ai-tweaker/ai-tweaker-codex"
 codex plugin add ai-tweaker@ai-tweaker-local
 codex plugin list --marketplace ai-tweaker-local --json
@@ -108,6 +109,16 @@ codex plugin list --marketplace ai-tweaker-local --json
 
 Для первой проверки попросите «Вызови только get_capabilities плагина AI Tweaker и перечисли его инструменты». Этот вызов возвращает версию, область работы и доступные проверки без сканирования данных агентов.
 
+### Google Antigravity (agy)
+
+Установите [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli). В команде установки для своей ОС замените `codex` на `agy` или `antigravity`. Если уже стоит версия 0.3.0, сначала проверьте локальные изменения. Клиент заменит установленную копию одноимённого плагина. Раньше в agy могли появиться только навыки без MCP-сервера.
+
+Выполните `agy plugin list --json`. У включённого `ai-tweaker` версии 0.4.0 должны быть три навыка и сервер `ai-tweaker` в списке `mcpServers`. Команда `agy mcp list` может не показать серверы плагинов. Начните новый чат и попросите «Сравни, сколько места занимают Codex и Antigravity. Покажи, что можно очистить, ничего не удаляй».
+
+Кеш CLI содержит историю сессий и защищён от очистки. В настольном AI Tweaker можно отдельно проверить журналы и кеши, закрыть клиенты и подтвердить перенос выбранных папок в корзину. Настройки MCP доступны в личном файле `~/.gemini/config/mcp_config.json` и проектном `.agents/mcp_config.json`. Разрешения CLI задаются в `~/.gemini/antigravity-cli/settings.json`. У приложения Antigravity отдельные настройки разрешений.
+
+Проверили регистрацию в agy 1.6.7 на Mac с чипом Apple и вызов инструментов установленного сервера по stdio без входа в аккаунт и запросов к модели. Для отключения плагина выполните `agy plugin uninstall ai-tweaker`.
+
 ### Qwen Code и GigaCode
 
 Оба CLI принимают архив напрямую.
@@ -115,7 +126,7 @@ codex plugin list --marketplace ai-tweaker-local --json
 #### Qwen Code
 
 ```sh
-qwen extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-qwen-0.3.0-darwin-arm64.tar.gz"
+qwen extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-qwen-0.4.0-darwin-arm64.tar.gz"
 qwen extensions list
 qwen mcp list
 ```
@@ -123,7 +134,7 @@ qwen mcp list
 #### GigaCode
 
 ```sh
-gigacode extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-gigacode-0.3.0-darwin-arm64.tar.gz"
+gigacode extensions install "$PWD/artifacts/extensions/darwin-arm64/ai-tweaker-gigacode-0.4.0-darwin-arm64.tar.gz"
 gigacode extensions list
 gigacode mcp list
 ```
@@ -134,9 +145,9 @@ gigacode mcp list
 
 | Навык | Пример запроса | Границы проверки |
 | --- | --- | --- |
-| `ai-tweaker-mcp-doctor` | «Через AI Tweaker найди дубли MCP в Qwen и GigaCode. Ничего не меняй». | Сравнивает личные настройки Qwen, GigaCode, Codex, Claude Code, Gemini CLI и Cursor. Содержимое манифестов установленных расширений и проектные настройки в отчёт не входят. |
+| `ai-tweaker-mcp-doctor` | «Через AI Tweaker найди дубли MCP в Qwen и GigaCode. Ничего не меняй». | Сравнивает личные настройки Qwen, GigaCode, Codex, Claude Code, Gemini CLI, Antigravity и Cursor. Содержимое манифестов установленных расширений и проектные настройки в отчёт не входят. |
 | `ai-tweaker-cleanup` | «Сколько места занимают данные Claude? Покажи предварительный список очистки, оставь журналы debug». | Считает логический объём известных папок в домашнем каталоге. В предварительный список попадают только разрешённые кэши и журналы. У Qwen и GigaCode весь обнаруженный профиль защищён. |
-| `ai-tweaker-security` | «Проверь, какие разрешения Codex и Claude Code стоит пересмотреть». | Проверяет явные личные настройки этих двух агентов. Права самого Qwen и GigaCode не оценивает. |
+| `ai-tweaker-security` | «Проверь, какие разрешения Codex и Claude Code стоит пересмотреть». | Проверяет личные настройки Codex, Claude Code и Antigravity CLI. Права самого Qwen и GigaCode не оценивает. |
 
 ## Какие данные получает клиент
 
@@ -176,14 +187,14 @@ AI_TWEAKER_TEST_BINARY=build/agent-extensions/runtime/dist/ai-tweaker-mcp/ai-twe
 (cd artifacts/extensions/darwin-arm64 && shasum -a 256 -c SHA256SUMS)
 ```
 
-Сборщик создаёт восемь архивов и файл `SHA256SUMS` в папке `artifacts/extensions/<платформа>-<архитектура>/`. Для одного клиента используйте `python extensions/build.py --client agent-plugin`, подставив нужный пакет. Доступны `codex`, `claude`, `cursor`, `gemini`, `kimi`, `qwen`, `gigacode` и `agent-plugin`. У всех клиентов одинаковые исходники сервера и навыков. Сервер запускается сразу из папки с зависимостями.
+Сборщик создаёт девять архивов и файл `SHA256SUMS` в папке `artifacts/extensions/<платформа>-<архитектура>/`. Для одного клиента используйте `python extensions/build.py --client agent-plugin`, подставив нужный пакет. Доступны `codex`, `claude`, `cursor`, `gemini`, `kimi`, `qwen`, `gigacode`, `antigravity` и `agent-plugin`. У всех клиентов одинаковые исходники сервера и навыков. Сервер запускается сразу из папки с зависимостями.
 
 Для локальной проверки установщика соберите единый архив своей платформы и используйте его без скачивания. Запускайте из корня проекта в активной среде Python. В настоящем релизе workflow `plugins.yml` собирает четыре архива, единый установщик и `SHA256SUMS`. Вариант `--local` предназначен только для проверки на своей платформе.
 
 ```sh
 python extensions/build.py --bundle
 python extensions/package_setup.py artifacts/extensions build/local-preview --local
-npx --offline --yes --package=./build/local-preview/ai-tweaker-setup.tgz ai-tweaker-setup report --bundle build/local-preview/ai-tweaker-plugins-0.3.0-darwin-arm64.tar.gz --lang ru
+npx --offline --yes --package=./build/local-preview/ai-tweaker-setup.tgz ai-tweaker-setup report --bundle build/local-preview/ai-tweaker-plugins-0.4.0-darwin-arm64.tar.gz --lang ru
 ```
 
 Для проверки Gemini CLI и Copilot CLI распакуйте соответствующие архивы в разные каталоги. Передайте скрипту путь к папке с манифестом. По умолчанию он ищет установленный клиент в PATH. Если клиент вне PATH, добавьте `--gemini` или `--copilot` с путём к его исполняемому файлу.
@@ -198,7 +209,7 @@ python extensions/smoke_copilot.py /path/to/agent-plugin/ai-tweaker
 ```sh
 python extensions/build.py --codex-only
 test_dir="$(mktemp -d)"
-tar -xzf artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.3.0-darwin-arm64.tar.gz -C "$test_dir"
+tar -xzf artifacts/extensions/darwin-arm64/ai-tweaker-codex-0.4.0-darwin-arm64.tar.gz -C "$test_dir"
 python extensions/smoke_codex.py "$test_dir/ai-tweaker-codex"
 ```
 
