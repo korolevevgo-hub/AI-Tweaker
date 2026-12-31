@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 import tomlkit
 
-from ai_agent_cleaner.config_formats import CLAUDE, CODEX, GEMINI, parse, toggle
+from ai_agent_cleaner.config_formats import ANTIGRAVITY_CONFIGS, CLAUDE, CODEX, GEMINI, parse, toggle
 
 
 def test_codex_keeps_secrets_and_comments_local():
@@ -77,6 +77,25 @@ def test_gemini_changes_only_exclusion_list(settings):
     restored = toggle(GEMINI, changed, excluded)
     config["mcp"]["excluded"].pop()
     assert json.loads(restored) == config
+
+
+@pytest.mark.parametrize("source", ANTIGRAVITY_CONFIGS)
+def test_antigravity_toggles_exact_inverse_flag_without_rewriting_siblings(source):
+    data = codecs.BOM_UTF8 + (
+        b'{\r\n"mcpServers":{"docs":{"url":"https://private.invalid/mcp", "disabled":true,'
+        b'"headers":{"Authorization":"private-key"},"disabledTools":["private-tool"]},'
+        b'"local":{"command":"private-runner","env":{"SECRET":"private-token"}}},'
+        b'"other":{"disabled":true},"precise":0.1234567890123456789012}\r\n'
+    )
+    remote, local = parse(source, data)
+    assert not remote.enabled and local.enabled and "private" not in repr((remote, local))
+    enabled = toggle(source, data, remote)
+    assert enabled == data.replace(b'"disabled":true', b'"disabled":false', 1)
+    assert toggle(source, enabled, parse(source, enabled)[0]) == data
+    disabled = toggle(source, data, local)
+    assert disabled == data.replace(b'"local":{', b'"local":{"disabled": true,')
+    with pytest.raises(ValueError):
+        toggle(source, disabled, local)
 
 
 @pytest.mark.parametrize(("source", "key"), [

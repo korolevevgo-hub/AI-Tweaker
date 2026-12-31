@@ -5,8 +5,8 @@ import subprocess
 
 import pytest
 
-from ai_agent_cleaner import doctor
-from ai_agent_cleaner.workspace import MAX_BYTES
+from ai_agent_cleaner import config_formats, doctor
+from ai_agent_cleaner.workspace import MAX_BYTES, Workspace
 
 
 @pytest.fixture
@@ -45,6 +45,58 @@ def test_optional_cli_sources_personal_only(home):
     project = home / "project"
     _write(project, ".qwen/settings.json", {"mcpServers": {"private_name": target}})
     assert doctor.diagnose(home, project, include_cli=True)["files"] == []
+
+
+def test_antigravity_diagnostics_respect_scope_and_recognize_remote_aliases(home):
+    personal, project = ".gemini/config/mcp_config.json", ".agents/mcp_config.json"
+    endpoint = "http://private-host.invalid/api?token=private-key"
+    repo = home / "repo"
+    _write(home, personal, {"mcpServers": {"private-a": {"serverUrl": endpoint}}})
+    _write(home, ".gemini/settings.json", {"mcpServers": {"private-b": {"httpUrl": endpoint}}})
+    _write(home, project, "bad file outside selected scope")
+    _write(repo, personal, "bad file outside selected scope")
+    _write(repo, project, {"mcpServers": {"private-c": {"url": "https://private.example/mcp"}}})
+    result = doctor.diagnose(home, include_cli=True)
+    assert result["files"] == [".gemini/settings.json", personal]
+    assert _codes(result) == ["credentials", "credentials", "http", "http", "duplicate"]
+    assert "private" not in json.dumps(result)
+    scoped = doctor.diagnose(home, repo)
+    assert scoped["files"] == [project] and scoped["entries"] == 1 and scoped["score"] == 100
+
+
+def test_antigravity_plugin_disable_override_is_managed_by_the_client(home):
+    source = config_formats.ANTIGRAVITY
+    file = _write(home, source, {"mcpServers": {"plugin": {"disabled": True}, "local": {"command": "private"}}})
+    workspace = Workspace(home)
+    view = workspace.inspect("personal")
+    plugin, local = view["items"]
+    assert not view["warnings"] and plugin["enabled"] is False and plugin["id"] is None
+    assert local["enabled"] is True and local["id"]
+    assert doctor.diagnose(home)["findings"] == []
+    with pytest.raises(ValueError):
+        config_formats.toggle(source, file.read_bytes(), config_formats.parse(source, file.read_bytes())[0])
+    workspace.apply(local["id"])
+    assert json.loads(file.read_bytes())["mcpServers"]["plugin"] == {"disabled": True}
+
+
+@pytest.mark.parametrize("server", [
+    {"httpUrl": "https://private.example"}, {"sseUrl": "https://private.example"},
+    {"command": "private", "serverUrl": "https://private.example"},
+    {"url": "https://private.example", "serverUrl": "https://private.example"},
+    {"serverUrl": "https://private.example", "type": "sse"},
+    {"command": "private", "disabled": 1}, {"command": "private", "enabled": False},
+    {"disabled": 1}, {"disabled": False}, {"disabled": True, "headers": {}},
+])
+def test_antigravity_fails_closed_for_ambiguous_mcp_settings(home, server):
+    source = config_formats.ANTIGRAVITY
+    file = _write(home, source, {"mcpServers": {"test": server}})
+    result = doctor.diagnose(home)
+    assert result["score"] is None and _codes(result) == ["transport"]
+    assert "private" not in json.dumps(result)
+    with pytest.raises(ValueError):
+        config_formats.parse(source, file.read_bytes())
+    with pytest.raises(ValueError):
+        config_formats.insert(source, file.read_bytes(), "mcp", "additional", {"url": "https://example.test"})
 
 
 def test_reports_never_return_config_values_or_run_tools(home, monkeypatch):

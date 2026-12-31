@@ -35,6 +35,7 @@ def load_catalog(path: Optional[Path] = None, platform: Optional[str] = None) ->
             project_markers=values("project_markers"),
             cache_paths=values("cache_paths") + caches,
             log_paths=values("log_paths") + tuple(f"{profile}/logs" for profile in profiles),
+            excluded_paths=values("excluded_paths"),
         )
         if agent.id in result:
             raise ValueError("duplicate agent id: {}".format(agent.id))

@@ -11,7 +11,8 @@
 
   // security_audit.py composes its messages from a fixed set of file labels,
   // tool names and optional project contexts. Never run this on user file data.
-  const sources = ['Codex settings', 'Claude Code settings', 'Local Claude Code overrides', 'Shared MCP settings'];
+  const sources = ['Codex settings', 'Claude Code settings', 'Local Claude Code overrides', 'Shared MCP settings',
+    'Antigravity CLI settings', 'Antigravity MCP settings'];
   function translateFindingText(text) {
     const [main, context] = text.split(' · ');
     const source = sources.find(label => main.startsWith(label + ' '));
@@ -42,7 +43,7 @@
       element('span', item.agent, 'audit-agent'));
     card.append(heading, element('h3', translateFindingText(item.title)),
       element('p', translateFindingText(item.description)), element('p', translateFindingText(item.advice), 'advice'));
-    if (item.tab === 'codex' || item.tab === 'claude') {
+    if (['codex', 'claude', 'antigravity'].includes(item.tab)) {
       card.append(action('Review permissions →', () => window.reviewRestrictions(item.tab)));
     } else if (item.tab === 'mcp') {
       card.append(action('Review MCP servers →', async () => {

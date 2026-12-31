@@ -13,6 +13,7 @@ class Agent:
     project_markers: Tuple[str, ...]
     cache_paths: Tuple[str, ...] = ()
     log_paths: Tuple[str, ...] = ()
+    excluded_paths: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

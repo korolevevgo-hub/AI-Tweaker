@@ -1,7 +1,7 @@
 {
   "name": "ai-tweaker",
-  "version": "0.3.0",
-  "description": "Review personal MCP settings, Codex and Claude Code permissions, and local storage with AI Tweaker. Read-only.",
+  "version": "0.4.0",
+  "description": "Review personal MCP settings, Codex, Claude Code and Antigravity CLI permissions, and local storage with AI Tweaker. Read-only.",
   "skills": "skills",
   "mcpServers": {
     "ai-tweaker": {

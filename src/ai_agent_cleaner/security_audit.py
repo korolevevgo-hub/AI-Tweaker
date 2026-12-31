@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit
 
-from . import claude_permissions, codex_permissions
+from . import antigravity_permissions, claude_permissions, codex_permissions, config_formats
 from .config_formats import CLAUDE, CODEX, _boolean, _named
 from .workspace import _read, _root
 
@@ -18,7 +18,12 @@ _SOURCES = {
     CLAUDE[0]: ("claude", "Claude Code", "Claude Code settings"),
     CLAUDE[1]: ("claude_local", "Claude Code", "Local Claude Code overrides"),
     _SHARED_MCP: ("shared_mcp", "Claude Code / Copilot", "Shared MCP settings"),
+    antigravity_permissions.SOURCE: ("antigravity", "Antigravity CLI", "Antigravity CLI settings"),
+    **{source: ("agymcp", config_formats.ANTIGRAVITY_NAME, "Antigravity MCP settings")
+       for source in config_formats.ANTIGRAVITY_CONFIGS},
 }
+PERSONAL_SOURCES = (CODEX, CLAUDE[0], antigravity_permissions.SOURCE, config_formats.ANTIGRAVITY)
+_PROJECT_SOURCES = (CODEX, *CLAUDE, _SHARED_MCP, config_formats.ANTIGRAVITY_PROJECT)
 _ORDER = {"high": 0, "warning": 1, "info": 2}
 
 
@@ -39,11 +44,14 @@ def _remote_http(url):
         return True
 
 
-def _check_servers(config, key, report):
+def _check_servers(config, key, report, *, antigravity=False):
     for _, server in _named(config, key):
         if key == "mcp_servers" and not _boolean(server.get("enabled", True)):
             continue
-        if "url" in server and _remote_http(server["url"]):
+        if antigravity and not config_formats.antigravity_enabled(server):
+            continue
+        url_key = "serverUrl" if antigravity and "serverUrl" in server else "url"
+        if url_key in server and _remote_http(server[url_key]):
             report("http", "warning", "Unencrypted MCP connection",
                    "A non-loopback MCP URL uses HTTP. Requests and responses may be visible on the network.",
                    "Use an HTTPS endpoint or disable the server until you can verify its transport.", "mcp")
@@ -100,6 +108,32 @@ def _check_claude(config, personal, report):
                "Narrow the allow rule to trusted commands or deny this tool.", "claude")
 
 
+def _check_antigravity(config, report):
+    policy = config.get("toolPermission")
+    if policy == "always-proceed":
+        report("proceed", "high", "Automatic tool approval",
+               "Antigravity CLI can run commands and use web and MCP tools without asking.",
+               "Choose strict approval to review each tool call.", "antigravity")
+    if config.get("allowNonWorkspaceAccess"):
+        report("workspace", "warning", "Access outside the workspace",
+               "The CLI explicitly allows access beyond your project, subject to other rules.",
+               "Turn off Non-Workspace Access unless you need it.", "antigravity")
+    if policy == "strict":
+        return
+    rules = config.get("permissions", {})
+    # Only flag explicit global wildcards that are not superseded by a global ask or deny.
+    broad = set(rules.get("allow", [])) - set(rules.get("ask", [])) - set(rules.get("deny", []))
+    for action, title in (("command", "All terminal commands allowed"), ("mcp", "All MCP tools allowed")):
+        if f"{action}(*)" in broad:
+            report(action, "warning", title,
+                   "A wildcard approves this whole tool category. More specific rules can still restrict it.",
+                   "Narrow the allow rule or require approval for every tool call.", "antigravity")
+    if broad.intersection({"read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "unsandboxed(*)"}):
+        report("wildcard", "warning", "Broad Antigravity permissions",
+               "A wildcard covers all files, sites or commands outside the sandbox.",
+               "Narrow the allow rule or require approval for every tool call.", "antigravity")
+
+
 def audit(home: Path, project: Optional[Path] = None) -> dict:
     """Audit one validated location without changing the workspace or pending edits."""
     personal = project is None
@@ -107,7 +141,7 @@ def audit(home: Path, project: Optional[Path] = None) -> dict:
     root = _root(home, scope, None if personal else str(project))
     findings = {}
     checked = missing = 0
-    for source in (CODEX, CLAUDE[0]) if personal else _SOURCES:
+    for source in PERSONAL_SOURCES if personal else _PROJECT_SOURCES:
         prefix, agent, label = _SOURCES[source]
 
         def report(code, severity, title, description, advice, tab="manual"):
@@ -138,6 +172,11 @@ def audit(home: Path, project: Optional[Path] = None) -> dict:
         try:
             if source == CODEX:
                 _check_codex(codex_permissions._document(data)[1], report)
+            elif source == antigravity_permissions.SOURCE:
+                _check_antigravity(antigravity_permissions._read(data)[1], report)
+            elif source in config_formats.ANTIGRAVITY_CONFIGS:
+                config = config_formats._decode(source, data.decode("utf-8-sig"))
+                _check_servers(config, "mcpServers", report, antigravity=True)
             else:
                 config = claude_permissions._read(data)[1]
                 if source == _SHARED_MCP:

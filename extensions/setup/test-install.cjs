@@ -9,7 +9,7 @@ const { createHash } = require('node:crypto');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { options, layout, verify, stage, clients, download } = require('./install.cjs');
 
-const version = '0.3.0';
+const version = '0.4.0';
 function sandbox(t) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'AI Tweaker тест '));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -30,6 +30,8 @@ test('arguments are strict and reporting is opt-out', () => {
 test('native formats have the correct marketplace layout and discovery paths', t => {
   const home = sandbox(t);
   const plan = name => layout(name, version, home);
+  assert.equal(options(['agy']).target, 'antigravity');
+  assert.equal(plan('antigravity').cli, 'agy');
   for (const name of ['kilo', 'zed', 'opencode', 'opencode-v1']) {
     assert.equal(plan(name).root, plan('mcp').root);
     assert.equal(plan(name).config, name);
@@ -37,11 +39,11 @@ test('native formats have the correct marketplace layout and discovery paths', t
   for (const target of ['codex', 'claude', 'droid']) assert.equal(plan(target).inside, 'plugins/ai-tweaker');
   assert.equal(plan('droid').format, 'claude');
   assert.equal(plan('codex').name, 'ai-tweaker-codex');
-  for (const target of ['gemini', 'qwen', 'gigacode', 'kimi']) assert.equal(plan(target).format, target);
+  for (const target of ['gemini', 'qwen', 'gigacode', 'kimi', 'antigravity']) assert.equal(plan(target).format, target);
   for (const [target, dir] of Object.entries({
     cursor: '.cursor/plugins/local', openhands: '.agents/plugins', vibe: '.vibe/plugins',
   })) assert.equal(plan(target).root, path.join(home, dir, 'ai-tweaker'));
-  for (const target of ['vscode', 'copilot', 'mcp', 'kiro', 'devin', 'antigravity', 'command-code'])
+  for (const target of ['vscode', 'copilot', 'mcp', 'kiro', 'devin', 'command-code'])
     assert.equal(plan(target).format, 'agent-plugin');
 });
 
@@ -96,7 +98,7 @@ echo '{"text":"Private test report","html":"<html>Local</html>"}'
 echo "$@" >> "$HOME/cli"
 case "$*" in
 "plugin marketplace list --json") echo '{"marketplaces":[]}' ;;
-"plugin list "*) echo '{"installed":[{"pluginId":"ai-tweaker@ai-tweaker-local","version":"0.3.0","installed":true,"enabled":true}]}' ;;
+"plugin list "*) echo '{"installed":[{"pluginId":"ai-tweaker@ai-tweaker-local","version":"0.4.0","installed":true,"enabled":true}]}' ;;
 esac
 `, { mode: 0o755 });
   execFileSync('tar', ['-czf', archive, '-C', tree, 'bin', 'clients']);

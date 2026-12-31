@@ -14,12 +14,13 @@ from .scanner import has_link
 
 
 PERSONAL = (config_formats.CODEX, config_formats.CLAUDE_PERSONAL, config_formats.CLAUDE[0],
-            config_formats.GEMINI, ".cursor/mcp.json")
+            config_formats.GEMINI, config_formats.ANTIGRAVITY, ".cursor/mcp.json")
 CONFIG_OWNERS = {
     config_formats.CODEX: "Codex",
     config_formats.CLAUDE_PERSONAL: "Claude Code",
     **dict.fromkeys(config_formats.CLAUDE, "Claude Code"),
     config_formats.GEMINI: "Gemini CLI",
+    **dict.fromkeys(config_formats.ANTIGRAVITY_CONFIGS, config_formats.ANTIGRAVITY_NAME),
     ".cursor/mcp.json": "Cursor",
     ".vscode/mcp.json": "VS Code",
 }
@@ -166,7 +167,7 @@ class Workspace:
             versions[path] = stamp
             for entry in entries:
                 key = None
-                if entry.enabled is not None:
+                if entry.editable:
                     key = secrets.token_hex(16)
                     self.actions[key] = Setting(path, stamp, entry, source)
                 items.append(dict(id=key, source=source, name=entry.name, agent=entry.agent,

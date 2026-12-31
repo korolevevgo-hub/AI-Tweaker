@@ -25,7 +25,7 @@ const clients = {
   qwen: { cli: 'qwen', format: 'qwen' },
   gigacode: { cli: 'gigacode', format: 'gigacode' },
   gemini: { cli: 'gemini', format: 'gemini' },
-  antigravity: { cli: 'agy' }, kiro: { cli: 'kiro-cli' },
+  antigravity: { cli: 'agy', format: 'antigravity' }, kiro: { cli: 'kiro-cli' },
   devin: { cli: 'devin' }, 'command-code': { cli: 'cmd' },
   cursor: { format: 'cursor', directory: '.cursor/plugins/local' },
   vibe: { directory: '.vibe/plugins' }, openhands: { directory: '.agents/plugins' },
@@ -41,7 +41,7 @@ function options(args) {
     help: { type: 'boolean', short: 'h' },
   } });
   if (values.help || !args.length) return { help: true };
-  const [target] = positionals;
+  const target = positionals[0] === 'agy' ? 'antigravity' : positionals[0];
   if (positionals.length !== 1 || !Object.hasOwn(clients, target))
     throw Error('Choose one client or report. See --help.');
   if (values.lang !== undefined && !['ru', 'en'].includes(values.lang)) throw Error('Use --lang ru or --lang en.');

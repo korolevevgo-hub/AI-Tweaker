@@ -82,8 +82,47 @@
       "id": "gemini",
       "name": "Gemini CLI",
       "paths": ["~/.gemini", "~/.config/gemini"],
+      "excluded_paths": [
+        "~/.gemini/antigravity", "~/.gemini/antigravity-cli", "~/.gemini/antigravity-ide",
+        "~/.gemini/antigravity-browser-profile", "~/.gemini/config"
+      ],
       "commands": ["gemini"],
       "project_markers": [".gemini", "GEMINI.md"]
+    },
+    {
+      "id": "antigravity",
+      "name": "Google Antigravity",
+      "paths": [
+        "~/.gemini/antigravity", "~/.gemini/antigravity-cli", "~/.gemini/antigravity-ide",
+        "~/.gemini/antigravity-browser-profile", "~/.gemini/config",
+        "~/.gemini/antigravity-cli/cache", "~/.antigravity", "~/.antigravity-ide",
+        "~/.cache/antigravity"
+      ],
+      "commands": ["agy", "antigravity", "antigravity-ide"],
+      "project_markers": [".agents", ".agent", "_agents", "_agent", "AGENTS.md", "GEMINI.md"],
+      "cache_paths": [
+        "~/.gemini/antigravity-browser-profile/Default/Cache",
+        "~/.gemini/antigravity-browser-profile/Default/Code Cache",
+        "~/.gemini/antigravity-browser-profile/Default/GPUCache"
+      ],
+      "log_paths": ["~/.gemini/antigravity-cli/log"],
+      "darwin": {
+        "paths": [
+          "~/.local/bin/agy",
+          "/Applications/Antigravity.app", "~/Applications/Antigravity.app",
+          "/Applications/Antigravity IDE.app", "~/Applications/Antigravity IDE.app"
+        ],
+        "electron_profiles": ["~/Library/Application Support/Antigravity", "~/Library/Application Support/Antigravity IDE"],
+        "log_paths": ["~/Library/Logs/Antigravity"]
+      },
+      "win32": {
+        "paths": ["$LOCALAPPDATA/agy/bin/agy.exe", "$LOCALAPPDATA/Programs/Antigravity", "$LOCALAPPDATA/Programs/Antigravity IDE"],
+        "electron_profiles": ["$APPDATA/Antigravity", "$APPDATA/Antigravity IDE"]
+      },
+      "linux": {
+        "paths": ["~/.local/bin/agy"],
+        "electron_profiles": ["$XDG_CONFIG_HOME/Antigravity", "$XDG_CONFIG_HOME/Antigravity IDE"]
+      }
     },
     {
       "id": "qwen",

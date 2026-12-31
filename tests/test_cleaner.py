@@ -40,6 +40,26 @@ def test_rejects_home_directory(tmp_path):
         validate_target(home, home)
 
 
+def test_antigravity_cli_session_cache_cannot_be_moved_with_archived_logs(tmp_path):
+    home = tmp_path / "home"
+    root = home / ".gemini" / "antigravity-cli"
+    cache, logs = root / "cache", root / "log"
+    cache.mkdir(parents=True)
+    logs.mkdir()
+    (cache / "session.db").write_bytes(b"history")
+    (logs / "cli-1.log").write_bytes(b"info")
+    archive = Finding("antigravity", "Google Antigravity", logs, "logs", 4,
+                      cleanable=True, snapshot=path_snapshot(logs))
+    forged = Finding("antigravity", "Google Antigravity", cache, "cache", 7,
+                     cleanable=True, snapshot=path_snapshot(cache))
+    trash = tmp_path / "trash"
+    with pytest.raises(UnsafePathError, match="Protected"):
+        move_to_trash([archive, forged], home, trash)
+    assert logs.exists()
+    assert move_to_trash([archive], home, trash) == (trash, [logs])
+    assert (cache / "session.db").read_bytes() == b"history"
+
+
 def test_revalidate_all_items_before_first_move(tmp_path):
     home = tmp_path / "home"
     first = _candidate(home)

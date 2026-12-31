@@ -15,6 +15,8 @@ COMMAND = {"command": r"C:\Program Files\demo.exe", "args": ['a"b', "one two", "
 SOURCES = [
     (CODEX, "mcp_servers", "Codex", True),
     (GEMINI, "mcpServers", "Gemini CLI", True),
+    (formats.ANTIGRAVITY, "mcpServers", "Google Antigravity", True),
+    (formats.ANTIGRAVITY_PROJECT, "mcpServers", "Google Antigravity", True),
     (".cursor/mcp.json", "mcpServers", "Cursor", None),
     (".vscode/mcp.json", "servers", "VS Code", None),
     (".mcp.json", "mcpServers", "Claude Code / Copilot", None),
@@ -35,6 +37,8 @@ def test_new_mcp_document(source, section, agent, enabled, values):
     expected = original
     if source == GEMINI and "url" in original:
         expected = {"httpUrl": original["url"]}
+    if source in formats.ANTIGRAVITY_CONFIGS and "url" in original:
+        expected = {"serverUrl": original["url"]}
     if source in (".mcp.json", CLAUDE_PERSONAL, ".vscode/mcp.json"):
         expected = {"type": "http" if "url" in original else "stdio", **original}
     assert decode(source, data) == {section: {"docs.team": expected}}

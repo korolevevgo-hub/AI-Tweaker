@@ -54,17 +54,21 @@ def _load(source, data):
 
 def _transport(source, server, flag):
     """Compare only destinations in memory. Never resolve a host, executable or variable."""
-    keys = ("command", "url", "httpUrl") if source in (formats.GEMINI, *_CLI_CONFIGS) else ("command", "url")
+    antigravity = source in formats.ANTIGRAVITY_CONFIGS
     try:
-        if "httpUrl" not in keys and "httpUrl" in server:
-            raise ValueError
-        if not formats._transport(server, keys):
-            raise ValueError
+        if antigravity:
+            if formats.antigravity_plugin_override(server):
+                return None  # The endpoint belongs to the plugin, outside the selected config.
+            formats.antigravity_enabled(server)
+        else:
+            keys = ("command", "url", "httpUrl") if source in (formats.GEMINI, *_CLI_CONFIGS) else ("command", "url")
+            if ("httpUrl" not in keys and "httpUrl" in server) or not formats._transport(server, keys):
+                raise ValueError
         if source == formats.CODEX:
             formats._boolean(server.get("enabled", True))
         if source in (formats.GEMINI, _GIGACODE) and formats._boolean(server.get("trust", False)):
             flag("trusted")
-        if "type" in server:
+        if not antigravity and "type" in server:
             expected = ("stdio",) if "command" in server else ("http", "sse", "streamable-http")
             if server["type"] not in expected:
                 raise ValueError
@@ -80,7 +84,7 @@ def _transport(source, server, flag):
             return None
         return "stdio", server["command"], tuple(args)
 
-    url = server.get("url", server.get("httpUrl"))
+    url = server.get("url", server.get("serverUrl" if antigravity else "httpUrl"))
     try:
         if not url.isprintable() or any(char.isspace() or char == "\\" for char in url):
             raise ValueError

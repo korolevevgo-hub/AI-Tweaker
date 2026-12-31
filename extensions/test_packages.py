@@ -35,6 +35,7 @@ def test_archives(tmp_path, monkeypatch):
         "claude": (".claude-plugin/plugin.json", ".mcp.json", "${CLAUDE_PLUGIN_ROOT}"),
         "cursor": (".cursor-plugin/plugin.json", "mcp.json", "${CURSOR_PLUGIN_ROOT}"),
         "agent-plugin": ("plugin.json", "mcp.json", "."),
+        "antigravity": ("plugin.json", "mcp_config.json", "."),
         "kimi": ("kimi.plugin.json", None, "."),
         "gemini": ("gemini-extension.json", None, "${extensionPath}"),
         "gigacode": ("gigacode-extension.json", None, "${extensionPath}"),
@@ -73,6 +74,11 @@ def test_archives(tmp_path, monkeypatch):
             assert {m.name for m in members if m.name.endswith("/SKILL.md")} == {
                 f"{plugin}/skills/ai-tweaker-{skill}/SKILL.md" for skill in ("cleanup", "mcp-doctor", "security")
             }
+            if client == "antigravity":
+                assert meta["$schema"] == "https://antigravity.google/schemas/v1/plugin.json"
+                assert entry["cwd"] == "${PLUGIN_ROOT}"
+                assert bundle.getmember(f"{plugin}/{meta['logo']}").size > 0
+                assert f"{plugin}/mcp.json" not in bundle.getnames()
             if client == "agent-plugin":
                 assert meta["$schema"] == build.SCHEMA + "/plugin.schema.json"
                 assert connection["$schema"] == build.SCHEMA + "/mcp.schema.json"

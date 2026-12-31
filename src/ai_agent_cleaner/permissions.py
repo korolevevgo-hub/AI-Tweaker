@@ -2,13 +2,14 @@
 
 import secrets
 
-from . import claude_permissions, codex_permissions, system_permissions
+from . import antigravity_permissions, claude_permissions, codex_permissions, system_permissions
 from .workspace import Conflict, _read, _replace
 
 
 AGENTS = {
     "codex": ("Codex", ".codex/config.toml", codex_permissions),
     "claude": ("Claude Code", ".claude/settings.json", claude_permissions),
+    "antigravity": ("Antigravity CLI", antigravity_permissions.SOURCE, antigravity_permissions),
 }
 
 

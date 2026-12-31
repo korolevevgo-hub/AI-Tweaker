@@ -56,7 +56,7 @@ async def _exercise(home):
         assert all(t.annotations.read_only_hint and not t.annotations.destructive_hint for t in tools)
         assert (await _call(client, "list_agents"))["detected"] == []
         assert (await _call(client, "diagnose_mcp"))["entries"] == 0
-        assert (await _call(client, "audit_permissions"))["missing"] == 2
+        assert (await _call(client, "audit_permissions"))["missing"] == 4
         assert not list(home.iterdir())
         assert (await client.call_tool("scan_storage", {"agent": "../../other"})).is_error
 
@@ -128,7 +128,7 @@ def test_client_exports(tmp_path):
         env.pop("PYTHONPATH", None)
         return json.loads(subprocess.check_output([*launch, *args], env=env, cwd=home, timeout=20))
 
-    for fmt, section in (("mcp", "mcpServers"), ("zed", "context_servers"), ("vscode", "servers")):
+    for fmt, section in (("mcp", "mcpServers"), ("antigravity", "mcpServers"), ("zed", "context_servers"), ("vscode", "servers")):
         entry = run("--config", fmt)[section]["ai-tweaker"]
         assert [entry["command"], *entry["args"]] == launch
         if fmt == "vscode":
@@ -143,8 +143,41 @@ def test_client_exports(tmp_path):
     before = config.read_bytes()
     reports = [run("--report", name) for name in ("agents", "mcp", "permissions")]
     assert set(reports[0]["detected"]) == {"claude", "qwen"}
-    assert reports[1]["entries"] == 1 and reports[2]["missing"] == 2
+    assert reports[1]["entries"] == 1 and reports[2]["missing"] == 4
     storage = run("--storage", "claude")
     assert storage["eligible_bytes"] == MIB and storage["candidate_count"] == 1
     assert "candidates" not in storage and "private_marker" not in json.dumps([reports, storage])
     assert config.read_bytes() == before
+
+
+def test_antigravity_stdio(tmp_path):
+    home = tmp_path.resolve() / "agy private_marker"
+    settings = _write(home, ".gemini/antigravity-cli/settings.json",
+                      '{"toolPermission":"always-proceed","allowNonWorkspaceAccess":true}')
+    servers = _write(home, ".gemini/config/mcp_config.json",
+                     '{"mcpServers":{"private_marker":{"serverUrl":"http://example.invalid"}}}')
+    history = _write(home, ".gemini/antigravity-cli/cache/last_conversations.json", "private_marker")
+    log = _write(home, ".gemini/antigravity-cli/log/old.log", "log")
+    original = {file: file.read_bytes() for file in (settings, servers, history, log)}
+
+    async def verify():
+        async with _client(home) as client:
+            caps = await _call(client, "get_capabilities")
+            for key in ("storage_agents", "mcp_agents", "permission_agents"):
+                assert "antigravity" in caps[key]
+            assert (await _call(client, "list_agents"))["detected"] == ["antigravity"]
+            scan = await _call(client, "scan_storage", agent="antigravity")
+            assert scan["logical_bytes"] == sum(map(len, original.values()))
+            assert scan["eligible_bytes"] == 3 and not scan["incomplete"]
+            preview = await _call(client, "preview_cleanup", item_ids=[c["id"] for c in scan["candidates"]])
+            assert preview["logical_bytes"] == 3 and preview["selected"] == 1
+            issues = await _call(client, "audit_permissions")
+            assert issues["checked"] == issues["missing"] == 2 and not issues["incomplete"]
+            assert {row["id"] for row in issues["findings"]} >= {
+                "antigravity_proceed", "antigravity_workspace", "agymcp_http"}
+            mcp = await _call(client, "diagnose_mcp")
+            assert mcp["entries"] == 1 and not mcp["incomplete"]
+            assert "http" in {row["code"] for row in mcp["findings"]}
+
+    asyncio.run(verify())
+    assert all(path.read_bytes() == data for path, data in original.items())

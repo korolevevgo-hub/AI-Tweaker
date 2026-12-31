@@ -66,7 +66,7 @@ function renderOverview(snapshot) {
   } else if (audit.checked) {
     row('audit', 'No issues in the files checked', 'See which security settings were reviewed.', 'Open audit', review);
   } else {
-    row('audit', 'No matching security settings', 'This check covers Codex, Claude Code and shared MCP settings.', 'Open audit', review);
+    row('audit', 'No matching security settings', 'This check covers Codex, Claude Code, Antigravity and shared MCP settings.', 'Open audit', review);
   }
   if (personal) {
     // This bounded read is independent of the full Cleanup scan and its selection.
@@ -116,7 +116,8 @@ function renderOverview(snapshot) {
   const section = element('section', undefined, 'detected');
   section.append(element('h2', t('Detected agents')));
   const list = element('ul');
-  const logos = { 'Codex': 'codex', 'Claude Code': 'claude', 'Gemini CLI': 'gemini', 'Cursor': 'cursor' };
+  const logos = { 'Codex': 'codex', 'Claude Code': 'claude', 'Gemini CLI': 'gemini', 'Cursor': 'cursor',
+    'Google Antigravity': 'antigravity' };
   for (const agent of detected) {
     const item = element('li');
     const glyph = icon('mcp');

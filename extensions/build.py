@@ -81,7 +81,7 @@ def public_metadata(info):
 
 # Keep one name, version and set of skills across the native plugin formats.
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0"
-CLIENTS = ("codex", "qwen", "gigacode", "gemini", "kimi", "claude", "cursor", "agent-plugin")
+CLIENTS = ("codex", "qwen", "gigacode", "gemini", "kimi", "claude", "cursor", "agent-plugin", "antigravity")
 
 
 def write_json(path, data):
@@ -120,6 +120,19 @@ def plugin_files(client, folder, manifest, executable):
         write_json(folder / ".cursor-plugin/plugin.json", identity)
         write_json(folder / "mcp.json", {
             "mcpServers": servers("${CURSOR_PLUGIN_ROOT}/bin/" + executable),
+        })
+    elif client == "antigravity":
+        # agy can accept a portable manifest yet silently omit its mcp.json.
+        # The native format discovers both the skills and the local server.
+        logo = "assets/icon.png"
+        (folder / "assets").mkdir(parents=True)
+        shutil.copy2(ROOT / "assets" / "ai-tweaker-icon.png", folder / logo)
+        write_json(folder / "plugin.json", {
+            "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+            **identity, "displayName": "AI Tweaker", "logo": logo,
+        })
+        write_json(folder / "mcp_config.json", {
+            "mcpServers": servers(relative, cwd="${PLUGIN_ROOT}"),
         })
     elif client == "agent-plugin":
         write_json(folder / ".github/plugin/marketplace.json", {
