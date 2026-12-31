@@ -17,7 +17,7 @@ def _limit(filename):
 
 @contextmanager
 def _directory(home, filename, create=False):
-    if filename not in {"rates.json", "profiles.json", "recovery.json", "recovery-key.json"}:
+    if filename not in {"rates.json", "profiles.json", "recovery.json", "recovery-key.json", "updates.json"}:
         raise ValueError("Unknown settings document.")
     folder = home / ".ai-tweaker"
     if create:

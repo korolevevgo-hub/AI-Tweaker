@@ -59,7 +59,15 @@ def check_window(window, result, test_home):
         result["exit"] = Check.ABOUT
         click('nav [data-view="about"]')
         wait("document.querySelector('#about:not([hidden]) #checkUpdates:enabled') && "
+             "document.querySelector('#startupChecks:enabled:not(:checked)') && "
              "document.getElementById('updateResult').hidden")
+        for expected in (True, False):
+            click("#startupChecks")
+            wait("document.querySelector('#startupChecks:enabled') && "
+                 "document.getElementById('startupChecks').checked === " + json.dumps(expected))
+            data = json.loads((test_home / ".ai-tweaker/updates.json").read_bytes())
+            if data["value"] is not expected:
+                raise RuntimeError("Update preference did not persist")
         # Do not contact GitHub or access the system clipboard during a build.
         result["exit"] = Check.FEEDBACK
         click("#aboutFeedback")
@@ -316,6 +324,8 @@ def main():
             return selected[0] if selected else None
 
         if smoke_test:
+            # An isolated launch test must never query the public release API.
+            server.updates.dispatch({"action": "configure", "enabled": False})
             (test_home / "transfer").mkdir(mode=0o700)
             server.choose_folder = lambda: str(test_home / "transfer")
             server.choose_report = lambda: str(test_home / "feedback.md")

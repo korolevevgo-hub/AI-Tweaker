@@ -95,7 +95,7 @@ class CleanerServer(ThreadingHTTPServer):
         self.profile_sync = ProfileSync(self.profiles)
         self.permissions = Permissions(home, logs=self.logs)
         self.recovery = Recovery(home, self.workspace, self.permissions, logs=self.logs)
-        self.updates = Updates()
+        self.updates = Updates(home)
         self.metrics = Metrics(home, disabled=disable_metrics, logs=self.logs)
         self.choose_folder = None
         self.choose_report = None

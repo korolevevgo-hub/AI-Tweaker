@@ -1,53 +1,107 @@
 'use strict';
 
-// Only the local server can choose a release URL. Navigating to About or
-// changing languages never makes an external request.
+// The local server chooses the release and the exact assets. Language and
+// navigation changes only redraw the result, never repeat a network request.
 (() => {
+  const check = $('checkUpdates');
+  const startup = $('startupChecks');
+  const links = document.querySelectorAll('#about [data-destination]');
+  const api = payload => requestJson('/api/updates', payload);
   let checking = false;
   let result = null;
-  const check = $('checkUpdates');
-  const links = document.querySelectorAll('#about [data-destination]');
+  let preferenceError = '';
   $('productName').textContent = document.title;
   $('aboutPrivacy').onclick = () => go('privacy');
   $('aboutFeedback').onclick = () => $('feedback').click();
+  $('showUpdate').onclick = () => {
+    go('about');
+    if (view === 'about') $('pageTitle').focus();
+  };
 
   function showResult() {
-    const failure = Boolean(result?.unavailable);
     const status = $('updateStatus');
+    const available = Boolean(result?.available);
+    const pkg = result?.package;
+    $('updatePreferenceError').hidden = !preferenceError;
+    $('updatePreferenceError').textContent = t(preferenceError);
     $('updateResult').hidden = !checking && !result;
-    $('openDownload').hidden = checking || !result?.available;
-    status.classList.toggle('issue', failure);
+    $('updateBadge').hidden = $('showUpdate').hidden = !available;
+    status.classList.toggle('issue', Boolean(result?.unavailable));
+    status.classList.toggle('success', Boolean(result?.latest));
     status.textContent = checking ? t('Checking…')
-      : failure ? t('Could not check GitHub. Check your connection or try again later.')
-      : result?.private ? t('Sign in to GitHub in your browser and open Release history to check private releases.')
-      : result?.available ? t('Stable release {version} is available.', {version: result.latest})
-      : result ? t('No newer stable release. Latest stable version on GitHub is {version}.', {version: result.latest})
+      : result?.unavailable ? t('Could not check GitHub. Check your connection or try again later.')
+      : available ? t('Stable release {version} is available.', {version: result.latest})
+      : result?.latest ? t('No newer stable release. Latest stable version on GitHub is {version}.', {version: result.latest})
       : '';
+    $('updateTitle').textContent = available ? status.textContent : '';
+    const current = result?.latest === 'v' + $('installedVersion').textContent;
+    $('missingPackage').hidden = Boolean(pkg) || !(available || current);
+    $('stalePackage').hidden = !result?.stale;
+    $('updatePackage').hidden = !pkg;
+    check.classList.toggle('primary', !pkg);
+    if (!pkg) return;
+    $('packagePlatform').textContent = pkg.platform + ' · ' + size(pkg.size);
+    $('packageName').textContent = pkg.name;
+    $('packageHash').textContent = pkg.sha256;
+    $('openChecksum').textContent = pkg.name + '.sha256';
+    $('downloadLabel').textContent = available ? t('Download {version}', {version: result.latest}) : t('Download again');
   }
 
-  check.onclick = async () => {
+  async function checkRelease(action) {
     if (checking) return;
     checking = check.disabled = true;
     result = null;
-    $('openError').hidden = true;
+    $('openError').hidden = $('downloadStatus').hidden = true;
+    $('packageDetails').open = false;
     showResult();
     try {
-      result = await requestJson('/api/updates', {action: 'check'});
+      const response = await api({action});
+      result = response.latest || response.unavailable ? response : null;
     } catch {
       result = {unavailable: true};
     } finally {
       checking = check.disabled = false;
       showResult();
     }
+  }
+
+  check.onclick = () => checkRelease('check');
+  startup.onchange = async () => {
+    startup.disabled = true;
+    try {
+      const saved = await api({action: 'configure', enabled: startup.checked});
+      startup.checked = saved.enabled;
+      preferenceError = '';
+    } catch {
+      startup.checked = !startup.checked;
+      preferenceError = 'Could not save your update preference.';
+    } finally {
+      startup.disabled = false;
+      showResult();
+    }
   };
 
   for (const link of links) {
     link.onclick = async () => {
+      const target = link.dataset.destination;
+      const payload = {action: 'open', target};
+      if (target === 'download' || target === 'checksum') {
+        if (!result?.package) return;
+        payload.version = result.latest;
+      }
+      const displayed = result;
       for (const button of links) button.disabled = true;
-      $('openError').hidden = true;
+      $('openError').hidden = $('downloadStatus').hidden = true;
       try {
-        const response = await requestJson('/api/updates', {action: 'open', target: link.dataset.destination});
-        $('openError').hidden = Boolean(response.opened);
+        const response = await api(payload);
+        if (payload.version && displayed !== result) return;
+        if (response.stale) {
+          result = {stale: true};
+          showResult();
+        } else {
+          $('openError').hidden = Boolean(response.opened);
+          $('downloadStatus').hidden = !(response.opened && target === 'download');
+        }
       } catch {
         $('openError').hidden = false;
       } finally {
@@ -56,6 +110,20 @@
     };
   }
   document.addEventListener('languagechange', showResult);
+
+  async function initialize() {
+    try {
+      const settings = await api({action: 'settings'});
+      startup.checked = settings.enabled;
+      startup.disabled = false;
+      if (settings.enabled) return checkRelease('startup');
+    } catch {
+      preferenceError = 'Could not load your update preference.';
+      showResult();
+    }
+    check.disabled = false;
+  }
+  initialize();
 })();
 
 (() => {

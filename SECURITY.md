@@ -30,9 +30,30 @@ its identity again before restoring. Review every restore. An earlier setting
 may grant a permission or configure an agent to launch a command again.
 Clearing or disabling history does not erase copies in external backups.
 
-The update checker uses fixed GitHub destinations, with no request at startup.
-It never accepts an arbitrary URL or runs downloaded code. Verify the package
-checksum and release source yourself before installing.
+## Desktop update checks
+
+From 1.2.0 the first opening of the interface in each app process checks
+`api.github.com/repos/korolevevgo-hub/AI-Tweaker/releases/latest` over HTTPS by default.
+GitHub sees your network address. The check sends no credentials, cookies,
+installed version, agent data or analytics identifiers. It runs separately from
+optional metrics. The manual check shares successful results for 60 seconds.
+
+Clear **About → Check for updates at startup** to skip automatic checks on later
+launches. To disable them before the first launch, create a private regular file
+`~/.ai-tweaker/updates.json` in your user profile with the following content.
+On macOS and Linux, keep the directory and file accessible only to your user
+(modes `0700` and `0600`). Do not overwrite an existing settings file.
+
+```json
+{"format":"ai-tweaker/v1/updates.json","value":false}
+```
+
+Only an explicit click opens a download in your system browser. The app requires
+a stable immutable release, an exact platform filename, a matching SHA-256
+sidecar and a package digest. It builds the URLs from fixed GitHub destinations
+and the checked version. The browser handles the transfer. AI Tweaker never
+opens the downloaded file, extracts it or installs it. Compare the downloaded
+file against the displayed SHA-256 and verify the source before installation.
 
 ## Permissions
 
