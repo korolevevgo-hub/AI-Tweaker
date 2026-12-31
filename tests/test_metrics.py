@@ -259,17 +259,25 @@ def test_app_to_relay_contract(tmp_path, delivery):
     if not shutil.which("node"):
         pytest.skip("Node is needed for the Worker integration test")
     with closing(Metrics(tmp_path)) as client:
+        # This checks all seven payloads. Let the worker release the storage
+        # lock between calls so a busy runner cannot trigger the drop policy.
         client.settings(True)
+        flush(client)
         client.inspected(PERSONAL)
+        flush(client)
         client.inspected(dict(PROJECT, items=[
             dict(kind="mcp", agent="Gemini CLI", enabled=False),
             dict(kind="mcp", agent="Cursor", enabled=None),
             dict(kind="mcp", agent="Codex", enabled=True),
             dict(kind="rules", agent="Shared", enabled=True),
         ]))
+        flush(client)
         client.changed("project", "rules", False)
+        flush(client)
         client.changed("project", "rules", True)
+        flush(client)
         client.cleaned(3, 5 * 1024 * 1024)
+        flush(client)
         client.failed("inspection")
         flush(client)
     reports = [e for host, e in delivery]

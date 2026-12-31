@@ -231,12 +231,16 @@ def check_window(window, result, test_home):
             if codex.read_bytes() != b'sandbox_mode = "danger-full-access"\n':
                 raise RuntimeError("Cancel changed the personal configuration")
             result["exit"] = Check.PERMISSIONS
+            antigravity = test_home / ".gemini/antigravity-cli/settings.json"
+            antigravity.parent.mkdir(parents=True, exist_ok=True)
+            antigravity.write_bytes(b'{"toolPermission":"request-review"}')
             click('nav [data-view="permissions"]')
-            wait("document.querySelectorAll('#permissionTabs button').length === 3 && "
+            wait("document.querySelector('#permissionTabs [data-agent=antigravity]') && "
                  "!document.getElementById('permissions').inert")
-            for tab, path, restriction in ((2, codex, b'read-only'), (3, claude, b'Bash')):
+            for tab, path, restriction in (("codex", codex, b'read-only'), ("claude", claude, b'Bash'),
+                                           ("antigravity", antigravity, b'"strict"')):
                 before = path.read_bytes()
-                click(f"#permissionTabs button:nth-child({tab})")
+                click(f"#permissionTabs [data-agent={tab}]")
                 click(".permission-row button")
                 wait("document.querySelector('#permissionDialog[open]')")
                 click("#confirmPermission")
