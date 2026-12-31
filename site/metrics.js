@@ -96,7 +96,7 @@
     ['header', ['brand', 'desktop', 'plugins', 'github']],
     ['hero', ['try_demo', 'open_screenshot', 'first_launch', 'downloads']],
     ['demo', ['mcp', 'extension', 'rule', 'undo', 'preview']],
-    ['support', ['codex', 'claude_code', 'gemini_cli', 'cursor', 'vscode', 'cleanup', 'features']],
+    ['support', ['codex', 'claude_code', 'antigravity', 'gemini_cli', 'cursor', 'vscode', 'cleanup', 'features']],
     ['platforms', ['release_notes', 'source_code', 'first_launch', 'launch_macos', 'launch_windows',
       'launch_linux', 'guide_macos', 'guide_windows', 'guide_linux', 'build_macos',
       'mac_download', 'homebrew', 'copy_brew', 'tap_guide']],

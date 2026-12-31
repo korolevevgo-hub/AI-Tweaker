@@ -8,7 +8,7 @@ usage() {
     cat <<'HELP'
 AI Tweaker • choose one client or report
   codex | claude | droid | cursor | copilot | qwen | gigacode | gemini
-  antigravity | kiro | vibe | openhands | devin | command-code
+  antigravity (agy) | kiro | vibe | openhands | devin | command-code
   kimi | vscode | mcp | opencode | opencode-v1 | kilo | zed | report
 Options: --lang en|ru   --html NEW.html   --no-report   --dry-run   --bundle FILE.tar.gz
 HELP
@@ -35,6 +35,7 @@ arguments() {
         esac
         shift
     done
+    if [ "$target" = agy ]; then target=antigravity; fi
     if [ "$overview" = no ] && { [ "$target" = report ] || [ -n "$html$lang" ]; }; then
         fail '--no-report cannot be combined with report, --lang or --html.'
     fi
@@ -44,13 +45,13 @@ platform() {
     case "$(uname -s)-$(uname -m)" in
         Darwin-arm64)
             host=darwin-arm64
-            digest=41702b0fc4d209c9fc07b3ba3c2c3fb5ef832831c1568aa2f34a85f384015a41 ;;
+            digest=87c7d3e25cb23318afd3d9f77dea53fba4bef16d3c6646bf4d805db76513f68e ;;
         Darwin-x86_64)
             host=darwin-x86_64
-            digest=5f04fa151d70d79cb2139bf78e26099a3ca1cf6c7ad279decdef602b9254ddab ;;
+            digest=b0b034b692c112c00578ee961a4b98133b760f77274c1e100d177eb4dab8d4c8 ;;
         Linux-x86_64)
             host=linux-x86_64
-            digest=87dd27e6301751deba4daae20b977d816eaebf10acf35641c085ab9c7f3a4c99 ;;
+            digest=88e6c17a91de1604700940221ed66568fbfa2e860af6f8968dc3696427c21f99 ;;
         *) fail 'No build for this OS and CPU. See the manual build guide in extensions/INSTALL.md.' ;;
     esac
     url="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v$version/ai-tweaker-plugins-$version-$host.tar.gz"
@@ -65,7 +66,7 @@ layout() {
         claude|droid) format=claude; client=$target; name=$market; inside=/plugins/ai-tweaker ;;
         qwen|gigacode|gemini) format=$target; client=$target ;;
         copilot|devin) client=$target ;;
-        antigravity) client=agy ;;
+        antigravity) format=antigravity; client=agy ;;
         kiro) client=kiro-cli ;;
         command-code) client=cmd ;;
         cursor) format=cursor; directory=.cursor/plugins/local ;;
@@ -205,7 +206,7 @@ register() {
     printf 'AI Tweaker · %s · %s installed. %s\n' "$target" "$version" "$next"
 }
 
-# Decode the two strings in the verified 0.3.0 binary's fixed --format bundle
+# Decode the two strings in the verified 0.4.0 binary's fixed --format bundle
 # output. ASCII JSON uses BMP escapes for the report's English/Russian labels.
 # Keep both views from one scan without depending on jq or a language runtime.
 unpack_report() {
@@ -269,7 +270,7 @@ main() {
     PATH=/usr/bin:/bin
     export PATH
     unset CDPATH TAR_OPTIONS
-    version=0.3.0
+    version=0.4.0
     market=ai-tweaker-local
     plugin=ai-tweaker@$market
     arguments "$@"

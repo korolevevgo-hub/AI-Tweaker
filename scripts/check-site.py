@@ -13,7 +13,7 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "korolevevgo-hub/AI-Tweaker"
 PROJECT = f"https://github.com/{REPO}"
 RELEASES = f"{PROJECT}/releases"
-PLUGIN_VERSION = "0.3.0"
+PLUGIN_VERSION = "0.4.0"
 PLUGIN_TAG = f"plugins-v{PLUGIN_VERSION}"
 PLUGIN_GUIDE = f"{PROJECT}/blob/main/extensions/INSTALL.md"
 NATIVE_INSTALLERS = {"install.sh", "install.ps1"}
@@ -30,9 +30,9 @@ PLUGIN_ASSETS = {"ai-tweaker-setup.tgz", "SHA256SUMS"} | {
 PLUGIN_TARGETS = {
     "codex": "codex", "claude": "claude-code", "droid": "claude-code", "cursor": "cursor",
     "gemini": "gemini-cli", "kimi": "kimi-code", "qwen": "qwen-code", "gigacode": "gigacode",
-    "report": "offline-report",
+    "report": "offline-report", "antigravity": "google-antigravity",
     **dict.fromkeys(("mcp", "kilo", "opencode", "zed"), "other-mcp-clients"),
-    **dict.fromkeys(("command-code", "devin", "copilot", "antigravity", "kiro", "vibe",
+    **dict.fromkeys(("command-code", "devin", "copilot", "kiro", "vibe",
                      "openhands", "vscode"), "agent-plugins"),
 }
 PLUGIN_COMMANDS = {

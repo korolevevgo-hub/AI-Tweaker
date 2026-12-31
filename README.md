@@ -42,7 +42,7 @@ curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s -- co
 & ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1))) codex
 ```
 
-Replace `codex` with `qwen`, `gigacode`, `claude`, `cursor`, `gemini` or
+Replace `codex` with `agy` (Google Antigravity), `qwen`, `gigacode`, `claude`, `cursor`, `gemini` or
 [another target](extensions/INSTALL.md#quick-start). Kimi Code, VS Code and
 manual MCP connections need a final step in the client. The Mac builds lack
 notarization and Windows builds are unsigned. Stop if your OS blocks execution.
@@ -59,7 +59,7 @@ server or desktop app on macOS. To install the plugin with Node.js 22+ and npm,
 use the optional npx command.
 
 ```sh
-npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz codex
+npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.4.0/ai-tweaker-setup.tgz codex
 ```
 
 ## Homebrew on macOS
@@ -91,13 +91,19 @@ each client, then run `brew uninstall ai-tweaker-mcp`.
 
 ## Use AI Tweaker from your agent
 
-[AI Tweaker plugins 0.3.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0) include three skills and six
+[AI Tweaker plugins 0.4.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.4.0) include three skills and six
 read-only local MCP tools. [Choose a client package](extensions/INSTALL.md) for Codex, Claude Code,
-Cursor, Gemini CLI, Kimi Code, Qwen Code or GigaCode. Copilot CLI, VS Code,
+Cursor, Gemini CLI, [Google Antigravity](extensions/INSTALL.md#google-antigravity), Kimi Code, Qwen Code or GigaCode. Copilot CLI, VS Code,
 Kiro and other compatible clients can use the shared Agent Plugins package.
 [Connect another stdio client](extensions/INSTALL.md#other-mcp-clients) or
 [review an offline report](extensions/INSTALL.md#offline-report) before sharing it.
 Plugin releases are independent of the desktop downloads.
+
+### Switching from Codex to Antigravity?
+
+In **Cleanup**, select Codex and Google Antigravity. Scan to compare disk use before choosing any files. The Antigravity CLI cache contains conversation history and stays protected. Close the clients before moving selected logs or caches to the Trash.
+
+With the [native plugin](extensions/INSTALL.md#google-antigravity) installed, ask agy “How much space do Codex and Antigravity use? Show what I could clean up and leave my files in place.” The plugin can preview a selection. Only the desktop app can move it to the Trash after confirmation.
 
 ## Interface language
 
@@ -168,6 +174,7 @@ Add button, even for an empty list.
 |---|---|---|
 | Codex | `.codex/config.toml` | Add and toggle individual `mcp_servers` and `plugins` entries. |
 | Claude Code | `.claude/settings.json` and, for projects, `.claude/settings.local.json` | Add and toggle individual `enabledPlugins` entries. |
+| [Google Antigravity](https://antigravity.google/docs/mcp/?tab=cli) | Personal `~/.gemini/config/mcp_config.json` or project `.agents/mcp_config.json` | Add or toggle MCP servers. The client manages overrides for plugin-provided servers. |
 | Gemini CLI | `.gemini/settings.json` | Add MCP servers and change exclusions. Existing allow and exclusion lists are respected. |
 | Claude Code | Personal `.claude.json` | Add or list top-level MCP entries. Per-project metadata in this file stays untouched. |
 | Cursor | `.cursor/mcp.json` | Add or list MCP servers. |
@@ -234,7 +241,7 @@ check, automatic download or installer. For release candidates use **Release his
 
 ## Permissions
 
-Open **Permissions** and choose your operating system, **Codex** or **Claude Code**.
+Open **Permissions** and choose your operating system, **Codex**, **Claude Code** or **Antigravity CLI**.
 The agent tabs always use personal settings, even when a project is selected.
 
 | Tab | What you can do |
@@ -244,6 +251,7 @@ The agent tabs always use personal settings, even when a project is selected.
 | Linux | Open GNOME or KDE settings when available. Other desktops show manual instructions. Available controls depend on how the app was installed. |
 | [Codex](https://developers.openai.com/codex/config-reference/) | Set the default sandbox to read-only, restrict shell network access in workspace-write mode, or disable built-in web search in `~/.codex/config.toml`. |
 | [Claude Code](https://code.claude.com/docs/en/permissions) | Add individual deny rules for Bash, PowerShell, Edit, WebFetch, WebSearch or MCP tools in `~/.claude/settings.json`. |
+| [Antigravity CLI](https://antigravity.google/docs/permissions/?tab=cli) | Require strict approval, turn off explicit access outside the workspace or deny commands or MCP calls in `~/.gemini/antigravity-cli/settings.json`. Denying all MCP calls also blocks AI Tweaker. The Antigravity app has separate controls. |
 
 Review and change system permissions in the panel that opens. For command-line
 agents, check the terminal or editor that started the agent. AI Tweaker cannot
@@ -311,9 +319,9 @@ score only describes these checks and cannot establish that a server is safe.
 ## Security audit
 
 Open **Security audit** to run a read-only check. Choose **Personal** to inspect
-the default Codex and Claude Code settings, or **Project** for the folder open
+Codex, Claude Code, Antigravity CLI and global Antigravity MCP settings, or **Project** for the folder open
 in Overview. The project check includes shared and local Claude Code settings,
-Codex configuration and the shared `.mcp.json` file. **Run again** reads the
+Codex configuration, Antigravity’s `.agents/mcp_config.json` and the shared `.mcp.json` file. **Run again** reads the
 files again without changing them, executing commands or connecting to servers.
 
 The report flags full access in Codex, shell network access, permission bypass,
@@ -364,7 +372,7 @@ Paste and submit only the information you want to make public. Follow
 
 ## Desktop downloads
 
-Download [AI Tweaker 1.0.1](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.1)
+Download [AI Tweaker 1.1.0](https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.1.0)
 from GitHub. Under **Assets**, save the package for your system and the file
 with the same name ending in `.sha256` in one folder. Run the commands below
 from that folder. Each desktop package includes Python. Close any older version
@@ -483,6 +491,7 @@ Space becomes available when the system removes the contents of the Trash.
 | OpenAI Codex | user data, extensions, and project-level `.codex`/`AGENTS.md` files |
 | Cursor / Grok Build | app, profile data, caches, and project instructions |
 | GitHub Copilot | configuration, VS Code/Cursor extensions, and repository instructions |
+| Google Antigravity | CLI, app and IDE profiles, caches, logs, project markers and global plugins. Dedicated Antigravity data under `~/.gemini` is counted separately from Gemini CLI. |
 | Gemini CLI | global configuration and project-level `.gemini`/`GEMINI.md` files |
 | Qwen Code | configuration, local packages, and project-level `.qwen` files |
 | GigaCode | application data, settings, and project-level `.gigacode` files |

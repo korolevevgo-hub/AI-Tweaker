@@ -53,7 +53,7 @@
   <header class="shell nav" data-click-section="header">
     <a class="brand" href="#top" data-click="brand"><img src="favicon.svg" width="36" height="36" alt="">AI Tweaker</a>
     <nav class="modes" aria-label="Product">
-      <a href="#plugins" data-click="plugins"><svg aria-hidden="true"><use href="#ui-plug"/></svg>Plugins <span>0.3.0</span></a>
+      <a href="#plugins" data-click="plugins"><svg aria-hidden="true"><use href="#ui-plug"/></svg>Plugins <span>0.4.0</span></a>
       <a href="#desktop" data-click="desktop"><svg aria-hidden="true"><use href="#ui-screen"/></svg>Desktop app</a>
     </nav>
     <a class="github" href="https://github.com/korolevevgo-hub/AI-Tweaker" data-click="github" referrerpolicy="no-referrer">
@@ -90,6 +90,7 @@
                   <option data-guide="claude-code" data-target="droid" data-note="Installs for your Droid user account and prints your first report.">Factory Droid</option>
                   <option data-guide="gemini-cli" data-target="gemini" data-note="Installs the extension with Gemini CLI and prints your first report.">Gemini CLI</option>
                   <option data-guide="gigacode" data-target="gigacode" data-note="Installs the extension with GigaCode CLI and prints your first report.">GigaCode</option>
+                  <option data-guide="google-antigravity" data-target="antigravity" data-note="Uses agy to install three skills and the local MCP server. Your CLI session history stays protected.">Google Antigravity (agy)</option>
                   <option data-guide="kimi-code" data-target="kimi" data-note="Prepares the files. Finish with /plugins install in Kimi Code using the printed path.">Kimi Code</option>
                   <option data-guide="qwen-code" data-target="qwen" data-note="Installs the extension with Qwen Code and prints your first report.">Qwen Code</option>
                 </optgroup>
@@ -97,7 +98,6 @@
                   <option data-guide="agent-plugins" data-target="command-code" data-note="Adds the plugin with Command Code and prints your first report.">Command Code</option>
                   <option data-guide="agent-plugins" data-target="devin" data-note="Installs the local plugin and prints your first report. Keep the plugin folder in place.">Devin CLI</option>
                   <option data-guide="agent-plugins" data-target="copilot" data-note="Installs from a local Copilot marketplace and prints your first report.">GitHub Copilot CLI</option>
-                  <option data-guide="agent-plugins" data-target="antigravity" data-note="Installs the local plugin with the Antigravity CLI and prints your first report.">Google Antigravity</option>
                   <option data-guide="agent-plugins" data-target="kiro" data-note="Installs a power with Kiro CLI and prints your first report.">Kiro</option>
                   <option data-guide="agent-plugins" data-target="vibe" data-note="Installs a local plugin and prints your first report. Run /reload-plugins in Vibe.">Mistral Vibe</option>
                   <option data-guide="agent-plugins" data-target="openhands" data-note="Installs a local plugin and prints your first report. Run on the machine that hosts OpenHands.">OpenHands</option>
@@ -124,7 +124,7 @@
             <template id="setup-methods">
               <button type="button" data-click="setup_method" data-method="shell" data-launcher="curl -fsSL https://korolevevgo-hub.github.io/AI-Tweaker/install.sh | sh -s --">macOS / Linux</button>
               <button type="button" data-click="setup_method" data-method="windows" data-launcher="&amp; ([scriptblock]::Create((irm https://korolevevgo-hub.github.io/AI-Tweaker/install.ps1)))">Windows</button>
-              <button type="button" data-click="setup_method" data-method="npx" data-launcher="npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.3.0/ai-tweaker-setup.tgz">npx</button>
+              <button type="button" data-click="setup_method" data-method="npx" data-launcher="npx https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/plugins-v0.4.0/ai-tweaker-setup.tgz">npx</button>
             </template>
             <div class="terminal">
               <div>
@@ -214,11 +214,11 @@
         <div class="tools">
           <div><h3>Cleanup Inspector</h3><p>Measure agent data and preview which caches and logs you could remove. Files stay in place.</p></div>
           <div><h3>MCP Doctor</h3><p>Find duplicate servers, conflicting definitions and unsafe connections in personal settings.</p></div>
-          <div><h3>Security Review</h3><p>Check explicit personal permissions for Codex and Claude Code. See which settings need a closer look.</p></div>
+          <div><h3>Security Review</h3><p>Review tool approvals and workspace access in Codex, Claude Code and Antigravity CLI.</p></div>
         </div>
       </section>
       <section class="shell pair info launch-guide" data-info id="plugin-setup" tabindex="-1">
-        <div><p class="eyebrow"><a href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.3.0" data-click="source_guide" referrerpolicy="no-referrer">Plugins 0.3.0 · Release notes ↗</a></p><h2>Before you run it</h2>
+        <div><p class="eyebrow"><a href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/plugins-v0.4.0" data-click="source_guide" referrerpolicy="no-referrer">Plugins 0.4.0 · Release notes ↗</a></p><h2>Before you run it</h2>
           <p>Use Terminal on macOS (Apple silicon or Intel) or Linux x64, or PowerShell on Windows x64. AI Tweaker includes its own runtime. Only the optional npx command requires Node.js 22+ and npm.</p>
           <p class="fine">These commands run a downloaded script. Review the <a href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/main/site/install.sh" data-click="source_guide" referrerpolicy="no-referrer">shell script</a> or <a href="https://github.com/korolevevgo-hub/AI-Tweaker/blob/main/site/install.ps1" data-click="source_guide" referrerpolicy="no-referrer">PowerShell script</a> first. Run it only if you trust the source.</p>
           <p class="fine">The Mac builds lack Apple notarization. Windows builds are unsigned. Stop if your system blocks the download or the checksum fails.</p>
@@ -245,7 +245,7 @@
     <section id="desktop" data-surface data-click-section="hero" aria-labelledby="desktop-title">
       <div class="shell hero">
         <div class="intro">
-          <p class="badge" id="version">Stable release <span id="release-version">v1.0.1</span></p>
+          <p class="badge" id="version">Stable release <span id="release-version">v1.1.0</span></p>
           <h1 id="desktop-title">Tune your<br><em>agent harness.</em></h1>
           <p class="lead">Manage MCP servers, permissions and project rules for your coding agents. Preview each edit before you save.</p>
           <div class="actions">
@@ -273,8 +273,8 @@
                 </nav>
               </div>
               <div class="packages" id="mac-download">
-                <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-macos-arm64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Apple silicon DMG">Apple silicon<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-macos-x86_64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Intel DMG">Intel<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-macos-arm64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-macos-arm64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Apple silicon DMG">Apple silicon<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-macos-x86_64.dmg" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-macos-x86_64.dmg" download referrerpolicy="no-referrer" aria-label="Download macOS Intel DMG">Intel<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
               <div id="homebrew">
                 <p>Run in Terminal. <a data-click="tap_guide" href="https://github.com/korolevevgo-hub/homebrew-tap#readme" referrerpolicy="no-referrer">Our Homebrew tap</a> picks the right build for your Mac.</p>
@@ -289,14 +289,14 @@
               <h3><svg aria-hidden="true"><use href="#windows"/></svg>Windows</h3>
               <p>Unsigned app. SmartScreen may warn you. <a href="#launch-windows" data-click="guide_windows">Windows first launch →</a></p>
               <div class="packages">
-                <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-windows-x86_64.exe" download referrerpolicy="no-referrer" aria-label="Download Windows x64 EXE">x64 · EXE<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-windows-x86_64.exe" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-windows-x86_64.exe" download referrerpolicy="no-referrer" aria-label="Download Windows x64 EXE">x64 · EXE<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
             </div>
             <div class="platform" data-os="linux">
               <h3><svg aria-hidden="true"><use href="#linux"/></svg>Linux</h3>
               <p>Ubuntu 24.04 x64. <a href="#launch-linux" data-click="guide_linux">Linux first launch →</a></p>
               <div class="packages">
-                <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.0.1/ai-tweaker-linux-x86_64.tar.gz" download referrerpolicy="no-referrer" aria-label="Download Linux x64 archive">x64 · TAR.GZ<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a data-click="download" data-asset="ai-tweaker-linux-x86_64.tar.gz" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/download/v1.1.0/ai-tweaker-linux-x86_64.tar.gz" download referrerpolicy="no-referrer" aria-label="Download Linux x64 archive">x64 · TAR.GZ<svg aria-hidden="true"><use href="#arrow"/></svg></a>
               </div>
             </div>
             <div class="panel-foot"><a href="#first-launch" data-click="first_launch">Verify your download</a><a href="#build-macos" data-click="build_macos">Build on your Mac</a></div>
@@ -355,10 +355,11 @@
         <div class="tools">
           <div data-click="codex"><h3>Codex</h3><p>Add MCP servers and plugins, then turn them on or off individually. Create or pause AGENTS.md for a project.</p></div>
           <div data-click="claude_code"><h3>Claude Code</h3><p>Toggle plugins, write CLAUDE.md and add personal or shared MCP servers. Turn servers on or off in Claude Code.</p></div>
+          <div data-click="antigravity"><h3>Google Antigravity</h3><p>Manage personal and project MCP servers, review CLI permissions and inspect logs separately from Gemini CLI. Session history stays protected.</p></div>
           <div data-click="gemini_cli"><h3>Gemini CLI</h3><p>Add MCP servers, choose which ones to exclude and create or pause GEMINI.md. Existing policies still apply.</p></div>
           <div data-click="cursor"><h3>Cursor</h3><p>Add MCP servers and create or pause individual .mdc rules. Turn servers on or off in Cursor.</p></div>
           <div data-click="vscode"><h3>VS Code &amp; Copilot</h3><p>Add MCP servers to a workspace and write project instructions for Copilot. Manage active connections in VS Code.</p></div>
-          <div data-click="cleanup">
+          <div class="cleanup-guide" data-click="cleanup">
             <h3>Local cleanup</h3>
             <p>See how much space caches and logs take up. Select the items you want to move to the Trash and confirm.</p>
             <a class="guide-link" href="cleanup.html" hreflang="ru" lang="ru" data-click="cleanup">Пример очистки Claude на русском →</a>
@@ -367,11 +368,11 @@
         <div class="utilities">
           <div>
             <h3><svg aria-hidden="true"><use href="#shield"/></svg>Security audit</h3>
-            <p>Spot settings that give Codex full access or let Claude Code run commands without asking. The audit only reads files.</p>
+            <p>Spot full access in Codex or skipped approvals in Claude Code and Antigravity CLI. The audit only reads files.</p>
           </div>
           <div>
             <h3><svg aria-hidden="true"><use href="#lock"/></svg>Permissions</h3>
-            <p>Set Codex to read-only by default or block specific tools in Claude Code. Change system permissions in your OS settings.</p>
+            <p>Set Codex to read-only, block tools in Claude Code or require approval in Antigravity CLI. Manage system permissions in your OS settings.</p>
           </div>
           <div>
             <h3><svg aria-hidden="true"><use href="#doctor"/></svg>MCP Doctor</h3>
@@ -396,7 +397,7 @@
           <div>
             <p class="eyebrow">For testers</p>
             <h2>First launch guide</h2>
-            <p id="release-status">Under <strong>Assets</strong> on the <a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.0.1" referrerpolicy="no-referrer">GitHub release</a>, find your file’s name with <code>.sha256</code> at the end. Save it next to your download. Run the commands for your system from that folder.</p>
+            <p id="release-status">Under <strong>Assets</strong> on the <a data-click="release_notes" href="https://github.com/korolevevgo-hub/AI-Tweaker/releases/tag/v1.1.0" referrerpolicy="no-referrer">GitHub release</a>, find your file’s name with <code>.sha256</code> at the end. Save it next to your download. Run the commands for your system from that folder.</p>
             <p class="fine"><strong>Only open a build you trust.</strong> Stop if the checksum fails, your system reports damage or malware, or your organization blocks the app. Keep security protections on.</p>
             <div class="guide-links">
               <a href="#platforms" data-click="content">Back to downloads</a>
@@ -460,7 +461,7 @@
             <li>If you don’t have the Xcode Command Line Tools, run this command and finish the installation before continuing.
               <code class="command">xcode-select --install</code>
             </li>
-            <li><a data-click="source_code" href="https://github.com/korolevevgo-hub/AI-Tweaker/archive/refs/tags/v1.0.1.zip" referrerpolicy="no-referrer">Download the source ZIP</a> and unzip it. In Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window and press Return.
+            <li><a data-click="source_code" href="https://github.com/korolevevgo-hub/AI-Tweaker/archive/refs/tags/v1.1.0.zip" referrerpolicy="no-referrer">Download the source ZIP</a> and unzip it. In Terminal, type <code>cd</code> followed by a space, drag the extracted folder into the window and press Return.
             </li>
             <li>Review the source and run the build if you trust it. A test window will open and close on its own.
               <code class="command">sh ./scripts/build-macos.sh</code>
