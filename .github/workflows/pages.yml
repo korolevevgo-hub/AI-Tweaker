@@ -58,6 +58,7 @@ jobs:
           name: site-preview
           path: site/
           if-no-files-found: error
+          retention-days: 1
 
       - name: Link to the preview
         env:
