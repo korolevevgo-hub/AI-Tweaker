@@ -106,6 +106,7 @@ jobs:
           name: native-plugin-${{ matrix.target }}
           path: artifacts/extensions/${{ matrix.target }}/ai-tweaker-plugins-*.tar.gz
           if-no-files-found: error
+          retention-days: 1
           compression-level: 0
 
   assemble:
@@ -132,4 +133,5 @@ jobs:
           name: plugin-downloads
           path: release/*
           if-no-files-found: error
+          retention-days: 1
           compression-level: 0
